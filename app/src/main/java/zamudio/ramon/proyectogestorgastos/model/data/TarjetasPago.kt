@@ -1,7 +1,7 @@
 package zamudio.ramon.proyectogestorgastos.model.data
 
-import zamudio.ramon.proyectogestorgastos.model.dominio.TarjetaPago
-import zamudio.ramon.proyectogestorgastos.model.dominio.TipoTarjeta
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoTarjeta
 
 val tarjetasPagoMock = listOf(
     TarjetaPago(

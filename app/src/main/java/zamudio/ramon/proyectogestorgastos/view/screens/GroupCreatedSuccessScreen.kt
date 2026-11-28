@@ -14,8 +14,8 @@ import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.grupo
 import zamudio.ramon.proyectogestorgastos.model.data.usuarios
-import zamudio.ramon.proyectogestorgastos.model.dominio.Grupo
-import zamudio.ramon.proyectogestorgastos.model.dominio.Usuario
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.GroupCreatedTopBar
 import zamudio.ramon.proyectogestorgastos.view.components.GroupCreatedHeaderCard

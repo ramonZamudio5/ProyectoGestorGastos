@@ -18,12 +18,11 @@ import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.gastosMock
 import zamudio.ramon.proyectogestorgastos.model.data.getGastosTotales
-import zamudio.ramon.proyectogestorgastos.model.dominio.Gasto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 import zamudio.ramon.proyectogestorgastos.view.components.BannerBalance
 import zamudio.ramon.proyectogestorgastos.view.components.BannerDistribucion
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
-import zamudio.ramon.proyectogestorgastos.view.components.BotonLink
 import zamudio.ramon.proyectogestorgastos.view.components.BotonSecundario
 import zamudio.ramon.proyectogestorgastos.view.components.ColumnaGastos
 

@@ -49,11 +49,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.tarjetasPagoMock
-import zamudio.ramon.proyectogestorgastos.model.dominio.Gasto
-import zamudio.ramon.proyectogestorgastos.model.dominio.TarjetaPago
-import zamudio.ramon.proyectogestorgastos.model.dominio.TipoTarjeta
-import zamudio.ramon.proyectogestorgastos.model.dominio.Tipo
-import zamudio.ramon.proyectogestorgastos.model.dominio.TipoPago
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoTarjeta
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Tipo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoPago
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton

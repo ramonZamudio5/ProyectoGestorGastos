@@ -1,4 +1,4 @@
-package zamudio.ramon.proyectogestorgastos.model.dominio
+package zamudio.ramon.proyectogestorgastos.model.data.database.entity
 
 enum class TipoPago {
     EFECTIVO,

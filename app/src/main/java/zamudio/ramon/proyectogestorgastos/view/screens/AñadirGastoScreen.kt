@@ -29,8 +29,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.data.usuarios
-import zamudio.ramon.proyectogestorgastos.model.dominio.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 import zamudio.ramon.proyectogestorgastos.ui.theme.*
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.ItemMiembroPagador
@@ -42,12 +42,14 @@ import java.util.Locale
 
 @Composable
 fun AñadirGastoScreen(
+    usuarios: List<Usuario> = emptyList(),
+    categoriasPresupuesto: List<CategoriaPresupuesto> = emptyList(),
     onAñadirGasto: () -> Unit = {},
     onCancelar: () -> Unit = {}
 ) {
     val categorias = remember {
         mutableStateListOf(
-            CategoriaPresupuesto(
+            CategoriaPresupuesto(1,
                 "Alimentos",
                 "Supermercado y despensa",
                 R.drawable.ic_presupuesto,
@@ -56,9 +58,9 @@ fun AñadirGastoScreen(
                 Color(0xFF6852E8),
                 Color(0xFFE7E1FF)
             ),
-            CategoriaPresupuesto("Hogar y Servicios", "Luz, agua, internet, gas", R.drawable.ic_energy, 5000.0, 3900.0, Color(0xFFD55B25), Color(0xFFFFE6D8)),
-            CategoriaPresupuesto("Transporte", "Gasolina y viajes diarios", R.drawable.ic_car, 3500.0, 3100.0, Color(0xFFC5A800), Color(0xFFFFF4A8)),
-            CategoriaPresupuesto("Ocio y Salidas", "Restaurantes, cine y cafés", R.drawable.ic_grupos, 3000.0, 2950.0, Color(0xFFC3222B), Color(0xFFFFE1E1))
+            CategoriaPresupuesto(2,"Hogar y Servicios", "Luz, agua, internet, gas", R.drawable.ic_energy, 5000.0, 3900.0, Color(0xFFD55B25), Color(0xFFFFE6D8)),
+            CategoriaPresupuesto(3,"Transporte", "Gasolina y viajes diarios", R.drawable.ic_car, 3500.0, 3100.0, Color(0xFFC5A800), Color(0xFFFFF4A8)),
+            CategoriaPresupuesto(4,"Ocio y Salidas", "Restaurantes, cine y cafés", R.drawable.ic_grupos, 3000.0, 2950.0, Color(0xFFC3222B), Color(0xFFFFE1E1))
         )
     }
 

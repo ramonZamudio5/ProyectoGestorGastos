@@ -35,14 +35,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
 import zamudio.ramon.proyectogestorgastos.model.data.grupos
 import zamudio.ramon.proyectogestorgastos.view.components.GroupBalanceSummaryCard
 import zamudio.ramon.proyectogestorgastos.view.components.GroupCardItem
 
 @Composable
 fun MyGroupScreen(
-    //onNavigateToDetail: (Int) -> Unit = {},
-    onNavigateToDetail: () -> Unit = {},
+    grupos: List<Grupo> = emptyList(),
+    onNavigateToDetail: (Int) -> Unit = {},
     onCreateGroupClick: () -> Unit = {},
     onJoinGroupClick: () -> Unit = {}
 ) {
@@ -159,21 +160,11 @@ fun MyGroupScreen(
                 )
             }
         }
-        // 5. LISTA DE GRUPOS
-        items(grupos) { grupo ->
+        items(items = grupos, key = { it.id }) { grupo ->
             GroupCardItem(
                 grupo = grupo,
-                onClick = { onNavigateToDetail() }
+                onClick = { onNavigateToDetail(grupo.id) }
             )
         }
     }
 }
-
-
-@Preview
-@Composable
-fun MyGroupScreenPreview() {
-    MyGroupScreen()
-}
-
-

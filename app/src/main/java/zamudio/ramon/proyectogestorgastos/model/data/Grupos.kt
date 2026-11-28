@@ -1,12 +1,11 @@
 package zamudio.ramon.proyectogestorgastos.model.data
 
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.dominio.CategoriaPresupuesto
-import zamudio.ramon.proyectogestorgastos.model.dominio.DeudaGrupo
-import zamudio.ramon.proyectogestorgastos.model.dominio.Grupo
-import zamudio.ramon.proyectogestorgastos.model.dominio.Usuario
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.DeudaGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupCategoryText
-import zamudio.ramon.proyectogestorgastos.ui.theme.SecondaryBackgroundColor
 import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
 import kotlin.math.roundToLong
 
@@ -17,7 +16,7 @@ val grupos = listOf<Grupo>(
     Grupo(1, "Viajes", "ahorro para vacaciones", R.drawable.ic_car, 3, "Amigos", 15000.00, "Saul", "ASDFG", usuarios),
     Grupo(2,"Comida", "uber eat y restaurantes", R.drawable.ic_car, 4, "Alimento", 17000.00, "SaulApodaca", "ASDFG", usuarios))
 
-val presupuesto = CategoriaPresupuesto(
+val presupuesto = CategoriaPresupuesto(1,
     "vacaciones",
     "ahorro para vacaciones",
     R.drawable.ic_car,
