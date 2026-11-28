@@ -1,0 +1,35 @@
+package zamudio.ramon.proyectogestorgastos.model.data.database.dao
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Tipo
+
+@Dao
+interface GastoDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertGasto(gasto: Gasto): Long
+
+    @Update
+    suspend fun updateGasto(gasto: Gasto)
+
+    @Delete
+    suspend fun deleteGasto(gasto: Gasto)
+
+    @Query("SELECT * FROM Gastos ORDER BY fecha DESC")
+    fun getAllGastos(): Flow<List<Gasto>>
+
+    @Query("SELECT * FROM Gastos WHERE idGasto = :id")
+    suspend fun getGastoById(id: Int): Gasto?
+
+    @Query("SELECT * FROM Gastos WHERE tipo = :tipo ORDER BY fecha DESC")
+    fun getGastosByTipo(tipo: Tipo): Flow<List<Gasto>>
+
+    @Query("SELECT * FROM Gastos WHERE idTarjetaPago = :idTarjeta ORDER BY fecha DESC")
+    fun getGastosByTarjeta(idTarjeta: Int): Flow<List<Gasto>>
+}

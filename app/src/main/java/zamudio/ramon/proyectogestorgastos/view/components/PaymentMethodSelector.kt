@@ -25,14 +25,14 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupIconSecondary
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupTextSecondary
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.dominio.MetodoPago
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MetodoPagoGrupo
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 
 @Composable
 fun PaymentMethodSelector(
-    metodoSeleccionado: MetodoPago,
+    metodoSeleccionado: MetodoPagoGrupo,
     modifier: Modifier = Modifier,
-    onMetodoSelected: (MetodoPago) -> Unit = {}
+    onMetodoSelected: (MetodoPagoGrupo) -> Unit = {}
 ){
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -49,12 +49,12 @@ fun PaymentMethodSelector(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            MetodoPago.values().forEach { metodo ->
+            MetodoPagoGrupo.values().forEach { metodo ->
                 val seleccionado = metodo == metodoSeleccionado
                 val iconRes = when (metodo) {
-                    MetodoPago.SPEI -> R.drawable.ic_spei
-                    MetodoPago.EFECTIVO -> R.drawable.ic_efectivo
-                    MetodoPago.MERCADO_PAGO -> R.drawable.ic_mercado_pago
+                    MetodoPagoGrupo.SPEI -> R.drawable.ic_spei
+                    MetodoPagoGrupo.EFECTIVO -> R.drawable.ic_efectivo
+                    MetodoPagoGrupo.MERCADO_PAGO -> R.drawable.ic_mercado_pago
                 }
                 Surface(
                     modifier = Modifier
@@ -91,8 +91,8 @@ fun PaymentMethodSelector(
 @Preview
 @Composable
 fun PaymentMethodSelectorScreen(){
-    PaymentMethodSelector(MetodoPago.MERCADO_PAGO)
-    PaymentMethodSelector(MetodoPago.EFECTIVO)
-    PaymentMethodSelector(MetodoPago.SPEI)
+    PaymentMethodSelector(MetodoPagoGrupo.MERCADO_PAGO)
+    PaymentMethodSelector(MetodoPagoGrupo.EFECTIVO)
+    PaymentMethodSelector(MetodoPagoGrupo.SPEI)
 
 }

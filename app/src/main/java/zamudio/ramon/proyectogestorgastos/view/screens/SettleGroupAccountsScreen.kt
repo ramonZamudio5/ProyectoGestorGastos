@@ -31,12 +31,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import zamudio.ramon.proyectogestorgastos.ui.theme.GroupTextPrimary
-import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupTextSecondary
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.getMiembros
-import zamudio.ramon.proyectogestorgastos.model.dominio.MetodoPago
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MetodoPagoGrupo
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.GroupChip
@@ -53,14 +51,14 @@ fun SettleGroupAccountsScreen(
     modifier: Modifier = Modifier,
     nombreGrupo: String = "Cancún 2025",
     deudaTotal: Double = 1000.0,
-    onConfirmarLiquidacion: (quienSalda: String, quienRecibe: String, monto: Double, metodo: MetodoPago) -> Unit = { _, _, _, _ -> }
+    onConfirmarLiquidacion: (quienSalda: String, quienRecibe: String, monto: Double, metodo: MetodoPagoGrupo) -> Unit = { _, _, _, _ -> }
 ) {
     var quienSalda by remember { mutableStateOf(getMiembros().firstOrNull() ?: "") }
     var quienRecibe by remember { mutableStateOf(getMiembros().getOrNull(1) ?: "") }
     var montoTexto by remember(deudaTotal) {
         mutableStateOf(String.format(Locale.ROOT, "%.2f", deudaTotal))
     }
-    var metodoSeleccionado by remember { mutableStateOf(MetodoPago.SPEI) }
+    var metodoSeleccionado by remember { mutableStateOf(MetodoPagoGrupo.SPEI) }
     val montoNormalizado = montoTexto.trim().replace(',', '.')
     val monto = if (montoNormalizado.matches(Regex("[0-9]+(?:\\.[0-9]{1,2})?"))) {
         montoNormalizado.toBigDecimalOrNull()

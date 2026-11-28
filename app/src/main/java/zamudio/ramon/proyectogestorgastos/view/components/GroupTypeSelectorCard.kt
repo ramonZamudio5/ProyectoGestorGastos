@@ -27,7 +27,6 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.GroupOptionsBackground
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupTextPrimary
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupTextSecondary
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
-import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
 import androidx.compose.ui.res.stringResource
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupTextStyles
 import androidx.compose.runtime.Composable
@@ -44,7 +43,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.tiposDisponibles
-import zamudio.ramon.proyectogestorgastos.model.dominio.TipoGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoGrupo
 
 @Composable
 fun GroupTypeSelectorCard(

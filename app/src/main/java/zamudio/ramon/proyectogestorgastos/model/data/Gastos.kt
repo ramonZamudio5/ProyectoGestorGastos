@@ -1,12 +1,12 @@
 package zamudio.ramon.proyectogestorgastos.model.data
 import androidx.compose.runtime.Composable
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.dominio.Gasto
-import zamudio.ramon.proyectogestorgastos.model.dominio.Tipo
-import zamudio.ramon.proyectogestorgastos.model.dominio.TipoPago
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Tipo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoPago
 import java.time.LocalDate
 
-val gasto = Gasto(
+val gasto = Gasto(1,
     "gasolina",
     Tipo.GASOLINA,
     850.0,
@@ -16,7 +16,7 @@ val gasto = Gasto(
 )
 
 val gastosMock = listOf<Gasto>(
-    Gasto(
+    Gasto(1,
         "gasolina",
         Tipo.GASOLINA,
         850.0,
@@ -24,9 +24,9 @@ val gastosMock = listOf<Gasto>(
         R.drawable.ic_car,
         TipoPago.DÉBITO
     ),
-    Gasto("comida", Tipo.COMIDA, 342.3, LocalDate.of(2026,10,23), R.drawable.ic_car, TipoPago.DÉBITO),
-    Gasto("luz", Tipo.LUZ, 1000.0, LocalDate.of(2025,8,26), R.drawable.ic_energy, TipoPago.CRÉDITO),
-    Gasto("agua", Tipo.AGUA, 465.8, LocalDate.of(2026,10,30), R.drawable.ic_car, TipoPago.DÉBITO))
+    Gasto(2,"comida", Tipo.COMIDA, 342.3, LocalDate.of(2026,10,23), R.drawable.ic_car, TipoPago.DÉBITO),
+    Gasto(3,"luz", Tipo.LUZ, 1000.0, LocalDate.of(2025,8,26), R.drawable.ic_energy, TipoPago.CRÉDITO),
+    Gasto(4,"agua", Tipo.AGUA, 465.8, LocalDate.of(2026,10,30), R.drawable.ic_car, TipoPago.DÉBITO))
 
 @Composable
 fun getGastosByTipo(tipo: Tipo): List<Gasto>{

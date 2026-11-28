@@ -1,7 +1,7 @@
 package zamudio.ramon.proyectogestorgastos.model.data
 
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.dominio.Usuario
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 
 val usuarios = listOf<Usuario>(
     Usuario(1, "Saul Apodaca", R.drawable.profile_picture),

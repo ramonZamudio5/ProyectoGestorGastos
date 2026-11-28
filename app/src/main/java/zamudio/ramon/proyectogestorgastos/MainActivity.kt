@@ -10,19 +10,33 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import zamudio.ramon.proyectogestorgastos.model.data.database.AppDatabase
+import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 import zamudio.ramon.proyectogestorgastos.navigation.Myapp
 import zamudio.ramon.proyectogestorgastos.ui.theme.ProyectoGestorGastosTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        val database = AppDatabase.getInstance(applicationContext)
+        val repository = AppRepository(
+            categoriaDao = database.categoriaPresupuestoDao(),
+            usuarioDao = database.usuarioDao(),
+            tarjetaPagoDao = database.tarjetaPagoDao(),
+            gastoDao = database.gastoDao(),
+            grupoDao = database.grupoDao(),
+            deudaGrupoDao = database.deudaGrupoDao(),
+            tipoGrupoDao = database.tipoGrupoDao()
+        )
+
         setContent {
-            ProyectoGestorGastosTheme{
+            ProyectoGestorGastosTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    Myapp()
+                    Myapp(repositorio = repository)
                 }
             }
         }

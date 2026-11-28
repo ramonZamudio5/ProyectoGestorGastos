@@ -2,7 +2,7 @@ package zamudio.ramon.proyectogestorgastos.model.data
 
 import androidx.compose.ui.graphics.Color
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.dominio.TipoGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoGrupo
 
 val tiposDisponibles = listOf(
     TipoGrupo(
