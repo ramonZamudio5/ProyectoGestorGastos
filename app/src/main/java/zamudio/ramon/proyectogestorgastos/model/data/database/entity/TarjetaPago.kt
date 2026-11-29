@@ -1,8 +1,8 @@
 package zamudio.ramon.proyectogestorgastos.model.data.database.entity
 
 import androidx.room.ColumnInfo
+import androidx.room.Entity
 import androidx.room.PrimaryKey
-import androidx.room3.Entity
 
 @Entity(tableName = "TarjetasPago")
 data class TarjetaPago(

@@ -197,7 +197,8 @@ fun RegistroGastoScreen(
                     fecha = LocalDate.parse(fecha, DateTimeFormatter.ofPattern("MM/dd/yyyy")),
                     imagen = categoria.toIconoGasto(),
                     tipoPago = TipoPago.valueOf(tipoPago),
-                    tarjetaPago = if (esGasto) tarjetaSeleccionada else null)
+                    idTarjetaPago = if (esGasto) tarjetaSeleccionada?.id else null
+                )
                 onGuardar(gasto)
                 onNavigateToPrincipal
             }, R.drawable.ic_anadir)

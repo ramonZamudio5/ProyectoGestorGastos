@@ -27,5 +27,5 @@ interface DeudaGrupoDao {
     fun getDeudasByUsuario(idUsuario: Int): Flow<List<DeudaGrupo>>
 
     @Query("UPDATE DeudasGrupo SET monto = :nuevoMonto WHERE idDeudaGrupo = :idDeuda")
-    suspend fun actualizarMontoDeuda(idDeuda: Int, nuevoMonto: Double)
+    suspend fun actualizarMontoDeuda(idDeuda: Int, nuevoMonto: Double): Int
 }

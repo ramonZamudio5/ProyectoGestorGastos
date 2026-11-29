@@ -103,7 +103,7 @@ fun RegistrarTarjetaScreen(
             }
             Spacer(Modifier.height(4.dp))
             BotonPrincipal("Guardar Tarjeta", {
-                onGuardar(TarjetaPago(banco, alias, tipoTarjeta, titular.trim(), ultimosDigitos))
+                onGuardar(TarjetaPago(banco = banco, alias = alias, tipoTarjeta = tipoTarjeta, titular = titular.trim(), ultimosCuatroDigitos = ultimosDigitos))
             }, R.drawable.ic_arrow_right)
             BotonLink("Cancelar", onCancelar)
         }

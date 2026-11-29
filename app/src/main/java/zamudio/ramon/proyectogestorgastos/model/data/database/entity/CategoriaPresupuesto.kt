@@ -1,5 +1,6 @@
 package zamudio.ramon.proyectogestorgastos.model.data.database.entity
 
+import androidx.compose.ui.graphics.Color
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Ignore
@@ -28,4 +29,12 @@ data class CategoriaPresupuesto(
     @get:Ignore
     val progreso: Float
         get() = if (limite <= 0.0) 0f else (gastado / limite).toFloat().coerceIn(0f, 1f)
+
+    @get:Ignore
+    val color: Color
+        get() = Color(colorHex)
+
+    @get:Ignore
+    val colorClaro: Color
+        get() = Color(colorClaroHex)
 }

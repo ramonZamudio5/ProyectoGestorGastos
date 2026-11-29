@@ -27,18 +27,18 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.model.data.grupo
-import zamudio.ramon.proyectogestorgastos.model.data.repartirDeuda
+import zamudio.ramon.proyectogestorgastos.model.data.usuarios
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupTextStyles
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 import zamudio.ramon.proyectogestorgastos.ui.theme.SecondaryBackgroundColor
-import kotlin.collections.forEach
 
 @Composable
-fun RemindGroupMembers(grupo: Grupo,
-                       modifier: Modifier = Modifier
+fun RemindGroupMembers(
+    grupo: Grupo,
+    modifier: Modifier = Modifier
 ) {
-    repartirDeuda(grupo)
+    val montoPorPersona = if (grupo.numMiembros > 0) grupo.totalGasto / grupo.numMiembros else 0.0
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -51,7 +51,7 @@ fun RemindGroupMembers(grupo: Grupo,
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            grupo.miembros.forEach { usuario ->
+            usuarios.take(grupo.numMiembros.coerceAtLeast(1)).forEach { usuario ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -69,24 +69,26 @@ fun RemindGroupMembers(grupo: Grupo,
                             .clip(CircleShape)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
-                    Column() {
+                    Column {
                         Text(
                             style = GroupTextStyles.ActionBold,
                             text = usuario.nombre,
                             color = MaterialTheme.colorScheme.onTertiary
                         )
                         Text(
-
                             style = GroupTextStyles.ActionBold,
-                            text = "Debe: $" + grupo.deuda?.find { it.usuario.id == usuario.id }?.monto.toString(),
+                            text = "Debe: $${"%.2f".format(montoPorPersona)}",
                             color = MaterialTheme.colorScheme.onTertiary
                         )
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        Button(onClick = { }, colors = ButtonDefaults.buttonColors(
-                            containerColor = SecondaryBackgroundColor,
-                            contentColor = PurpleButton
-                        )) {
+                        Button(
+                            onClick = { },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = SecondaryBackgroundColor,
+                                contentColor = PurpleButton
+                            )
+                        ) {
                             Text("Recordar")
                         }
                     }

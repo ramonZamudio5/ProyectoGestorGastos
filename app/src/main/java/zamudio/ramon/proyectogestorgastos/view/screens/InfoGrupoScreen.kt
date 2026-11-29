@@ -63,7 +63,7 @@ fun InfoGrupoScreen(
             }
         }
         item {
-            TarjetaCategoriaPresupuesto(categoria = grupo.presupuesto!!, onClick = {})
+            TarjetaCategoriaPresupuesto(categoria = zamudio.ramon.proyectogestorgastos.model.data.presupuesto, onClick = {})
         }
         item{
             RemindGroupMembers(grupo)

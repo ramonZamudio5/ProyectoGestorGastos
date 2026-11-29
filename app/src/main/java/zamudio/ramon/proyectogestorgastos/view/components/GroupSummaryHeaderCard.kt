@@ -110,6 +110,6 @@ fun GroupSummaryHeaderCardPreview(){
         "Amigos / Viajes",
         "Vacaciones y escapadas",
         R.drawable.ic_flight,
-        PurpleButton
+        PurpleButton.value.toLong()
     ))
 }

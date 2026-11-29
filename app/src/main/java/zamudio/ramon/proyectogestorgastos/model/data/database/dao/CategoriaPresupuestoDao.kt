@@ -27,5 +27,5 @@ interface CategoriaPresupuestoDao {
     suspend fun getCategoriaById(id: Int): CategoriaPresupuesto?
 
     @Query("UPDATE Categorias SET gastado = gastado + :monto WHERE idCategoria = :id")
-    suspend fun sumarGastoACategoria(id: Int, monto: Double)
+    suspend fun sumarGastoACategoria(id: Int, monto: Double): Int
 }

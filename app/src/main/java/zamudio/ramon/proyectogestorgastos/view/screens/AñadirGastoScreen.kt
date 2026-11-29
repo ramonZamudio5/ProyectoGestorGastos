@@ -49,18 +49,19 @@ fun AñadirGastoScreen(
 ) {
     val categorias = remember {
         mutableStateListOf(
-            CategoriaPresupuesto(1,
+            CategoriaPresupuesto(
+                1,
                 "Alimentos",
                 "Supermercado y despensa",
                 R.drawable.ic_presupuesto,
                 7000.0,
                 4850.0,
-                Color(0xFF6852E8),
-                Color(0xFFE7E1FF)
+                0xFF6852E8L,
+                0xFFE7E1FFL
             ),
-            CategoriaPresupuesto(2,"Hogar y Servicios", "Luz, agua, internet, gas", R.drawable.ic_energy, 5000.0, 3900.0, Color(0xFFD55B25), Color(0xFFFFE6D8)),
-            CategoriaPresupuesto(3,"Transporte", "Gasolina y viajes diarios", R.drawable.ic_car, 3500.0, 3100.0, Color(0xFFC5A800), Color(0xFFFFF4A8)),
-            CategoriaPresupuesto(4,"Ocio y Salidas", "Restaurantes, cine y cafés", R.drawable.ic_grupos, 3000.0, 2950.0, Color(0xFFC3222B), Color(0xFFFFE1E1))
+            CategoriaPresupuesto(2, "Hogar y Servicios", "Luz, agua, internet, gas", R.drawable.ic_energy, 5000.0, 3900.0, 0xFFD55B25L, 0xFFFFE6D8L),
+            CategoriaPresupuesto(3, "Transporte", "Gasolina y viajes diarios", R.drawable.ic_car, 3500.0, 3100.0, 0xFFC5A800L, 0xFFFFF4A8L),
+            CategoriaPresupuesto(4, "Ocio y Salidas", "Restaurantes, cine y cafés", R.drawable.ic_grupos, 3000.0, 2950.0, 0xFFC3222BL, 0xFFFFE1E1L)
         )
     }
 
