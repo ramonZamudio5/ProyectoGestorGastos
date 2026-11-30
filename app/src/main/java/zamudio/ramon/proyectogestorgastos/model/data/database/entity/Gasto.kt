@@ -36,5 +36,7 @@ data class Gasto(
     @ColumnInfo(name = "tipoPago")
     val tipoPago: TipoPago,
     @ColumnInfo(name = "idTarjetaPago")
-    val idTarjetaPago: Int? = null
+    val idTarjetaPago: Int? = null,
+    @ColumnInfo(name = "esIngreso")
+    val esIngreso: Boolean = false
 )

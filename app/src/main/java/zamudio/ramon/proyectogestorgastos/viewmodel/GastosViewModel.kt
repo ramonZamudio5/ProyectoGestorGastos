@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
@@ -14,11 +15,21 @@ import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 
 class GastosViewModel(private val repository: AppRepository) : ViewModel() {
 
+    // Solo egresos: los ingresos no deben contar en totales ni gráficas de gastos
     val gastos: StateFlow<List<Gasto>> = repository.allGastos
+        .map { lista -> lista.filter { !it.esIngreso } }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
+        )
+
+    val totalIngresos: StateFlow<Double> = repository.allGastos
+        .map { lista -> lista.filter { it.esIngreso }.sumOf { it.cantidad } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = 0.0
         )
 
     private val _gastoSeleccionado = MutableStateFlow<Gasto?>(null)

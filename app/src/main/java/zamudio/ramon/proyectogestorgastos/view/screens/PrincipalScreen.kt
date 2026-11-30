@@ -29,6 +29,7 @@ import zamudio.ramon.proyectogestorgastos.view.components.ColumnaGastos
 @Composable
 fun PrincipalScreen(
     gastos: List<Gasto>,
+    totalIngresos: Double,
     onNavigateToRegistroGasto: () -> Unit,
     onNavigateToHistorial: () -> Unit
 ) {
@@ -36,7 +37,7 @@ fun PrincipalScreen(
         .background(MaterialTheme.colorScheme.background)
         .fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(15.dp)) {
-            BannerBalance(getGastosTotales(gastos), 3000.0)
+            BannerBalance(getGastosTotales(gastos), totalIngresos)
             BotonPrincipal("Agregar Gasto/Ingreso", onNavigateToRegistroGasto, R.drawable.ic_anadir)
             BannerDistribucion(gastos)
             Column(modifier = Modifier.background(color= MaterialTheme.colorScheme.secondary, shape= RoundedCornerShape(10.dp)).padding(10.dp)) {
@@ -51,7 +52,7 @@ fun PrincipalScreen(
 @Preview(showBackground = true)
 @Composable
 fun PreviewPrincipalScreen(){
-    PrincipalScreen(gastosMock, {}, {})
+    PrincipalScreen(gastosMock, 3000.0, {}, {})
 }
 
 

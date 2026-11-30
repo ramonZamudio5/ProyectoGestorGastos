@@ -99,6 +99,7 @@ fun Myapp(repositorio: AppRepository) {
     val perfilViewModel: UsuariosViewModel = viewModel(factory = factory)
 
     val gastos by gastosViewModel.gastos.collectAsStateWithLifecycle()
+    val totalIngresos by gastosViewModel.totalIngresos.collectAsStateWithLifecycle()
     val tarjetasPago by perfilViewModel.tarjetas.collectAsStateWithLifecycle()
     val usuarios by perfilViewModel.usuarios.collectAsStateWithLifecycle()
     val gruposCompletos by gruposViewModel.gruposCompletos.collectAsStateWithLifecycle()
@@ -172,6 +173,7 @@ fun Myapp(repositorio: AppRepository) {
             composable<Inicio> {
                 PrincipalScreen(
                     gastos = gastos,
+                    totalIngresos = totalIngresos,
                     onNavigateToRegistroGasto = navigateToRegistroMovimiento,
                     onNavigateToHistorial = navigateToHistorial
                 )

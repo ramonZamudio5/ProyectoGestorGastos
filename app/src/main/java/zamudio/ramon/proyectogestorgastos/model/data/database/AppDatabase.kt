@@ -34,7 +34,7 @@ import zamudio.ramon.proyectogestorgastos.model.data.mappers.Mappers
         DeudaGrupo::class,
         TipoGrupo::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(Mappers::class)

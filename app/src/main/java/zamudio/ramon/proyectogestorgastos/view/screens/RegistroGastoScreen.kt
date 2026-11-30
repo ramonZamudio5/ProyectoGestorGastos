@@ -58,6 +58,7 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
+import android.widget.Toast
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Calendar
@@ -68,7 +69,7 @@ fun RegistroGastoScreen(
     onNavigateToPerfil: () -> Unit = {},
     onNavigateToPrincipal: () -> Unit = {},
     onNavigateToPresupuesto: () -> Unit = {},
-    tarjetasDisponibles: List<TarjetaPago> = tarjetasPagoMock,
+    tarjetasDisponibles: List<TarjetaPago> = emptyList(),
     onGuardar: (Gasto) -> Unit = {}
 ) {
     var esGasto by remember { mutableStateOf(true) }
@@ -127,22 +128,30 @@ fun RegistroGastoScreen(
             SelectorRegistro(
                 if (esGasto) "Tipo de pago" else "Método de recepción",
                 tipoPago,
-                if (esGasto) listOf("Efectivo", "Tarjeta de débito", "Tarjeta de crédito", "Transferencia", "Otro")
-                else listOf("Efectivo", "Transferencia", "Depósito", "Otro")
+                if (esGasto) TipoPago.entries.map { it.etiqueta }
+                else listOf(TipoPago.EFECTIVO, TipoPago.DÉBITO).map { it.etiqueta }
             ) {
                 tipoPago = it
-                if (it != "Tarjeta de débito" && it != "Tarjeta de crédito") {
+                val pagoElegido = TipoPago.desdeEtiqueta(it)
+                if (pagoElegido == TipoPago.EFECTIVO) {
                     tarjetaSeleccionada = null
                 } else if (tarjetaSeleccionada?.tipoTarjeta?.let { tipo ->
-                        (it == "Tarjeta de débito" && tipo != TipoTarjeta.DEBITO) ||
-                            (it == "Tarjeta de crédito" && tipo != TipoTarjeta.CREDITO)
+                        (pagoElegido == TipoPago.DÉBITO && tipo != TipoTarjeta.DEBITO) ||
+                            (pagoElegido == TipoPago.CRÉDITO && tipo != TipoTarjeta.CREDITO)
                     } == true) {
                     tarjetaSeleccionada = null
                 }
             }
-            if (esGasto && tipoPago in listOf("Tarjeta de débito", "Tarjeta de crédito")) {
-                val tipoRequerido = if (tipoPago == "Tarjeta de crédito") TipoTarjeta.CREDITO else TipoTarjeta.DEBITO
+            val pagoActual = TipoPago.desdeEtiqueta(tipoPago)
+            if (esGasto && (pagoActual == TipoPago.DÉBITO || pagoActual == TipoPago.CRÉDITO)) {
+                val tipoRequerido = if (pagoActual == TipoPago.CRÉDITO) TipoTarjeta.CREDITO else TipoTarjeta.DEBITO
                 val tarjetasDelTipo = tarjetasDisponibles.filter { it.tipoTarjeta == tipoRequerido }
+                if (tarjetasDelTipo.isEmpty()) {
+                    Text(
+                        "No tienes tarjetas de este tipo registradas. Agrégala en Métodos de pago.",
+                        style = Typography.bodySmall, color = MaterialTheme.colorScheme.error
+                    )
+                }
                 SelectorRegistro(
                     "Tarjeta",
                     tarjetaSeleccionada?.let { "${it.banco} •••• ${it.ultimosCuatroDigitos}" }.orEmpty(),
@@ -185,22 +194,37 @@ fun RegistroGastoScreen(
                     }.padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(painterResource(R.drawable.ic_calendar_outline), contentDescription = null, tint = Color.DarkGray, modifier = Modifier.size(18.dp))
-                Text(if (fecha.isBlank()) "mm/dd/aaaa" else fecha, Modifier.padding(start = 10.dp), style = Typography.bodyMedium, color = if (fecha.isBlank()) Color.Gray else Color.Black)
+                Icon(painterResource(R.drawable.ic_calendar_outline), contentDescription = null, tint = MaterialTheme.colorScheme.onSecondary, modifier = Modifier.size(18.dp))
+                Text(if (fecha.isBlank()) "dd/mm/aaaa" else fecha, Modifier.padding(start = 10.dp), style = Typography.bodyMedium, color = if (fecha.isBlank()) Color.Gray else MaterialTheme.colorScheme.onSecondary)
             }
             Spacer(Modifier.height(8.dp))
-            BotonPrincipal("Agregar Gasto", {
+            BotonPrincipal(if (esGasto) "Agregar Gasto" else "Agregar Ingreso", {
+                val cantidad = monto.replace(",", ".").toDoubleOrNull()
+                val pagoSeleccionado = TipoPago.desdeEtiqueta(tipoPago)
+                val requiereTarjeta = esGasto && pagoSeleccionado != null && pagoSeleccionado != TipoPago.EFECTIVO
+                val error = when {
+                    cantidad == null || cantidad <= 0 -> "Ingresa un monto mayor a 0"
+                    categoria.isBlank() -> "Selecciona una categoría"
+                    pagoSeleccionado == null -> if (esGasto) "Selecciona el tipo de pago" else "Selecciona el método de recepción"
+                    requiereTarjeta && tarjetaSeleccionada == null -> "Selecciona la tarjeta con la que pagaste"
+                    fecha.isBlank() -> "Selecciona la fecha"
+                    else -> null
+                }
+                if (error != null || cantidad == null || pagoSeleccionado == null) {
+                    Toast.makeText(context, error ?: "Revisa los datos", Toast.LENGTH_SHORT).show()
+                    return@BotonPrincipal
+                }
                 val gasto = Gasto(
-                    nombre = descripcion.ifBlank { categoria },
+                    nombre = descripcion.trim().ifBlank { categoria },
                     tipo = categoria.toTipoGasto(),
-                    cantidad = monto.toDoubleOrNull() ?: 0.0,
-                    fecha = LocalDate.parse(fecha, DateTimeFormatter.ofPattern("MM/dd/yyyy")),
+                    cantidad = cantidad,
+                    fecha = LocalDate.parse(fecha, DateTimeFormatter.ofPattern("dd/MM/yyyy")),
                     imagen = categoria.toIconoGasto(),
-                    tipoPago = TipoPago.valueOf(tipoPago),
-                    idTarjetaPago = if (esGasto) tarjetaSeleccionada?.id else null
+                    tipoPago = pagoSeleccionado,
+                    idTarjetaPago = if (requiereTarjeta) tarjetaSeleccionada?.id else null,
+                    esIngreso = !esGasto
                 )
                 onGuardar(gasto)
-                onNavigateToPrincipal
             }, R.drawable.ic_anadir)
         }
     }
@@ -210,14 +234,18 @@ private fun String.toTipoGasto(): Tipo = when (this) {
     "Alimentos" -> Tipo.COMIDA
     "Hogar y servicios" -> Tipo.LUZ
     "Transporte" -> Tipo.GASOLINA
-    "Sueldo", "Ventas", "Inversiones", "Trabajo freelance", "Regalo" -> Tipo.OTROS
     else -> Tipo.OTROS
 }
 
 private fun String.toIconoGasto(): Int = when (this) {
-    "Alimentos" -> R.drawable.ic_car
+    "Alimentos" -> R.drawable.ic_presupuesto
     "Hogar y servicios" -> R.drawable.ic_energy
     "Transporte" -> R.drawable.ic_car
+    "Ocio y salidas" -> R.drawable.ic_celebration
+    "Salud" -> R.drawable.ic_heart
+    "Sueldo", "Trabajo freelance" -> R.drawable.ic_work
+    "Ventas", "Regalo" -> R.drawable.ic_efectivo
+    "Inversiones" -> R.drawable.ic_graficas
     else -> R.drawable.ic_circle_empty
 }
 
