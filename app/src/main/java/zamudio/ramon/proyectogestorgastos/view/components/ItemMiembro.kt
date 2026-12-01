@@ -53,10 +53,10 @@ fun ItemMiembroPagador(
                     .background(GroupImagePlaceholder, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Image(
-                    painter = painterResource(miembro.imgRes),
+                FotoIcono(
+                    path = miembro.fotoPath,
+                    respaldo = miembro.imgRes,
                     contentDescription = null,
-                    contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(CircleShape)

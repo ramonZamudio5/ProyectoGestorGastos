@@ -67,5 +67,7 @@ data class Gasto(
     val idPagador: Int? = null,
     // Usuario dueño del movimiento personal (null en gastos de grupo)
     @ColumnInfo(name = "idUsuario")
-    val idUsuario: Int? = null
+    val idUsuario: Int? = null,
+    @ColumnInfo(name = "comprobantePath")
+    val comprobantePath: String? = null
 )

@@ -24,6 +24,16 @@ import androidx.room.TypeConverters
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.ConfiguracionPresupuestoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.ConfiguracionPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.mappers.Mappers
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+
+val MIGRACION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE Usuarios ADD COLUMN fotoPath TEXT")
+        db.execSQL("ALTER TABLE Grupos ADD COLUMN fotoPath TEXT")
+        db.execSQL("ALTER TABLE Gastos ADD COLUMN comprobantePath TEXT")
+    }
+}
 
 @Database(
     entities = [
@@ -37,7 +47,7 @@ import zamudio.ramon.proyectogestorgastos.model.data.mappers.Mappers
         TipoGrupo::class,
         ConfiguracionPresupuesto::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 @TypeConverters(Mappers::class)
@@ -64,6 +74,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "finanzas_app.db"
                 )
+                    .addMigrations(MIGRACION_5_6)
                     .fallbackToDestructiveMigration()
                     .build()
                 INSTANCE = instance

@@ -92,10 +92,10 @@ fun GroupMemberListCard(
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Image(
-                        painter = painterResource(id = usuario.imgRes),
+                    FotoIcono(
+                        path = usuario.fotoPath,
+                        respaldo = usuario.imgRes,
                         contentDescription = usuario.nombre,
-                        contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .size(44.dp)
                             .clip(CircleShape)

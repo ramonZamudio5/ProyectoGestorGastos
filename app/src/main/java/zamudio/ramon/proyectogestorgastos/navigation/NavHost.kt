@@ -135,7 +135,7 @@ fun Myapp(repositorio: AppRepository) {
         },
         topBar = {
             if (shouldShow) {
-                Header(navController)
+                Header(navController, usuarioActual?.fotoPath)
             }
         }
     ) { innerPadding ->
@@ -358,11 +358,14 @@ fun Myapp(repositorio: AppRepository) {
                     tipos = tiposGrupo,
                     nombreInicial = borradorGrupo.nombre,
                     tipoInicial = borradorGrupo.tipo,
+                    fotoInicial = borradorGrupo.fotoPath,
+                    onFotoElegida = gruposViewModel::guardarFotoBorrador,
                     onNavigateNext = { nombre, tipo ->
                         gruposViewModel.guardarNombreYTipo(nombre, tipo)
                         navController.navigate(CompleteGroupData)
                     },
                     onCancel = {
+                        gruposViewModel.guardarFotoBorrador(null)// esto borra la foto si se cancela
                         navController.popBackStack()
                     }
                 )

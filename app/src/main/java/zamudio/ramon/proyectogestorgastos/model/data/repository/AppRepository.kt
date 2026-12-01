@@ -218,6 +218,7 @@ class AppRepository(
 
     suspend fun deleteGasto(gasto: Gasto) {
         gastoDao.deleteGasto(gasto)
+        gasto.comprobantePath?.let { ImagenesLocales.borrar(it) }
     }
 
     suspend fun getGastoById(id: Int): Gasto? {

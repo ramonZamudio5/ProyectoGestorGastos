@@ -68,9 +68,10 @@ fun GroupCardItemInfo(
                         .background(GroupAccentBackground),
                     contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_departamento),
-                        contentDescription = null,
+                    FotoIcono(
+                        path = grupo.fotoPath,
+                        respaldo = grupo.imagen,
+                        contentDescription = grupo.nombre,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -169,9 +170,10 @@ fun GroupCardItem(
                         .background(GroupAccentBackground),
                     contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_departamento),
-                        contentDescription = null,
+                    FotoIcono(
+                        path = grupo.fotoPath,
+                        respaldo = grupo.imagen,
+                        contentDescription = grupo.nombre,
                         modifier = Modifier.fillMaxSize()
                     )
                 }

@@ -1,8 +1,12 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
 import android.app.DatePickerDialog
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,27 +19,26 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,22 +50,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.data.tarjetasPagoMock
+import zamudio.ramon.proyectogestorgastos.model.data.ImagenesLocales
 import zamudio.ramon.proyectogestorgastos.model.data.categoriasGasto
 import zamudio.ramon.proyectogestorgastos.model.data.categoriasIngreso
-import zamudio.ramon.proyectogestorgastos.model.data.toIconoGasto
-import zamudio.ramon.proyectogestorgastos.model.data.toTipoGasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoTarjeta
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Tipo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoPago
-import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoTarjeta
+import zamudio.ramon.proyectogestorgastos.model.data.tarjetasPagoMock
+import zamudio.ramon.proyectogestorgastos.model.data.toIconoGasto
+import zamudio.ramon.proyectogestorgastos.model.data.toTipoGasto
 import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
+import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
-import android.widget.Toast
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Calendar
@@ -84,10 +88,15 @@ fun RegistroGastoScreen(
     var tipoPago by remember { mutableStateOf("") }
     var tarjetaSeleccionada by remember { mutableStateOf<TarjetaPago?>(null) }
     var fecha by remember { mutableStateOf("") }
-    var recibo by remember { mutableStateOf("") }
+    var reciboPath by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
-    val receiptPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        recibo = uri?.lastPathSegment?.substringAfterLast('/') ?: ""
+    val scope = rememberCoroutineScope()
+
+    val receiptPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            ImagenesLocales.borrar(reciboPath) // si ya había uno, se reemplaza
+            reciboPath = ImagenesLocales.guardarDesdeUri(context, uri)
+        }
     }
     val calendar = Calendar.getInstance()
 
@@ -171,15 +180,15 @@ fun RegistroGastoScreen(
             )
             Row(
                 Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.secondary)
-                    .clickable { receiptPicker.launch("image/*") }.padding(horizontal = 12.dp),
+                    .clickable { receiptPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }.padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    if (recibo.isBlank()) {
+                    if (reciboPath.isNullOrBlank()) {
                         if (esGasto) "Toca para subir el recibo" else "Toca para subir el comprobante"
-                    } else recibo,
-                    style = Typography.bodyMedium, color = if (recibo.isBlank()) Color.Gray else MaterialTheme.colorScheme.onSecondary
+                    } else reciboPath!!.substringAfterLast('/'),
+                    style = Typography.bodyMedium, color = if (reciboPath.isNullOrBlank()) Color.Gray else MaterialTheme.colorScheme.onSecondary
                 )
                 Icon(
                     painterResource(R.drawable.ic_camara),
@@ -226,7 +235,8 @@ fun RegistroGastoScreen(
                     imagen = categoria.toIconoGasto(),
                     tipoPago = pagoSeleccionado,
                     idTarjetaPago = if (requiereTarjeta) tarjetaSeleccionada?.id else null,
-                    esIngreso = !esGasto
+                    esIngreso = !esGasto,
+                    comprobantePath = reciboPath
                 )
                 onGuardar(gasto, categoria)
             }, R.drawable.ic_anadir)
@@ -348,6 +358,3 @@ private fun SelectorRegistro(label: String, seleccionado: String, opciones: List
 private fun RegistroGastoPreview() {
     RegistroGastoScreen(PaddingValues(), {}, {}, {},tarjetasPagoMock)
 }
-
-
-

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import zamudio.ramon.proyectogestorgastos.model.data.ImagenesLocales
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.DeudaGrupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
@@ -22,7 +23,8 @@ import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 /** Datos del paso 1 de "Crear grupo", que se usan al terminar el paso 2. */
 data class BorradorGrupo(
     val nombre: String = "",
-    val tipo: TipoGrupo? = null
+    val tipo: TipoGrupo? = null,
+    val fotoPath: String? = null
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -74,6 +76,12 @@ class GruposViewModel(private val repository: AppRepository) : ViewModel() {
         _borrador.value = _borrador.value.copy(nombre = nombre.trim(), tipo = tipo)
     }
 
+    fun guardarFotoBorrador(path: String?) {
+        val anterior = _borrador.value.fotoPath
+        if (anterior != path) ImagenesLocales.borrar(anterior)
+        _borrador.value = _borrador.value.copy(fotoPath = path)
+    }
+
     /** Paso 2: CompleteGroupDataScreen. Crea el grupo con el usuario como primer miembro. */
     fun crearGrupoDesdeBorrador(
         presupuesto: Double?,
@@ -93,7 +101,8 @@ class GruposViewModel(private val repository: AppRepository) : ViewModel() {
                     tipo = tipo.title,
                     totalGasto = 0.0,
                     nombreCreador = creador.nombre,
-                    inviteCode = generarCodigoUnico()
+                    inviteCode = generarCodigoUnico(),
+                    fotoPath = datos.fotoPath
                 ),
                 presupuesto = presupuesto,
                 colorHex = tipo.colorHex,

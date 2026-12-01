@@ -25,11 +25,17 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -185,6 +191,8 @@ fun FiltroChip(texto: String, seleccionado: Boolean, colorActivo: Color = Purple
 
 @Composable
 fun BannerGasto(gasto: Gasto) {
+    var verTicket by remember { mutableStateOf(false) }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -219,11 +227,26 @@ fun BannerGasto(gasto: Gasto) {
                 style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSecondary
             )
         }
+        if (gasto.comprobantePath != null) {
+            Icon(painterResource(R.drawable.ic_recipt), contentDescription = "Ver ticket",
+                modifier = Modifier.size(20.dp).clickable { verTicket = true })
+        }
         Column(Modifier.padding(end = 10.dp), horizontalAlignment = Alignment.End) {
             Text("$${gasto.cantidad}", style = Typography.titleMedium, color = MaterialTheme.colorScheme.onSecondary)
             Text(gasto.tipoPago.toString().lowercase()
                 .replaceFirstChar { it.titlecase() }, style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSecondary)
         }
+    }
+
+    if (verTicket) {
+        AlertDialog(
+            onDismissRequest = { verTicket = false },
+            confirmButton = { TextButton(onClick = { verTicket = false }) { Text("Cerrar") } },
+            text = {
+                FotoIcono(gasto.comprobantePath, R.drawable.ic_recipt, "Ticket",
+                    Modifier.fillMaxWidth().height(400.dp))
+            }
+        )
     }
 }
 

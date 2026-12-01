@@ -1,5 +1,10 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
+import zamudio.ramon.proyectogestorgastos.view.components.FotoIcono
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -28,16 +34,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import zamudio.ramon.proyectogestorgastos.R
+import zamudio.ramon.proyectogestorgastos.model.data.ImagenesLocales
+import zamudio.ramon.proyectogestorgastos.model.data.categoriasPresupuestoIniciales
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoPago
-import zamudio.ramon.proyectogestorgastos.model.data.categoriasPresupuestoIniciales
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 import zamudio.ramon.proyectogestorgastos.model.data.toIconoGasto
 import zamudio.ramon.proyectogestorgastos.model.data.toTipoGasto
-import androidx.compose.ui.platform.LocalContext
-import android.widget.Toast
 import zamudio.ramon.proyectogestorgastos.ui.theme.*
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.ItemMiembroPagador
@@ -59,6 +65,7 @@ fun AñadirGastoScreen(
     // Categorías guardadas en Room; mientras cargan se usan las de por defecto
     val categorias = categoriasPresupuesto.ifEmpty { categoriasPresupuestoIniciales }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     var monto by remember { mutableStateOf("") }
     var concepto by remember { mutableStateOf("") }
@@ -70,6 +77,14 @@ fun AñadirGastoScreen(
 
     var fechaSeleccionada by remember { mutableStateOf(LocalDate.now()) }
     var mostrarDatePicker by remember { mutableStateOf(false) }
+    var ticketPath by remember { mutableStateOf<String?>(null) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            ImagenesLocales.borrar(ticketPath)
+            ticketPath = ImagenesLocales.guardarDesdeUri(context, uri)
+        }
+    }
 
     val datePickerState = rememberDatePickerState()
     val formatoFecha = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.getDefault()) }
@@ -397,10 +412,10 @@ fun AñadirGastoScreen(
                                         .background(GroupImagePlaceholder, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Image(
-                                        painter = painterResource(usuario.imgRes),
+                                    FotoIcono(
+                                        path = usuario.fotoPath,
+                                        respaldo = usuario.imgRes,
                                         contentDescription = null,
-                                        contentScale = ContentScale.Crop, 
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .clip(CircleShape)
@@ -513,7 +528,9 @@ fun AñadirGastoScreen(
                 }
 
                 Surface(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                     color = MaterialTheme.colorScheme.secondary,
                     shape = RoundedCornerShape(12.dp),
                     border = androidx.compose.foundation.BorderStroke(1.dp, GroupBorder)
@@ -535,7 +552,7 @@ fun AñadirGastoScreen(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Ticket", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSecondary)
-                            Text("Opcional", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondary, maxLines = 1)
+                            Text(if (ticketPath == null) "Opcional" else "Adjunto", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondary, maxLines = 1)
                         }
                         Icon(
                             painter = painterResource(id = R.drawable.ic_check),
@@ -571,7 +588,8 @@ fun AñadirGastoScreen(
                             cantidad = cantidad,
                             fecha = fechaSeleccionada,
                             imagen = categoriaSeleccionadaNombre.toIconoGasto(),
-                            tipoPago = TipoPago.EFECTIVO
+                            tipoPago = TipoPago.EFECTIVO,
+                            comprobantePath = ticketPath
                         ),
                         pagador
                     )

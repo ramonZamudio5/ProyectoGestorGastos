@@ -56,6 +56,7 @@ enum class ImagePickerMode {
 @Composable
 fun GroupImagePickerCard(
     modifier: Modifier = Modifier,
+    fotoPath: String? = null,
     onTakePhotoClick: () -> Unit = {},
     onGalleryClick: () -> Unit = {},
     onRemovePhotoClick: () -> Unit = {}
@@ -84,11 +85,11 @@ fun GroupImagePickerCard(
                 contentAlignment = Alignment.Center
             ) {
                 // Placeholder para simular imagen de playa o icono
-                Image(
-                    painter = painterResource(R.drawable.group_default_image),
+                FotoIcono(
+                    path = fotoPath,
+                    respaldo = R.drawable.group_default_image,
                     contentDescription = stringResource(R.string.group_cover_photo),
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
+                    modifier = Modifier.fillMaxSize()
                 )
             }
             Box(
