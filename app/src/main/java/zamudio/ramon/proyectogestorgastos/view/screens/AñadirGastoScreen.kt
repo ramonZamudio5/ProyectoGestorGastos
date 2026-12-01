@@ -31,6 +31,13 @@ import androidx.compose.ui.unit.sp
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoPago
+import zamudio.ramon.proyectogestorgastos.model.data.categoriasPresupuestoIniciales
+import zamudio.ramon.proyectogestorgastos.model.data.toIconoGasto
+import zamudio.ramon.proyectogestorgastos.model.data.toTipoGasto
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import zamudio.ramon.proyectogestorgastos.ui.theme.*
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.ItemMiembroPagador
@@ -42,33 +49,24 @@ import java.util.Locale
 
 @Composable
 fun AñadirGastoScreen(
-    usuarios: List<Usuario> = emptyList(),
+    nombreGrupo: String = "",
+    miembros: List<Usuario> = emptyList(),
     categoriasPresupuesto: List<CategoriaPresupuesto> = emptyList(),
-    onAñadirGasto: () -> Unit = {},
+    idUsuarioActual: Int? = null,
+    onAñadirGasto: (gasto: Gasto, idPagador: Int) -> Unit = { _, _ -> },
     onCancelar: () -> Unit = {}
 ) {
-    val categorias = remember {
-        mutableStateListOf(
-            CategoriaPresupuesto(
-                1,
-                "Alimentos",
-                "Supermercado y despensa",
-                R.drawable.ic_presupuesto,
-                7000.0,
-                4850.0,
-                0xFF6852E8L,
-                0xFFE7E1FFL
-            ),
-            CategoriaPresupuesto(2, "Hogar y Servicios", "Luz, agua, internet, gas", R.drawable.ic_energy, 5000.0, 3900.0, 0xFFD55B25L, 0xFFFFE6D8L),
-            CategoriaPresupuesto(3, "Transporte", "Gasolina y viajes diarios", R.drawable.ic_car, 3500.0, 3100.0, 0xFFC5A800L, 0xFFFFF4A8L),
-            CategoriaPresupuesto(4, "Ocio y Salidas", "Restaurantes, cine y cafés", R.drawable.ic_grupos, 3000.0, 2950.0, 0xFFC3222BL, 0xFFFFE1E1L)
-        )
-    }
+    // Categorías guardadas en Room; mientras cargan se usan las de por defecto
+    val categorias = categoriasPresupuesto.ifEmpty { categoriasPresupuestoIniciales }
+    val context = LocalContext.current
 
-    var monto by remember { mutableStateOf("2400.00") }
-    var concepto by remember { mutableStateOf("Cena en Puerto Madero") }
-    var categoriaSeleccionadaNombre by remember { mutableStateOf(categorias.firstOrNull()?.nombre ?: "") }
-    var pagadorSeleccionadoId by remember { mutableStateOf(1) }
+    var monto by remember { mutableStateOf("") }
+    var concepto by remember { mutableStateOf("") }
+    var categoriaSeleccionadaNombre by remember(categorias) { mutableStateOf(categorias.firstOrNull()?.nombre ?: "") }
+    // Por defecto pagó el usuario con sesión
+    var pagadorSeleccionadoId by remember(miembros, idUsuarioActual) {
+        mutableStateOf(miembros.firstOrNull { it.id == idUsuarioActual }?.id ?: miembros.firstOrNull()?.id)
+    }
 
     var fechaSeleccionada by remember { mutableStateOf(LocalDate.now()) }
     var mostrarDatePicker by remember { mutableStateOf(false) }
@@ -101,7 +99,6 @@ fun AñadirGastoScreen(
         }
     }
 
-    val miembros = usuarios
 
     LazyColumn(
         modifier = Modifier
@@ -131,7 +128,7 @@ fun AñadirGastoScreen(
                             tint = GroupBadgeText,
                             modifier = Modifier.size(16.dp)
                         )
-                        Text("Cancún 2025", color = GroupBadgeText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(nombreGrupo, color = GroupBadgeText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
 
@@ -343,7 +340,8 @@ fun AñadirGastoScreen(
                             ItemMiembroPagador(
                                 miembro = miembro,
                                 esSeleccionado = miembro.id == pagadorSeleccionadoId,
-                                onClick = { pagadorSeleccionadoId = miembro.id }
+                                onClick = { pagadorSeleccionadoId = miembro.id },
+                                esUsuarioActual = miembro.id == idUsuarioActual
                             )
                         }
                     }
@@ -410,7 +408,7 @@ fun AñadirGastoScreen(
                                 }
                                 Column {
                                     Text(
-                                        text = if (usuario.id == 1) "${usuario.nombre} (Tú)" else usuario.nombre,
+                                        text = if (usuario.id == idUsuarioActual) "${usuario.nombre} (Tú)" else usuario.nombre,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onTertiary
@@ -537,7 +535,7 @@ fun AñadirGastoScreen(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Ticket", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSecondary)
-                            Text("recibo_puert", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondary, maxLines = 1)
+                            Text("Opcional", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondary, maxLines = 1)
                         }
                         Icon(
                             painter = painterResource(id = R.drawable.ic_check),
@@ -552,7 +550,32 @@ fun AñadirGastoScreen(
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                BotonPrincipal("Añadir Gasto Grupal", onAñadirGasto, R.drawable.ic_recipt)
+                BotonPrincipal("Añadir Gasto Grupal", {
+                    val cantidad = monto.toDoubleOrNull()
+                    val pagador = pagadorSeleccionadoId
+                    val error = when {
+                        cantidad == null || cantidad <= 0 -> "Ingresa un monto mayor a 0"
+                        concepto.isBlank() -> "Escribe el concepto del gasto"
+                        categoriaSeleccionadaNombre.isBlank() -> "Selecciona una categoría"
+                        pagador == null -> "Selecciona quién pagó"
+                        else -> null
+                    }
+                    if (error != null || cantidad == null || pagador == null) {
+                        Toast.makeText(context, error ?: "Revisa los datos", Toast.LENGTH_SHORT).show()
+                        return@BotonPrincipal
+                    }
+                    onAñadirGasto(
+                        Gasto(
+                            nombre = concepto.trim(),
+                            tipo = categoriaSeleccionadaNombre.toTipoGasto(),
+                            cantidad = cantidad,
+                            fecha = fechaSeleccionada,
+                            imagen = categoriaSeleccionadaNombre.toIconoGasto(),
+                            tipoPago = TipoPago.EFECTIVO
+                        ),
+                        pagador
+                    )
+                }, R.drawable.ic_recipt)
                 Text(
                     text = "Cancelar",
                     color = MaterialTheme.colorScheme.onSurface,

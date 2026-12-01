@@ -140,7 +140,9 @@ fun GroupCardItemInfo(
 fun GroupCardItem(
     grupo: Grupo,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Tu saldo en el grupo: positivo = te deben, negativo = debes
+    saldo: Double = 0.0
 ) {
     Card(
         modifier = modifier
@@ -256,7 +258,11 @@ fun GroupCardItem(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             style = GroupTextStyles.LabelBold,
-                            text = stringResource(R.string.group_amount_owed, "3,000.00"),
+                            text = when {
+                                saldo > 0.0 -> stringResource(R.string.group_amount_owed, "%,.2f".format(saldo))
+                                saldo < 0.0 -> "Debes $${"%,.2f".format(-saldo)} MXN"
+                                else -> "Al corriente"
+                            },
                             color = PurpleButton
                         )
                     }

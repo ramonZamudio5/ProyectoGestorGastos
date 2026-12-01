@@ -23,6 +23,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.tiposDisponibles
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 import zamudio.ramon.proyectogestorgastos.view.components.BarraProgreso
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
@@ -33,7 +34,9 @@ import java.math.BigDecimal
 
 @Composable
 fun CompleteGroupDataScreen(
-    onNavigateNext: () -> Unit = {},
+    nombreGrupo: String = "",
+    tipoGrupo: TipoGrupo? = null,
+    onCrearGrupo: (presupuesto: Double?, descripcion: String) -> Unit = { _, _ -> },
     onEditGroupClick: () -> Unit = {}
 ) {
     var budget by remember { mutableStateOf("") }
@@ -81,16 +84,10 @@ LazyColumn(
         }
 
         // 3. Resumen compacto del grupo (con botón para editar el paso 1)
-        //modificar esto para dejar de se mock
         item {
             GroupSummaryHeaderCard(
-                typeGroup = TipoGrupo(
-                    "amigos",
-                    "Amigos / Viajes",
-                    "Vacaciones y escapadas",
-                    R.drawable.ic_flight,
-                    PurpleButton.value.toLong()
-                ),
+                typeGroup = tipoGrupo ?: tiposDisponibles.first(),
+                groupName = nombreGrupo,
                 onEditClick = onEditGroupClick
             )
         }
@@ -114,7 +111,10 @@ LazyColumn(
 
         // 6. Botón de acción principal
         item {
-            BotonPrincipal("Finalizar y Crear Grupo", { if (budgetError == null) onNavigateNext() },
+            BotonPrincipal("Finalizar y Crear Grupo", {
+                // El presupuesto es opcional: vacío = sin presupuesto
+                if (budgetError == null) onCrearGrupo(budgetAmount?.toDouble(), description)
+            },
                 R.drawable.ic_check)
         }
 

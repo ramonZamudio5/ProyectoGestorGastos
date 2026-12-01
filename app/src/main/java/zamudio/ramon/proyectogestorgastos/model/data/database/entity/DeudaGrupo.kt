@@ -20,9 +20,16 @@ import androidx.room.PrimaryKey
             parentColumns = ["idUsuario"],
             childColumns = ["idUsuario"],
             onDelete = ForeignKey.CASCADE
+        ),
+        // A quién se le debe (quien pagó el gasto)
+        ForeignKey(
+            entity = Usuario::class,
+            parentColumns = ["idUsuario"],
+            childColumns = ["idAcreedor"],
+            onDelete = ForeignKey.CASCADE
         )
     ],
-    indices = [Index(value = ["idGrupo"]), Index(value = ["idUsuario"])]
+    indices = [Index(value = ["idGrupo"]), Index(value = ["idUsuario"]), Index(value = ["idAcreedor"])]
 )
 data class DeudaGrupo(
     @PrimaryKey(autoGenerate = true)
@@ -33,5 +40,8 @@ data class DeudaGrupo(
     @ColumnInfo(name = "idUsuario")
     val idUsuario: Int,
     @ColumnInfo(name = "monto")
-    var monto: Double
+    var monto: Double,
+    // idUsuario le debe "monto" a idAcreedor
+    @ColumnInfo(name = "idAcreedor")
+    val idAcreedor: Int? = null
 )

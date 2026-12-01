@@ -20,8 +20,21 @@ interface CategoriaPresupuestoDao {
     @Delete
     suspend fun deleteCategoria(categoria: CategoriaPresupuesto)
 
-    @Query("SELECT * FROM Categorias ORDER BY nombre ASC")
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllCategorias(categorias: List<CategoriaPresupuesto>)
+
+    @Query("SELECT * FROM Categorias ORDER BY idCategoria ASC")
     fun getAllCategorias(): Flow<List<CategoriaPresupuesto>>
+
+    // Presupuesto personal de un usuario (las categorías de grupo se ven en su grupo)
+    @Query("SELECT * FROM Categorias WHERE esGrupal = 0 AND idUsuario = :idUsuario ORDER BY idCategoria ASC")
+    fun getCategoriasDeUsuario(idUsuario: Int): Flow<List<CategoriaPresupuesto>>
+
+    @Query("SELECT * FROM Categorias WHERE esGrupal = 0 AND idUsuario = :idUsuario AND nombre = :nombre COLLATE NOCASE LIMIT 1")
+    suspend fun getCategoriaPersonalPorNombre(idUsuario: Int, nombre: String): CategoriaPresupuesto?
+
+    @Query("SELECT COUNT(*) FROM Categorias WHERE esGrupal = 0 AND idUsuario = :idUsuario")
+    suspend fun contarCategoriasDeUsuario(idUsuario: Int): Int
 
     @Query("SELECT * FROM Categorias WHERE idCategoria = :id")
     suspend fun getCategoriaById(id: Int): CategoriaPresupuesto?

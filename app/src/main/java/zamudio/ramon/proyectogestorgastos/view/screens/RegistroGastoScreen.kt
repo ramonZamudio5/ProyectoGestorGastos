@@ -49,6 +49,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.tarjetasPagoMock
+import zamudio.ramon.proyectogestorgastos.model.data.categoriasGasto
+import zamudio.ramon.proyectogestorgastos.model.data.categoriasIngreso
+import zamudio.ramon.proyectogestorgastos.model.data.toIconoGasto
+import zamudio.ramon.proyectogestorgastos.model.data.toTipoGasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoTarjeta
@@ -70,7 +74,8 @@ fun RegistroGastoScreen(
     onNavigateToPrincipal: () -> Unit = {},
     onNavigateToPresupuesto: () -> Unit = {},
     tarjetasDisponibles: List<TarjetaPago> = emptyList(),
-    onGuardar: (Gasto) -> Unit = {}
+    // Recibe el gasto y el nombre de la categoría (para sumarlo a su presupuesto)
+    onGuardar: (gasto: Gasto, categoria: String) -> Unit = { _, _ -> }
 ) {
     var esGasto by remember { mutableStateOf(true) }
     var monto by remember { mutableStateOf("") }
@@ -122,8 +127,7 @@ fun RegistroGastoScreen(
             SelectorRegistro(
                 if (esGasto) "Categoría del gasto" else "Categoría del ingreso",
                 categoria,
-                if (esGasto) listOf("Alimentos", "Hogar y servicios", "Transporte", "Ocio y salidas", "Salud", "Otros")
-                else listOf("Sueldo", "Ventas", "Inversiones", "Trabajo freelance", "Regalo", "Otros"),
+                if (esGasto) categoriasGasto else categoriasIngreso,
             ) { categoria = it }
             SelectorRegistro(
                 if (esGasto) "Tipo de pago" else "Método de recepción",
@@ -224,30 +228,12 @@ fun RegistroGastoScreen(
                     idTarjetaPago = if (requiereTarjeta) tarjetaSeleccionada?.id else null,
                     esIngreso = !esGasto
                 )
-                onGuardar(gasto)
+                onGuardar(gasto, categoria)
             }, R.drawable.ic_anadir)
         }
     }
 }
 
-private fun String.toTipoGasto(): Tipo = when (this) {
-    "Alimentos" -> Tipo.COMIDA
-    "Hogar y servicios" -> Tipo.LUZ
-    "Transporte" -> Tipo.GASOLINA
-    else -> Tipo.OTROS
-}
-
-private fun String.toIconoGasto(): Int = when (this) {
-    "Alimentos" -> R.drawable.ic_presupuesto
-    "Hogar y servicios" -> R.drawable.ic_energy
-    "Transporte" -> R.drawable.ic_car
-    "Ocio y salidas" -> R.drawable.ic_celebration
-    "Salud" -> R.drawable.ic_heart
-    "Sueldo", "Trabajo freelance" -> R.drawable.ic_work
-    "Ventas", "Regalo" -> R.drawable.ic_efectivo
-    "Inversiones" -> R.drawable.ic_graficas
-    else -> R.drawable.ic_circle_empty
-}
 
 @Composable
 private fun SelectorTipoMovimiento(

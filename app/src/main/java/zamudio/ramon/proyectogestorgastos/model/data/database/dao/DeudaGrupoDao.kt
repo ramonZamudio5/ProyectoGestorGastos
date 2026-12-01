@@ -26,6 +26,13 @@ interface DeudaGrupoDao {
     @Query("SELECT * FROM DeudasGrupo WHERE idUsuario = :idUsuario")
     fun getDeudasByUsuario(idUsuario: Int): Flow<List<DeudaGrupo>>
 
+    @Query("SELECT * FROM DeudasGrupo WHERE idGrupo = :idGrupo AND idUsuario = :idUsuario ORDER BY idDeudaGrupo ASC")
+    suspend fun getDeudasDeUsuarioEnGrupo(idGrupo: Int, idUsuario: Int): List<DeudaGrupo>
+
+    // Lo que "deudor" le debe a "acreedor" dentro de un grupo (de la más antigua a la más nueva)
+    @Query("SELECT * FROM DeudasGrupo WHERE idGrupo = :idGrupo AND idUsuario = :idDeudor AND idAcreedor = :idAcreedor ORDER BY idDeudaGrupo ASC")
+    suspend fun getDeudasEntre(idGrupo: Int, idDeudor: Int, idAcreedor: Int): List<DeudaGrupo>
+
     @Query("UPDATE DeudasGrupo SET monto = :nuevoMonto WHERE idDeudaGrupo = :idDeuda")
     suspend fun actualizarMontoDeuda(idDeuda: Int, nuevoMonto: Double): Int
 }

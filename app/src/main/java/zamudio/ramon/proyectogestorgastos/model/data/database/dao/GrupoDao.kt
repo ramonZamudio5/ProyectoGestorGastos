@@ -32,7 +32,16 @@ interface GrupoDao {
     @Query("SELECT * FROM Grupos ORDER BY nombre ASC")
     fun getAllGrupos(): Flow<List<Grupo>>
 
-    @Query("SELECT * FROM Grupos WHERE inviteCode = :code LIMIT 1")
+    @Query("SELECT * FROM Grupos WHERE idGrupo = :idGrupo")
+    suspend fun getGrupoById(idGrupo: Int): Grupo?
+
+    @Query("UPDATE Grupos SET totalGasto = totalGasto + :monto WHERE idGrupo = :idGrupo")
+    suspend fun sumarGastoAGrupo(idGrupo: Int, monto: Double)
+
+    @Query("UPDATE Grupos SET numMiembros = (SELECT COUNT(*) FROM GrupoUsuarioCrossRef WHERE idGrupo = :idGrupo) WHERE idGrupo = :idGrupo")
+    suspend fun recalcularNumMiembros(idGrupo: Int)
+
+    @Query("SELECT * FROM Grupos WHERE inviteCode = :code COLLATE NOCASE LIMIT 1")
     suspend fun getGrupoByInviteCode(code: String): Grupo?
 
     @Transaction

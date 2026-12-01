@@ -25,8 +25,15 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 
 @Composable
 fun PosicionDeudaGrupo(
+    // Lo que el usuario debe en el grupo (deudas pendientes)
+    deudaPendiente: Double = 0.0,
+    // La parte de los gastos del grupo que le toca al usuario
+    consumoReal: Double = 0.0,
     modifier: Modifier = Modifier
 ) {
+    val enteros = "%,.0f".format(kotlin.math.floor(deudaPendiente))
+    val centavos = "%.2f".format(deudaPendiente).substringAfter('.')
+    val estado = if (deudaPendiente > 0.0) "Debes" else "Al corriente"
     Card(
         modifier = modifier.fillMaxWidth()
             .shadow(
@@ -62,7 +69,7 @@ fun PosicionDeudaGrupo(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "TU POSICIÓN NETA",
+                            text = "TU DEUDA PENDIENTE",
                             style = Typography.labelSmall,
                             color = Color.White.copy(alpha = 0.8f)
                         )
@@ -71,12 +78,12 @@ fun PosicionDeudaGrupo(
                             verticalAlignment = Alignment.Bottom
                         ) {
                             Text(
-                                text = "+$3,000",
+                                text = "$$enteros",
                                 style = Typography.headlineLarge,
                                 color = Color.White
                             )
                             Text(
-                                text = ".00",
+                                text = ".$centavos",
                                 style = Typography.headlineSmall,
                                 color = Color.White,
                                 modifier = Modifier.padding(bottom = 2.dp)
@@ -94,7 +101,7 @@ fun PosicionDeudaGrupo(
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = "A tu favor",
+                            text = estado,
                             style = Typography.labelSmall,
                             color = Color.White
                         )
@@ -113,7 +120,7 @@ fun PosicionDeudaGrupo(
                             )
                     )
                     Text(
-                        text = "Tu consumo real: $4,100.00 MXN",
+                        text = "Tu consumo real: $${"%,.2f".format(consumoReal)} MXN",
                         style = Typography.labelSmall,
                         color = Color.White
                     )

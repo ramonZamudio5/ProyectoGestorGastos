@@ -28,7 +28,7 @@ import zamudio.ramon.proyectogestorgastos.view.components.TarjetaMetodoPago
 
 @Composable
 fun MetodosPagoScreen(
-    tarjetas: List<TarjetaPago> = tarjetasPagoMock,
+    tarjetas: List<TarjetaPago> = emptyList(),
     onRegistrarTarjeta: () -> Unit = {}
 ) {
     Column(Modifier.fillMaxSize().padding(20.dp).background(MaterialTheme.colorScheme.background)) {

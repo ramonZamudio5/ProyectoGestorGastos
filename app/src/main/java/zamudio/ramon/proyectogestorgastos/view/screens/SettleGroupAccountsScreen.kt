@@ -33,7 +33,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupTextSecondary
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.data.getMiembros
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.DeudaGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
+import zamudio.ramon.proyectogestorgastos.model.data.usuarios
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MetodoPagoGrupo
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
@@ -49,12 +51,29 @@ import java.util.Locale
 fun SettleGroupAccountsScreen(
     innerPadding: PaddingValues = PaddingValues(0.dp),
     modifier: Modifier = Modifier,
-    nombreGrupo: String = "Cancún 2025",
-    deudaTotal: Double = 1000.0,
-    onConfirmarLiquidacion: (quienSalda: String, quienRecibe: String, monto: Double, metodo: MetodoPagoGrupo) -> Unit = { _, _, _, _ -> }
+    nombreGrupo: String = "",
+    miembros: List<Usuario> = emptyList(),
+    deudas: List<DeudaGrupo> = emptyList(),
+    idUsuarioActual: Int? = null,
+    onConfirmarLiquidacion: (idQuienSalda: Int, idQuienRecibe: Int, monto: Double, metodo: MetodoPagoGrupo) -> Unit = { _, _, _, _ -> }
 ) {
-    var quienSalda by remember { mutableStateOf(getMiembros().firstOrNull() ?: "") }
-    var quienRecibe by remember { mutableStateOf(getMiembros().getOrNull(1) ?: "") }
+    // Por defecto salda el usuario con sesión (si es miembro) y recibe el primer otro miembro
+    var idQuienSalda by remember(miembros, idUsuarioActual) {
+        mutableStateOf(miembros.firstOrNull { it.id == idUsuarioActual }?.id ?: miembros.firstOrNull()?.id)
+    }
+    // Por defecto recibe la persona a la que quien salda le debe más
+    var idQuienRecibe by remember(miembros, idUsuarioActual) {
+        mutableStateOf(
+            deudas.filter { it.idUsuario == idQuienSalda && it.idAcreedor != null }
+                .groupBy { it.idAcreedor }
+                .maxByOrNull { (_, lista) -> lista.sumOf { it.monto } }?.key
+                ?: miembros.firstOrNull { it.id != idQuienSalda }?.id
+        )
+    }
+    val quienSalda = miembros.firstOrNull { it.id == idQuienSalda }
+    val quienRecibe = miembros.firstOrNull { it.id == idQuienRecibe }
+    // Lo que quien salda le debe a quien recibe dentro de este grupo
+    val deudaTotal = deudas.filter { it.idUsuario == idQuienSalda && it.idAcreedor == idQuienRecibe }.sumOf { it.monto }
     var montoTexto by remember(deudaTotal) {
         mutableStateOf(String.format(Locale.ROOT, "%.2f", deudaTotal))
     }
@@ -66,6 +85,10 @@ fun SettleGroupAccountsScreen(
         null
     }
     val errorMonto = when {
+        miembros.size < 2 -> "El grupo necesita al menos 2 miembros para liquidar."
+        quienSalda == null || quienRecibe == null -> "Selecciona quién saldó y quién recibió."
+        quienSalda.id == quienRecibe.id -> "Quien salda y quien recibe deben ser personas distintas."
+        deudaTotal <= 0.0 -> "${quienSalda.nombre} no le debe nada a ${quienRecibe.nombre} en este grupo."
         montoTexto.isBlank() -> "Ingresa el monto transferido."
         monto == null -> "Ingresa un monto válido con hasta 2 decimales, sin separadores de miles."
         monto <= BigDecimal.ZERO -> "El monto debe ser mayor que cero."
@@ -119,18 +142,25 @@ fun SettleGroupAccountsScreen(
                 }
 
                 // Componentes modulares
+                // El selector trabaja con textos; se agrega el número si hay nombres repetidos
+                val etiquetas = miembros.map { miembro ->
+                    if (miembros.count { it.nombre == miembro.nombre } > 1) "${miembro.nombre} (#${miembro.id})" else miembro.nombre
+                }
+                fun etiquetaDe(id: Int?) = miembros.indexOfFirst { it.id == id }.let { if (it >= 0) etiquetas[it] else "" }
+                fun idDe(etiqueta: String) = etiquetas.indexOf(etiqueta).let { if (it >= 0) miembros[it].id else null }
+
                 MemberDropdownSelector(
                     label = "¿Quién saldó o transfirió?",
-                    members = getMiembros(),
-                    selectedMember = quienSalda,
-                    onMemberSelected = { quienSalda = it }
+                    members = etiquetas,
+                    selectedMember = etiquetaDe(idQuienSalda),
+                    onMemberSelected = { idQuienSalda = idDe(it) }
                 )
 
                 MemberDropdownSelector(
                     label = "¿Quién recibió?",
-                    members = getMiembros(),
-                    selectedMember = quienRecibe,
-                    onMemberSelected = { quienRecibe = it }
+                    members = etiquetas,
+                    selectedMember = etiquetaDe(idQuienRecibe),
+                    onMemberSelected = { idQuienRecibe = idDe(it) }
                 )
 
                 TransferAmountInput(
@@ -154,8 +184,8 @@ fun SettleGroupAccountsScreen(
 
                 // Botón de acción principal
                 BotonPrincipal("Confirmar y Actualizar Balance", {
-                    if (errorMonto == null && monto != null) {
-                        onConfirmarLiquidacion(quienSalda, quienRecibe, monto.toDouble(), metodoSeleccionado)
+                    if (errorMonto == null && monto != null && quienSalda != null && quienRecibe != null) {
+                        onConfirmarLiquidacion(quienSalda.id, quienRecibe.id, monto.toDouble(), metodoSeleccionado)
                     }
                 }, R.drawable.ic_check)
 
@@ -175,6 +205,11 @@ fun SettleGroupAccountsScreen(
 @Preview
 @Composable
 fun SettleGroupAccountsScreenPreview(){
-    SettleGroupAccountsScreen()
+    SettleGroupAccountsScreen(
+        nombreGrupo = "Cancún 2025",
+        miembros = usuarios,
+        deudas = listOf(DeudaGrupo(idGrupo = 1, idUsuario = 1, monto = 1000.0, idAcreedor = 2)),
+        idUsuarioActual = 1
+    )
 }
 

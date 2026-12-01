@@ -45,7 +45,10 @@ fun MyGroupScreen(
     grupos: List<Grupo> = emptyList(),
     onNavigateToDetail: (Int) -> Unit = {},
     onCreateGroupClick: () -> Unit = {},
-    onJoinGroupClick: () -> Unit = {}
+    onJoinGroupClick: () -> Unit = {},
+    totalTeDeben: Double = 0.0,
+    totalDebes: Double = 0.0,
+    saldosPorGrupo: Map<Int, Double> = emptyMap()
 ) {
     LazyColumn(
         modifier = Modifier
@@ -142,7 +145,7 @@ fun MyGroupScreen(
         }
         // 3. TARJETA DE BALANCE TOTAL GRUPAL
         item {
-            GroupBalanceSummaryCard()
+            GroupBalanceSummaryCard(teDeben = totalTeDeben, debes = totalDebes)
         }
         // 4. HEADER DE LA SECCIÓN: GRUPOS EN CURSO
         item {
@@ -163,7 +166,8 @@ fun MyGroupScreen(
         items(items = grupos, key = { it.id }) { grupo ->
             GroupCardItem(
                 grupo = grupo,
-                onClick = { onNavigateToDetail(grupo.id) }
+                onClick = { onNavigateToDetail(grupo.id) },
+                saldo = saldosPorGrupo[grupo.id] ?: 0.0
             )
         }
     }

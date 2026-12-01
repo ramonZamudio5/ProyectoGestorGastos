@@ -307,7 +307,7 @@ fun BannerDistribucion(gastos: List<Gasto>) {
         ) {
             tipos.forEach { tipo ->
                 val fraccion = if (gastosTotales > 0) {
-                    (getGastosTotales(getGastosByTipo(tipo)) / gastosTotales).toFloat()
+                    (getGastosTotales(getGastosByTipo(gastos, tipo)) / gastosTotales).toFloat()
                 } else 0f
                 if (fraccion > 0f) {
                     Box(
@@ -367,14 +367,14 @@ fun CeldaTipoGasto(tipo: Tipo, gastos: List<Gasto>) {
         Spacer(Modifier.height(4.dp))
         Row {
             val porcentaje = getPorcentajeTipo(
-                getGastosTotales(getGastosByTipo(tipo)),
+                getGastosTotales(getGastosByTipo(gastos, tipo)),
                 getGastosTotales(gastos)
             )
             Text("$porcentaje%", style = Typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondary)
             Text(" • ", style = Typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondary)
-            Text("$${getGastosTotales(getGastosByTipo(tipo))} MXN", style = Typography.bodyMedium,
+            Text("$${getGastosTotales(getGastosByTipo(gastos, tipo))} MXN", style = Typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondary)
         }
     }
@@ -401,7 +401,7 @@ fun GraficaGastos(gastos: List<Gasto>) {
                 }
                 tipos.forEach { tipo->
                     val fraccion = if (gastosTotales > 0) {
-                        (getGastosTotales(getGastosByTipo(tipo)) / gastosTotales).toFloat()
+                        (getGastosTotales(getGastosByTipo(gastos, tipo)) / gastosTotales).toFloat()
                     } else 0f
                     Canvas(Modifier.size(50.dp * 2f)){
                         drawArc(color= tipo.color, posicion, 360f * fraccion, false,
@@ -424,7 +424,7 @@ fun GraficaGastos(gastos: List<Gasto>) {
                                         .size(15.dp)
                                 )
                                 Text(tipo.toString().lowercase().replaceFirstChar { it.uppercaseChar() } + ": " +
-                                        getPorcentajeTipo(getGastosTotales(getGastosByTipo(tipo)), gastosTotales)
+                                        getPorcentajeTipo(getGastosTotales(getGastosByTipo(gastos, tipo)), gastosTotales)
                                     + "%", style = Typography.labelMedium, color = MaterialTheme.colorScheme.onTertiary)
                             }
                         }
@@ -486,7 +486,7 @@ fun ColumnaGastosVSEstimado(gastos: List<Gasto>) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             tipos.forEach { tipo ->
-                val gastado = getGastosTotales(getGastosByTipo(tipo))
+                val gastado = getGastosTotales(getGastosByTipo(gastos, tipo))
                 val estimado = tipo.estimado
                 val porcentajeBarra = if (estimado > 0) {
                     (gastado / estimado).coerceIn(0.0, 1.0).toFloat()

@@ -48,7 +48,12 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 
 @Composable
-fun LoginScreen(innerPadding: PaddingValues, navigateToRegister: () -> Unit, onNavigateToPrincipal: () -> Unit) {
+fun LoginScreen(
+    innerPadding: PaddingValues,
+    navigateToRegister: () -> Unit,
+    onIniciarSesion: (correo: String, password: String) -> Unit,
+    error: String? = null
+) {
     var user by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
@@ -130,8 +135,12 @@ fun LoginScreen(innerPadding: PaddingValues, navigateToRegister: () -> Unit, onN
 
             HorizontalDivider(color = PurpleButton.copy(alpha = 0.3f), thickness = 1.dp)
 
-            Box(Modifier.padding(24.dp)) {
-                BotonPrincipal("Iniciar Sesión", onNavigateToPrincipal)
+            Column(Modifier.padding(24.dp)) {
+                error?.let {
+                    Text(it, style = Typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    Spacer(Modifier.height(8.dp))
+                }
+                BotonPrincipal("Iniciar Sesión", { onIniciarSesion(user, password) })
             }
         }
 
@@ -161,5 +170,5 @@ fun LoginScreen(innerPadding: PaddingValues, navigateToRegister: () -> Unit, onN
 @Preview()
 @Composable
 fun PreviewLogin(){
-    LoginScreen(PaddingValues(15.dp), {}, {})
+    LoginScreen(PaddingValues(15.dp), {}, { _, _ -> })
 }

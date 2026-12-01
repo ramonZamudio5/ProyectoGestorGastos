@@ -26,19 +26,23 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import zamudio.ramon.proyectogestorgastos.model.data.grupo
 import zamudio.ramon.proyectogestorgastos.model.data.usuarios
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.DeudaGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupTextStyles
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 import zamudio.ramon.proyectogestorgastos.ui.theme.SecondaryBackgroundColor
 
 @Composable
 fun RemindGroupMembers(
-    grupo: Grupo,
+    miembros: List<Usuario>,
+    deudas: List<DeudaGrupo>,
+    idUsuarioActual: Int? = null,
     modifier: Modifier = Modifier
 ) {
-    val montoPorPersona = if (grupo.numMiembros > 0) grupo.totalGasto / grupo.numMiembros else 0.0
+    val context = LocalContext.current
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -51,7 +55,9 @@ fun RemindGroupMembers(
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            usuarios.take(grupo.numMiembros.coerceAtLeast(1)).forEach { usuario ->
+            miembros.forEach { usuario ->
+                // Suma de las deudas pendientes de este miembro en el grupo
+                val montoPorPersona = deudas.filter { it.idUsuario == usuario.id }.sumOf { it.monto }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -72,18 +78,21 @@ fun RemindGroupMembers(
                     Column {
                         Text(
                             style = GroupTextStyles.ActionBold,
-                            text = usuario.nombre,
+                            text = if (usuario.id == idUsuarioActual) "${usuario.nombre} (Tú)" else usuario.nombre,
                             color = MaterialTheme.colorScheme.onTertiary
                         )
                         Text(
                             style = GroupTextStyles.ActionBold,
-                            text = "Debe: $${"%.2f".format(montoPorPersona)}",
+                            text = if (montoPorPersona > 0) "Debe: $${"%.2f".format(montoPorPersona)}" else "Al corriente",
                             color = MaterialTheme.colorScheme.onTertiary
                         )
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    // Solo se puede recordar a otros miembros que deben algo
+                    if (montoPorPersona > 0 && usuario.id != idUsuarioActual) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         Button(
-                            onClick = { },
+                            onClick = {
+                                Toast.makeText(context, "Recordatorio para ${usuario.nombre}", Toast.LENGTH_SHORT).show()
+                            },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = SecondaryBackgroundColor,
                                 contentColor = PurpleButton
@@ -101,5 +110,5 @@ fun RemindGroupMembers(
 @Preview
 @Composable
 fun RemindGroupMembersPreview() {
-    RemindGroupMembers(grupo)
+    RemindGroupMembers(usuarios, listOf(DeudaGrupo(idGrupo = 1, idUsuario = 2, monto = 500.0)), idUsuarioActual = 1)
 }

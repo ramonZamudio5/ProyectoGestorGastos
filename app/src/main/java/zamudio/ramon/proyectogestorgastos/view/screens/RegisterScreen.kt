@@ -46,11 +46,15 @@ import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 fun RegisterScreen(
     innerPadding: PaddingValues,
     navigateToLogin: () -> Unit,
-    navigateToRegisterPerfil: () -> Unit
+    onContinuar: (nombre: String, primerApellido: String, segundoApellido: String) -> Unit,
+    nombreInicial: String = "",
+    primerApellidoInicial: String = "",
+    segundoApellidoInicial: String = ""
 ) {
-    var nombre by remember { mutableStateOf("") }
-    var primerApellido by remember { mutableStateOf("") }
-    var segundoApellido by remember { mutableStateOf("") }
+    var nombre by remember { mutableStateOf(nombreInicial) }
+    var primerApellido by remember { mutableStateOf(primerApellidoInicial) }
+    var segundoApellido by remember { mutableStateOf(segundoApellidoInicial) }
+    var error by remember { mutableStateOf<String?>(null) }
     val badgeTextColor = MaterialTheme.colorScheme.primary
     val badgeBackgroundColor = BadgeBackground
 
@@ -204,7 +208,18 @@ fun RegisterScreen(
         }
 
         Spacer(Modifier.height(30.dp))
-        BotonPrincipal("Continuar", navigateToRegisterPerfil, R.drawable.ic_arrow_right)
+        error?.let {
+            Text(it, style = Typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            Spacer(Modifier.height(8.dp))
+        }
+        BotonPrincipal("Continuar", {
+            error = when {
+                nombre.isBlank() -> "Ingresa tu nombre."
+                primerApellido.isBlank() -> "Ingresa tu primer apellido."
+                else -> null
+            }
+            if (error == null) onContinuar(nombre, primerApellido, segundoApellido)
+        }, R.drawable.ic_arrow_right)
         Spacer(Modifier.height(25.dp))
 
         Row(
@@ -231,6 +246,6 @@ fun RegisterScreen(
 @Preview(showBackground = true)
 @Composable
 fun PreviewRegisterScreenLight() {
-    RegisterScreen(PaddingValues(10.dp), {}, {})
+    RegisterScreen(PaddingValues(10.dp), {}, { _, _, _ -> })
 }
 

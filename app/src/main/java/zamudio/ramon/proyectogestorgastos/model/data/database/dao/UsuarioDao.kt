@@ -25,4 +25,10 @@ interface UsuarioDao {
 
     @Query("SELECT * FROM Usuarios WHERE idUsuario = :id")
     suspend fun getUsuarioById(id: Int): Usuario?
+
+    @Query("SELECT * FROM Usuarios WHERE idUsuario = :id")
+    fun observarUsuarioById(id: Int): Flow<Usuario?>
+
+    @Query("SELECT * FROM Usuarios WHERE correo = :correo LIMIT 1")
+    suspend fun getUsuarioByCorreo(correo: String): Usuario?
 }

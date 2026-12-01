@@ -28,7 +28,10 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun GroupBalanceSummaryCard(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Suma de lo que otros miembros te deben y de lo que tú debes, en todos tus grupos
+    teDeben: Double = 0.0,
+    debes: Double = 0.0
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -71,10 +74,12 @@ fun GroupBalanceSummaryCard(
             ) {
                 BalanceStatCard(
                     type = BalanceType.TE_DEBEN,
+                    amount = teDeben,
                     modifier = Modifier.weight(1f)
                 )
                 BalanceStatCard(
                     type = BalanceType.DEBES,
+                    amount = debes,
                     modifier = Modifier.weight(1f)
                 )
             }

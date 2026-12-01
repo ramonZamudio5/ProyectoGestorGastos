@@ -2,7 +2,10 @@ package zamudio.ramon.proyectogestorgastos.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,10 +16,23 @@ import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Tipo
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class GastosViewModel(private val repository: AppRepository) : ViewModel() {
 
+    // Usuario con sesión: cada quien ve solo sus propios movimientos
+    private val _idUsuario = MutableStateFlow<Int?>(null)
+
+    fun establecerUsuario(idUsuario: Int?) {
+        _idUsuario.value = idUsuario
+    }
+
+    // Gastos e ingresos personales del usuario (los de grupo se ven dentro de su grupo)
+    private val movimientos = _idUsuario.flatMapLatest { id ->
+        if (id != null) repository.getMovimientosDeUsuario(id) else flowOf(emptyList())
+    }
+
     // Solo egresos: los ingresos no deben contar en totales ni gráficas de gastos
-    val gastos: StateFlow<List<Gasto>> = repository.allGastos
+    val gastos: StateFlow<List<Gasto>> = movimientos
         .map { lista -> lista.filter { !it.esIngreso } }
         .stateIn(
             scope = viewModelScope,
@@ -24,7 +40,7 @@ class GastosViewModel(private val repository: AppRepository) : ViewModel() {
             initialValue = emptyList()
         )
 
-    val totalIngresos: StateFlow<Double> = repository.allGastos
+    val totalIngresos: StateFlow<Double> = movimientos
         .map { lista -> lista.filter { it.esIngreso }.sumOf { it.cantidad } }
         .stateIn(
             scope = viewModelScope,
@@ -34,6 +50,14 @@ class GastosViewModel(private val repository: AppRepository) : ViewModel() {
 
     private val _gastoSeleccionado = MutableStateFlow<Gasto?>(null)
     val gastoSeleccionado: StateFlow<Gasto?> = _gastoSeleccionado.asStateFlow()
+
+    /** Gasto o ingreso personal; si es gasto se suma a su categoría del presupuesto. */
+    fun registrarMovimiento(gasto: Gasto, nombreCategoria: String) {
+        val idUsuario = _idUsuario.value ?: return
+        viewModelScope.launch {
+            repository.registrarMovimientoPersonal(gasto, nombreCategoria, idUsuario)
+        }
+    }
 
     fun registrarGasto(gasto: Gasto, idCategoriaPresupuesto: Int? = null) {
         viewModelScope.launch {

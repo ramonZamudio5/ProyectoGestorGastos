@@ -51,20 +51,27 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.ProyectoGestorGastosTheme
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 import zamudio.ramon.proyectogestorgastos.view.components.BarraProgreso
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
+import android.util.Patterns
+import java.time.LocalDate
 
 @Composable
 fun RegisterPerfilScreen(
     innerPadding: PaddingValues,
     navigateToRegister: () -> Unit,
-    navigateToRegisterPassword: () -> Unit
+    onContinuar: (correo: String, fechaNacimiento: LocalDate, genero: String) -> Unit,
+    correoInicial: String = "",
+    fechaInicial: LocalDate? = null,
+    generoInicial: String = "",
+    errorExterno: String? = null
 ) {
-    var email by remember { mutableStateOf("") }
-    var day by remember { mutableStateOf("") }
-    var month by remember { mutableStateOf("") }
-    var year by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf(correoInicial) }
+    var day by remember { mutableStateOf(fechaInicial?.dayOfMonth?.toString().orEmpty()) }
+    var month by remember { mutableStateOf(fechaInicial?.monthValue?.toString().orEmpty()) }
+    var year by remember { mutableStateOf(fechaInicial?.year?.toString().orEmpty()) }
     var menuExpandido by remember { mutableStateOf(false) }
-    var generoSeleccionado by remember { mutableStateOf("Selecciona una opción") }
+    var generoSeleccionado by remember { mutableStateOf(generoInicial.ifBlank { "Selecciona una opción" }) }
     val opcionesGenero = listOf("Femenino", "Masculino", "No binario", "Prefiero no decirlo")
+    var error by remember { mutableStateOf<String?>(null) }
 
     // Colores reutilizables para los TextFields dentro de la tarjeta
     val cardTextFieldColors = TextFieldDefaults.colors(
@@ -402,7 +409,26 @@ fun RegisterPerfilScreen(
             }
 
             Spacer(Modifier.height(32.dp))
-            BotonPrincipal("Continuar", navigateToRegisterPassword, R.drawable.ic_arrow_right)
+            (error ?: errorExterno)?.let {
+                Text(it, style = Typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                Spacer(Modifier.height(8.dp))
+            }
+            BotonPrincipal("Continuar", {
+                val fecha = try {
+                    LocalDate.of(year.trim().toInt(), month.trim().toInt(), day.trim().toInt())
+                } catch (e: Exception) {
+                    null // números vacíos o fecha imposible (ej. 31/02)
+                }
+                error = when {
+                    !Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> "Ingresa un correo válido."
+                    fecha == null -> "Ingresa una fecha de nacimiento válida."
+                    fecha.isAfter(LocalDate.now()) -> "La fecha de nacimiento no puede ser futura."
+                    fecha.isAfter(LocalDate.now().minusYears(18)) -> "Debes ser mayor de edad para registrarte."
+                    generoSeleccionado !in opcionesGenero -> "Selecciona tu género."
+                    else -> null
+                }
+                if (error == null && fecha != null) onContinuar(email.trim(), fecha, generoSeleccionado)
+            }, R.drawable.ic_arrow_right)
             Spacer(Modifier.height(16.dp))
 
             // Botón "Volver al paso anterior" sobre fondo oscuro (OffWhite en Dark / OffBlack en Light)
@@ -436,7 +462,7 @@ fun RegisterPerfilScreen(
 @Composable
 fun PreviewRegistroPerfilLight() {
     ProyectoGestorGastosTheme(darkTheme = false) {
-        RegisterPerfilScreen(PaddingValues(10.dp), {}, {})
+        RegisterPerfilScreen(PaddingValues(10.dp), {}, { _, _, _ -> })
     }
 }
 
@@ -444,6 +470,6 @@ fun PreviewRegistroPerfilLight() {
 @Composable
 fun PreviewRegistroPerfilDark() {
     ProyectoGestorGastosTheme(darkTheme = true) {
-        RegisterPerfilScreen(PaddingValues(10.dp), {}, {})
+        RegisterPerfilScreen(PaddingValues(10.dp), {}, { _, _, _ -> })
     }
 }

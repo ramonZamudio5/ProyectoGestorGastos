@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.model.data.gastosMock
+import zamudio.ramon.proyectogestorgastos.model.data.buscarGastos
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.view.components.ColumnaGastosPorFiltro
 import zamudio.ramon.proyectogestorgastos.view.components.RowDeFiltros
@@ -34,11 +35,13 @@ import zamudio.ramon.proyectogestorgastos.view.components.RowDeFiltros
 @Composable
 fun HistorialScreen(innerPadding: PaddingValues, gastos:List<Gasto>, onNavigateToPerfil:()-> Unit, onNavigateToGraficos: ()-> Unit){
     var filtroActual by remember { mutableStateOf("todo") }
+    var busqueda by remember { mutableStateOf("") }
+    val gastosEncontrados = buscarGastos(gastos, busqueda)
     Column(Modifier.background(MaterialTheme.colorScheme.background).fillMaxHeight().padding(20.dp),
         verticalArrangement = Arrangement.SpaceBetween) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
             , verticalArrangement = Arrangement.SpaceBetween) {
-            OutlinedTextField(state= TextFieldState(),
+            OutlinedTextField(value = busqueda, onValueChange = { busqueda = it }, singleLine = true,
                 label = {
                     Text("Buscar movimiento, tienda o concepto...")
                 },
@@ -53,7 +56,14 @@ fun HistorialScreen(innerPadding: PaddingValues, gastos:List<Gasto>, onNavigateT
             RowDeFiltros(gastos, filtroActual, onFiltroSelected = { nuevoFiltro -> filtroActual = nuevoFiltro})
             Spacer(Modifier.size(10.dp))
             Column(modifier = Modifier.background(color= MaterialTheme.colorScheme.secondary, shape= RoundedCornerShape(10.dp)).padding(10.dp)) {
-                ColumnaGastosPorFiltro(filtroActual, gastos)
+                if (gastosEncontrados.isEmpty()) {
+                    Text(
+                        if (gastos.isEmpty()) "Aún no registras gastos." else "No hay movimientos que coincidan con \"$busqueda\".",
+                        Modifier.padding(6.dp), color = MaterialTheme.colorScheme.onSecondary
+                    )
+                } else {
+                    ColumnaGastosPorFiltro(filtroActual, gastosEncontrados)
+                }
             }
         }
     }

@@ -53,6 +53,8 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.ConfiguracionPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.categoriasPresupuestoIniciales
 import zamudio.ramon.proyectogestorgastos.ui.theme.OffBlack
 import zamudio.ramon.proyectogestorgastos.view.components.AlertaPresupuesto
 import zamudio.ramon.proyectogestorgastos.view.components.TarjetaCategoriaPresupuesto
@@ -61,23 +63,21 @@ import zamudio.ramon.proyectogestorgastos.view.components.formatoDinero
 
 @Composable
 fun PresupuestoScreen(
-    innerPadding: PaddingValues = PaddingValues(0.dp)
+    innerPadding: PaddingValues = PaddingValues(0.dp),
+    categorias: List<CategoriaPresupuesto> = emptyList(),
+    configuracion: ConfiguracionPresupuesto = ConfiguracionPresupuesto(),
+    onGuardarConfiguracion: (ConfiguracionPresupuesto) -> Unit = {},
+    onActualizarLimite: (categoria: CategoriaPresupuesto, nuevoLimite: Double) -> Unit = { _, _ -> }
 ) {
-    val categorias = remember {
-        mutableStateListOf(
-            CategoriaPresupuesto(1, "Alimentos", "Supermercado y despensa", R.drawable.ic_presupuesto, 7000.0, 4850.0, 0xFF6852E8L, 0xFFE7E1FFL),
-            CategoriaPresupuesto(2, "Hogar y Servicios", "Luz, agua, internet, gas", R.drawable.ic_energy, 5000.0, 3900.0, 0xFFD55B25L, 0xFFFFE6D8L),
-            CategoriaPresupuesto(3, "Transporte", "Gasolina y viajes diarios", R.drawable.ic_car, 3500.0, 3100.0, 0xFFC5A800L, 0xFFFFF4A8L),
-            CategoriaPresupuesto(4, "Ocio y Salidas", "Restaurantes, cine y cafés", R.drawable.ic_grupos, 3000.0, 2950.0, 0xFFC3222BL, 0xFFFFE1E1L)
-        )
-    }
     var categoriaEditando by remember { mutableStateOf<CategoriaPresupuesto?>(null) }
-    var alertaActiva by remember { mutableStateOf(true) }
-    var porcentajeAlerta by remember { mutableStateOf(80) }
-    var cantidadFija by remember { mutableStateOf(true) }
-    var ingresoMensual by remember { mutableStateOf(35000.0) }
     var mostrarEditorIngreso by remember { mutableStateOf(false) }
-    val gastosObligados = 14200.0
+    // Todo lo que se ajusta en pantalla se guarda en Room
+    val alertaActiva = configuracion.alertaActiva
+    val porcentajeAlerta = configuracion.porcentajeAlerta
+    val cantidadFija = configuracion.modoCantidadFija
+    val ingresoMensual = configuracion.ingresoMensual
+    // Gastos obligados = lo que ya se gastó en las categorías del presupuesto
+    val gastosObligados = categorias.sumOf { it.gastado }
     val disponibleMensual = (ingresoMensual - gastosObligados).coerceAtLeast(0.0)
 
     Column(Modifier.fillMaxSize().padding(20.dp)
@@ -98,11 +98,15 @@ fun PresupuestoScreen(
                     Icon(painterResource(R.drawable.ic_presupuesto), contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurface)
                     Text("Asignación por categorías", style = Typography.labelLarge, color = PurpleButton, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 5.dp))
                 }
-                Text("${categorias.size} de 4 activas", style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
+                Text("${categorias.count { it.limite > 0 }} de ${categorias.size} activas", style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
             }
             Row(Modifier.fillMaxWidth().background(Color(0xFFE8E7FA), RoundedCornerShape(10.dp)).padding(3.dp)) {
-                SelectorAsignacion("＄ Por Cantidad", cantidadFija, Modifier.weight(1f)) { cantidadFija = true }
-                SelectorAsignacion("% Por Porcentaje", !cantidadFija, Modifier.weight(1f)) { cantidadFija = false }
+                SelectorAsignacion("＄ Por Cantidad", cantidadFija, Modifier.weight(1f)) {
+                    onGuardarConfiguracion(configuracion.copy(modoCantidadFija = true))
+                }
+                SelectorAsignacion("% Por Porcentaje", !cantidadFija, Modifier.weight(1f)) {
+                    onGuardarConfiguracion(configuracion.copy(modoCantidadFija = false))
+                }
             }
             categorias.forEach { categoria ->
                 TarjetaCategoriaPresupuesto(categoria) { categoriaEditando = categoria }
@@ -110,9 +114,18 @@ fun PresupuestoScreen(
             AlertaPresupuesto(
                 activa = alertaActiva,
                 porcentaje = porcentajeAlerta,
-                onActivaChange = { alertaActiva = it },
-                onPorcentajeChange = { porcentajeAlerta = it }
+                onActivaChange = { onGuardarConfiguracion(configuracion.copy(alertaActiva = it)) },
+                onPorcentajeChange = { onGuardarConfiguracion(configuracion.copy(porcentajeAlerta = it)) }
             )
+            // Avisa qué categorías ya pasaron el porcentaje configurado en la alerta
+            if (alertaActiva) {
+                categorias.filter { it.limite > 0 && it.gastado / it.limite * 100 >= porcentajeAlerta }.forEach {
+                    Text(
+                        "⚠ ${it.nombre} ya usó el ${(it.gastado / it.limite * 100).toInt()}% de su presupuesto",
+                        style = Typography.labelSmall, color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
             Spacer(Modifier.height(4.dp))
         }
     }
@@ -124,8 +137,7 @@ fun PresupuestoScreen(
             presupuestoDisponible = disponibleMensual,
             onDismiss = { categoriaEditando = null },
             onConfirmar = { nuevoLimite ->
-                val index = categorias.indexOfFirst { it.nombre == categoria.nombre }
-                if (index >= 0) categorias[index] = categorias[index].copy(limite = nuevoLimite)
+                onActualizarLimite(categoria, nuevoLimite)
                 categoriaEditando = null
             }
         )
@@ -136,7 +148,7 @@ fun PresupuestoScreen(
             ingresoActual = ingresoMensual,
             onDismiss = { mostrarEditorIngreso = false },
             onGuardar = { nuevoIngreso ->
-                ingresoMensual = nuevoIngreso
+                onGuardarConfiguracion(configuracion.copy(ingresoMensual = nuevoIngreso))
                 mostrarEditorIngreso = false
             }
         )
@@ -289,7 +301,7 @@ private fun EditorCategoriaBottomSheet(
 @Preview(showBackground = true)
 @Composable
 private fun PresupuestoPreview() {
-    PresupuestoScreen(PaddingValues())
+    PresupuestoScreen(PaddingValues(), categoriasPresupuestoIniciales, ConfiguracionPresupuesto(ingresoMensual = 35000.0))
 }
 
 

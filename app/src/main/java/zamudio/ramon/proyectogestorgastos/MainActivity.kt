@@ -10,6 +10,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import zamudio.ramon.proyectogestorgastos.model.data.database.AppDatabase
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 import zamudio.ramon.proyectogestorgastos.navigation.Myapp
@@ -27,8 +29,14 @@ class MainActivity : ComponentActivity() {
             gastoDao = database.gastoDao(),
             grupoDao = database.grupoDao(),
             deudaGrupoDao = database.deudaGrupoDao(),
-            tipoGrupoDao = database.tipoGrupoDao()
+            tipoGrupoDao = database.tipoGrupoDao(),
+            configuracionDao = database.configuracionPresupuestoDao()
         )
+
+        // Tipos de grupo, categorías del presupuesto y configuración por defecto
+        lifecycleScope.launch {
+            repository.sembrarDatosIniciales()
+        }
 
         setContent {
             ProyectoGestorGastosTheme {

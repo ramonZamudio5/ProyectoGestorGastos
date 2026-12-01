@@ -21,6 +21,8 @@ import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoGrupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 
 import androidx.room.TypeConverters
+import zamudio.ramon.proyectogestorgastos.model.data.database.dao.ConfiguracionPresupuestoDao
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.ConfiguracionPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.mappers.Mappers
 
 @Database(
@@ -32,13 +34,16 @@ import zamudio.ramon.proyectogestorgastos.model.data.mappers.Mappers
         Grupo::class,
         GrupoUsuario::class,
         DeudaGrupo::class,
-        TipoGrupo::class
+        TipoGrupo::class,
+        ConfiguracionPresupuesto::class
     ],
-    version = 2,
+    version = 5,
     exportSchema = false
 )
 @TypeConverters(Mappers::class)
 abstract class AppDatabase : RoomDatabase() {
+
+    abstract fun configuracionPresupuestoDao(): ConfiguracionPresupuestoDao
 
     abstract fun categoriaPresupuestoDao(): CategoriaPresupuestoDao
     abstract fun usuarioDao(): UsuarioDao

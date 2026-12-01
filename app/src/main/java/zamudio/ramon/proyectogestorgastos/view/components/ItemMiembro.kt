@@ -35,7 +35,8 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.*
 fun ItemMiembroPagador(
     miembro: Usuario,
     esSeleccionado: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    esUsuarioActual: Boolean = false
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -74,7 +75,7 @@ fun ItemMiembroPagador(
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = if (miembro.id == 1) "${miembro.nombre} (Tú)" else miembro.nombre,
+            text = if (esUsuarioActual) "${miembro.nombre} (Tú)" else miembro.nombre,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             color = if (esSeleccionado) PurpleButton else MaterialTheme.colorScheme.onSecondary

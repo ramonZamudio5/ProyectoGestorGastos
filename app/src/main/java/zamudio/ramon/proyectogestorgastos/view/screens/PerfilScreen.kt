@@ -39,6 +39,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
+import zamudio.ramon.proyectogestorgastos.model.data.usuarios
+import java.time.format.DateTimeFormatter
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.ui.theme.BackgroundRed
 import zamudio.ramon.proyectogestorgastos.ui.theme.DarkGray
@@ -50,7 +53,8 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 
 @Composable
 fun PerfilScreen(
-    onNavigateToLogin: () -> Unit,
+    usuario: Usuario?,
+    onCerrarSesion: () -> Unit,
     navigateToMetodosPago: () -> Unit = {}
 ) {
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
@@ -66,11 +70,11 @@ fun PerfilScreen(
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                Text("Sofía Morales", style = Typography.titleLarge, color = MaterialTheme.colorScheme.onSecondary)
+                Text(usuario?.nombre ?: "Sin sesión", style = Typography.titleLarge, color = MaterialTheme.colorScheme.onSecondary)
             }
             Spacer(Modifier.height(16.dp))
 
-            TarjetaDatosPersonales()
+            TarjetaDatosPersonales(usuario)
             Spacer(Modifier.height(16.dp))
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.secondary)
@@ -86,14 +90,14 @@ fun PerfilScreen(
             Spacer(Modifier.height(16.dp))
             TarjetaSeguridad()
             Spacer(modifier = Modifier.height(24.dp))
-            BotonCerrarSesion(onNavigateToLogin)
+            BotonCerrarSesion(onCerrarSesion)
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
 
 @Composable
-fun TarjetaDatosPersonales() {
+fun TarjetaDatosPersonales(usuario: Usuario?) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.secondary).padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3E8FF)),contentAlignment = Alignment.Center) {
@@ -110,10 +114,11 @@ fun TarjetaDatosPersonales() {
             }
         }
 
-        CampoDatoPersonal("Nombre completo", "Sofía Morales")
-        CampoDatoPersonal("Teléfono móvil", "+52 55 4192 8830")
-        CampoDatoPersonal("Fecha de nacimiento", "08/14/1995")
-        CampoDatoPersonal("Correo electrónico","sofia.morales@gastoclaro.com",
+        CampoDatoPersonal("Nombre completo", usuario?.nombre ?: "—")
+        CampoDatoPersonal("Género", usuario?.genero ?: "—")
+        CampoDatoPersonal("Fecha de nacimiento",
+            usuario?.fechaNacimiento?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) ?: "—")
+        CampoDatoPersonal("Correo electrónico", usuario?.correo ?: "—",
             true,"El correo electrónico no puede ser modificado por seguridad.")
     }
 }
@@ -210,7 +215,7 @@ fun BotonCerrarSesion(onNavigateToLogin: () -> Unit) {
 @Preview
 @Composable
 fun PreviewPerfil(){
-    PerfilScreen({},{})
+    PerfilScreen(usuarios.first(), {}, {})
 }
 
 

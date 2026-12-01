@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.ui.theme.ProyectoGestorGastosTheme
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
+import zamudio.ramon.proyectogestorgastos.model.data.erroresPassword
 import zamudio.ramon.proyectogestorgastos.view.components.BarraProgreso
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.PasswordHeader
@@ -47,13 +48,17 @@ import zamudio.ramon.proyectogestorgastos.view.components.SecurityBadgeFooter
 fun RegisterPasswordScreen(
     innerPadding: PaddingValues,
     navigateToRegisterPerfil: () -> Unit,
-    navigateToPrincipal: () -> Unit
+    onCrearCuenta: (password: String) -> Unit,
+    errorExterno: String? = null
 ) {
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
     var confirmPasswordVisible by remember { mutableStateOf(false) }
     var termsAccepted by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val faltantes = erroresPassword(password)
+    val nivelSeguridad = 4 - faltantes.size
 
     Column(
         modifier = Modifier
@@ -73,8 +78,13 @@ fun RegisterPasswordScreen(
             Spacer(Modifier.height(24.dp))
 
             PasswordStrengthCard(
-                statusText = "Esperando contraseña...",
-                strengthLevel = 0
+                statusText = when {
+                    password.isEmpty() -> "Esperando contraseña..."
+                    nivelSeguridad <= 1 -> "Débil"
+                    nivelSeguridad <= 3 -> "Media"
+                    else -> "Fuerte"
+                },
+                strengthLevel = if (password.isEmpty()) 0 else nivelSeguridad
             )
 
             Spacer(Modifier.height(24.dp))
@@ -115,7 +125,19 @@ fun RegisterPasswordScreen(
             SecurityBadgeFooter()
 
             Spacer(Modifier.height(24.dp))
-            BotonPrincipal("Crear Cuenta", navigateToPrincipal, R.drawable.ic_arrow_right)
+            (error ?: errorExterno)?.let {
+                Text(it, style = Typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                Spacer(Modifier.height(8.dp))
+            }
+            BotonPrincipal("Crear Cuenta", {
+                error = when {
+                    faltantes.isNotEmpty() -> "La contraseña necesita: ${faltantes.joinToString(", ")}."
+                    password != confirmPassword -> "Las contraseñas no coinciden."
+                    !termsAccepted -> "Debes aceptar los términos y condiciones."
+                    else -> null
+                }
+                if (error == null) onCrearCuenta(password)
+            }, R.drawable.ic_arrow_right)
             Spacer(Modifier.height(24.dp))
 
             BackStepButton(onClick = navigateToRegisterPerfil)
@@ -154,4 +176,5 @@ private fun BackStepButton(onClick: () -> Unit) {
 @Composable
 fun PreviewRegistroPasswordLight() {
     RegisterPasswordScreen(PaddingValues(10.dp), {}, {})
+
 }

@@ -25,7 +25,10 @@ import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.gastosMock
 import zamudio.ramon.proyectogestorgastos.model.data.grupo
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
+import zamudio.ramon.proyectogestorgastos.model.data.database.relation.GrupoCompleto
+import zamudio.ramon.proyectogestorgastos.model.data.presupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.usuarios
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.ColumnaGastosPorFiltro
@@ -37,12 +40,18 @@ import zamudio.ramon.proyectogestorgastos.view.components.TarjetaCategoriaPresup
 
 @Composable
 fun InfoGrupoScreen(
-    grupo: Grupo,
+    detalle: GrupoCompleto,
+    gastos: List<Gasto>,
+    idUsuarioActual: Int?,
     modifier: Modifier,
     onAñadirGasto: () -> Unit = {},
     onLiquidarCuentas: () -> Unit = {}
 ){
+    val grupo = detalle.grupo
     var filtroActual by remember { mutableStateOf("todo") }
+    val miDeuda = detalle.deudas.filter { it.idUsuario == idUsuarioActual }.sumOf { it.monto }
+    // Mi parte de cada gasto: se reparte entre los miembros actuales
+    val miConsumo = if (detalle.miembros.isNotEmpty()) gastos.sumOf { it.cantidad } / detalle.miembros.size else 0.0
     LazyColumn(
         modifier = Modifier
             .fillMaxSize().background(MaterialTheme.colorScheme.background)
@@ -54,7 +63,7 @@ fun InfoGrupoScreen(
             GroupCardItemInfo(grupo, modifier)
         }
         item {
-            PosicionDeudaGrupo()
+            PosicionDeudaGrupo(deudaPendiente = miDeuda, consumoReal = miConsumo)
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -62,20 +71,28 @@ fun InfoGrupoScreen(
                 BotonPrincipal("Liquidar Cuentas", onLiquidarCuentas, R.drawable.ic_check)
             }
         }
-        item {
-            TarjetaCategoriaPresupuesto(categoria = zamudio.ramon.proyectogestorgastos.model.data.presupuesto, onClick = {})
+        // Solo si el grupo tiene presupuesto asignado
+        detalle.presupuesto?.let { presupuestoGrupo ->
+            item {
+                TarjetaCategoriaPresupuesto(categoria = presupuestoGrupo, onClick = {})
+            }
         }
         item{
-            RemindGroupMembers(grupo)
+            RemindGroupMembers(detalle.miembros, detalle.deudas, idUsuarioActual)
         }
         item {
             Row(Modifier.fillMaxWidth().padding(5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("Gastos Recientes", style = Typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                 Row(Modifier.clickable(onClick = {})) {Text("Ver todos", style = Typography.labelMedium, color = MaterialTheme.colorScheme.onSurface) }
             }
-            RowDeFiltros(gastosMock, filtroActual, onFiltroSelected = { nuevoFiltro -> filtroActual = nuevoFiltro})
+            RowDeFiltros(gastos, filtroActual, onFiltroSelected = { nuevoFiltro -> filtroActual = nuevoFiltro})
             Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondary, shape = RoundedCornerShape(10.dp))) {
-                ColumnaGastosPorFiltro(filtroActual, gastosMock)
+                if (gastos.isEmpty()) {
+                    Text("Aún no hay gastos en este grupo.", Modifier.padding(16.dp),
+                        style = Typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondary)
+                } else {
+                    ColumnaGastosPorFiltro(filtroActual, gastos)
+                }
             }
         }
     }
@@ -84,7 +101,12 @@ fun InfoGrupoScreen(
 @Preview(showBackground = true)
 @Composable
 fun InfoGrupoScreenPreview(){
-    InfoGrupoScreen(grupo, Modifier)
+    InfoGrupoScreen(
+        detalle = GrupoCompleto(grupo, presupuesto, usuarios, emptyList()),
+        gastos = gastosMock,
+        idUsuarioActual = 1,
+        modifier = Modifier
+    )
 }
 
 

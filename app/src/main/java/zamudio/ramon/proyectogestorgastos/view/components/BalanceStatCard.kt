@@ -39,13 +39,13 @@ enum class BalanceType {
 @Composable
 fun BalanceStatCard(
     modifier: Modifier = Modifier,
-    type: BalanceType
+    type: BalanceType,
+    amount: Double = 0.0
 ) {
     val title = when (type) {
         BalanceType.TE_DEBEN -> stringResource(R.string.group_balance_owed_to_you)
         BalanceType.DEBES -> stringResource(R.string.group_balance_you_owe)
     }
-    val amount = 3000.00
     val accentColor = when (type) {
         BalanceType.TE_DEBEN -> PurpleButton
         BalanceType.DEBES -> RedlogOut

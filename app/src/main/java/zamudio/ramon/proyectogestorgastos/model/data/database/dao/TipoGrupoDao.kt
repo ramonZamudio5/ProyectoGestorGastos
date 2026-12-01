@@ -23,6 +23,9 @@ interface TipoGrupoDao {
     @Delete
     suspend fun deleteTipoGrupo(tipoGrupo: TipoGrupo)
 
+    @Query("SELECT COUNT(*) FROM TiposGrupo")
+    suspend fun contarTiposGrupo(): Int
+
     @Query("SELECT * FROM TiposGrupo")
     fun getAllTiposGrupo(): Flow<List<TipoGrupo>>
 

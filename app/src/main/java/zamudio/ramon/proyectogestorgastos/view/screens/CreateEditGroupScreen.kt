@@ -15,6 +15,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import zamudio.ramon.proyectogestorgastos.R
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.tiposDisponibles
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.view.components.BarraProgreso
@@ -25,10 +27,17 @@ import zamudio.ramon.proyectogestorgastos.view.components.GroupTypeSelectorCard
 
 @Composable
 fun CreateEditGroupScreen(
-    onNavigateNext: () -> Unit = {},
+    tipos: List<TipoGrupo> = emptyList(),
+    nombreInicial: String = "",
+    tipoInicial: TipoGrupo? = null,
+    onNavigateNext: (nombre: String, tipo: TipoGrupo) -> Unit = { _, _ -> },
     onCancel: () -> Unit = {}
 ) {
-    var groupName by remember { mutableStateOf("") }
+    var groupName by remember { mutableStateOf(nombreInicial) }
+    val tiposMostrados = tipos.ifEmpty { tiposDisponibles }
+    var tipoSeleccionado by remember(tiposMostrados) {
+        mutableStateOf(tipoInicial ?: tiposMostrados.first())
+    }
     val isNameValid = groupName.isNotBlank() && groupName.length <= 30
     val nameError = if (groupName.isBlank()) {
         stringResource(R.string.group_name_required)
@@ -68,13 +77,17 @@ fun CreateEditGroupScreen(
         }
         // 3. Tarjeta de selección de tipo de grupo encapsulada
         item {
-            GroupTypeSelectorCard()
+            GroupTypeSelectorCard(
+                tipos = tiposMostrados,
+                initialSelectedId = tipoSeleccionado.id,
+                onTipoSelected = { tipoSeleccionado = it }
+            )
         }
 
         // 4. Botones de acción inferiores
         item {
             GroupFormActions(
-                onNextClick = { if (isNameValid) onNavigateNext() },
+                onNextClick = { if (isNameValid) onNavigateNext(groupName.trim(), tipoSeleccionado) },
                 onCancelClick = onCancel,
                 nextEnabled = isNameValid
             )

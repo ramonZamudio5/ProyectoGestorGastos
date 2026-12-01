@@ -23,6 +23,9 @@ interface TarjetaPagoDao {
     @Query("SELECT * FROM TarjetasPago ORDER BY banco ASC")
     fun getAllTarjetas(): Flow<List<TarjetaPago>>
 
+    @Query("SELECT * FROM TarjetasPago WHERE idUsuario = :idUsuario ORDER BY banco ASC")
+    fun getTarjetasDeUsuario(idUsuario: Int): Flow<List<TarjetaPago>>
+
     @Query("SELECT * FROM TarjetasPago WHERE idTarjeta = :id")
     suspend fun getTarjetaById(id: Int): TarjetaPago?
 }

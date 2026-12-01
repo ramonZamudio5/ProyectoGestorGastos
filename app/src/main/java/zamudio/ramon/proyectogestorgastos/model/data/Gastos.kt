@@ -28,9 +28,34 @@ val gastosMock = listOf<Gasto>(
     Gasto(3,"luz", Tipo.LUZ, 1000.0, LocalDate.of(2025,8,26), R.drawable.ic_energy, TipoPago.CRÉDITO),
     Gasto(4,"agua", Tipo.AGUA, 465.8, LocalDate.of(2026,10,30), R.drawable.ic_car, TipoPago.DÉBITO))
 
-@Composable
-fun getGastosByTipo(tipo: Tipo): List<Gasto>{
-    return gastosMock.filter { it.tipo == tipo }
+// Filtra la lista que recibe la pantalla (los datos de Room), no los datos de prueba
+fun getGastosByTipo(gastos: List<Gasto>, tipo: Tipo): List<Gasto> {
+    return gastos.filter { it.tipo == tipo }
+}
+
+/**
+ * Aplica los filtros de RowDeFiltros:
+ * "todo" = todos, "dia" = solo hoy, "mes" = mes actual, o el nombre de un Tipo (ej. "comida").
+ */
+fun filtrarGastos(gastos: List<Gasto>, filtro: String): List<Gasto> {
+    val hoy = LocalDate.now()
+    return when (filtro.lowercase()) {
+        "todo" -> gastos
+        "dia" -> gastos.filter { it.fecha == hoy }
+        "mes" -> gastos.filter { it.fecha.year == hoy.year && it.fecha.month == hoy.month }
+        else -> gastos.filter { it.tipo.name.equals(filtro, ignoreCase = true) }
+    }
+}
+
+/** Busca por concepto, categoría o tipo de pago (sin importar mayúsculas). */
+fun buscarGastos(gastos: List<Gasto>, texto: String): List<Gasto> {
+    val busqueda = texto.trim()
+    if (busqueda.isEmpty()) return gastos
+    return gastos.filter {
+        it.nombre.contains(busqueda, ignoreCase = true) ||
+            it.tipo.name.contains(busqueda, ignoreCase = true) ||
+            it.tipoPago.etiqueta.contains(busqueda, ignoreCase = true)
+    }
 }
 
 @Composable
