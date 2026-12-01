@@ -191,4 +191,11 @@ class UsuariosViewModel(private val repository: AppRepository) : ViewModel() {
             repository.deleteTarjeta(tarjeta)
         }
     }
+
+    fun cambiarFotoPerfil(path: String?){
+        val id = _idUsuarioActual.value ?: return
+        viewModelScope.launch {
+            repository.cambiarFotoUsuario(id,path)
+        }
+    }
 }

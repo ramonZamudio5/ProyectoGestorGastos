@@ -187,7 +187,8 @@ fun Myapp(repositorio: AppRepository) {
                             popUpTo(navController.graph.id) { inclusive = true }
                         }
                     },
-                    navigateToMetodosPago = navigateToMetodosPago
+                    navigateToMetodosPago = navigateToMetodosPago,
+                    onFotoElegida = perfilViewModel::cambiarFotoPerfil
                 )
             }
             composable<Register> {

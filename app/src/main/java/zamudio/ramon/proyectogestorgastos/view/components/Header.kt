@@ -16,7 +16,6 @@ import androidx.compose.material3.TopAppBarDefaults.topAppBarColors
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -28,7 +27,7 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Header(navControl: NavController){
+fun Header(navControl: NavController, fotoPath: String? = null){
     TopAppBar(modifier = Modifier, colors = topAppBarColors(
             containerColor = MaterialTheme.colorScheme.secondary,
             titleContentColor = MaterialTheme.colorScheme.onSecondary,
@@ -66,10 +65,10 @@ fun Header(navControl: NavController){
                     modifier = Modifier.size(25.dp)
                 )
             }
-            Image(
-                painter = painterResource(R.drawable.profile_picture),
+            FotoIcono(
+                path = fotoPath,
+                respaldo = R.drawable.profile_picture,
                 contentDescription = "Foto de perfil",
-                contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .padding(end = 12.dp)
                     .size(40.dp)

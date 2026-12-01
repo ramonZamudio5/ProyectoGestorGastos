@@ -2,6 +2,7 @@ package zamudio.ramon.proyectogestorgastos.model.data.repository
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import zamudio.ramon.proyectogestorgastos.model.data.ImagenesLocales
 import kotlin.math.roundToLong
 import zamudio.ramon.proyectogestorgastos.model.data.categoriasPresupuestoIniciales
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.ConfiguracionPresupuestoDao
@@ -125,6 +126,12 @@ class AppRepository(
 
     suspend fun getUsuarioByCorreo(correo: String): Usuario? {
         return usuarioDao.getUsuarioByCorreo(correo)
+    }
+
+    suspend fun cambiarFotoUsuario(idUsuario: Int, nuevoPath: String?){
+        val anterior = usuarioDao.getUsuarioById(idUsuario)?.fotoPath
+        usuarioDao.actualizarFoto(idUsuario, nuevoPath)
+        if (anterior != null && anterior != nuevoPath) ImagenesLocales.borrar(anterior)
     }
 
     // ==========================================
@@ -371,4 +378,6 @@ class AppRepository(
     suspend fun getTipoGrupoById(id: String): TipoGrupo? {
         return tipoGrupoDao.getTipoGrupoById(id)
     }
+
+
 }

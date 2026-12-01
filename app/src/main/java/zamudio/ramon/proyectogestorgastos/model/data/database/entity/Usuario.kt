@@ -29,5 +29,8 @@ data class Usuario(
     @ColumnInfo(name = "fechaNacimiento")
     val fechaNacimiento: LocalDate? = null,
     @ColumnInfo(name = "genero")
-    val genero: String? = null
+    val genero: String? = null,
+
+    @ColumnInfo(name = "fotoPath")
+    val fotoPath: String? = null
 )

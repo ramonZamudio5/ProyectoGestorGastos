@@ -39,5 +39,7 @@ data class Grupo(
     @ColumnInfo(name = "inviteCode")
     val inviteCode: String,
     @ColumnInfo(name = "idPresupuesto")
-    val idPresupuesto: Int? = null
+    val idPresupuesto: Int? = null,
+    @ColumnInfo(name = "comprobantePath")
+    val comprobantePath: String? = null
 )

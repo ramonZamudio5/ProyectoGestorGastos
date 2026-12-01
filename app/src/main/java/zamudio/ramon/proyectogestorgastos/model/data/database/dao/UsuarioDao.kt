@@ -31,4 +31,8 @@ interface UsuarioDao {
 
     @Query("SELECT * FROM Usuarios WHERE correo = :correo LIMIT 1")
     suspend fun getUsuarioByCorreo(correo: String): Usuario?
+
+    @Query("UPDATE Usuarios SET fotoPath = :path WHERE idUsuario = :idUsuario")
+    suspend fun actualizarFoto(idUsuario: Int, path: String?)
+
 }

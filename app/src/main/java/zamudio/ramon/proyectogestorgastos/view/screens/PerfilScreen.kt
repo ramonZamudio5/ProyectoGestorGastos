@@ -1,5 +1,8 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,6 +21,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,21 +33,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 import zamudio.ramon.proyectogestorgastos.model.data.usuarios
 import java.time.format.DateTimeFormatter
 import zamudio.ramon.proyectogestorgastos.R
+import zamudio.ramon.proyectogestorgastos.model.data.ImagenesLocales
 import zamudio.ramon.proyectogestorgastos.ui.theme.BackgroundRed
 import zamudio.ramon.proyectogestorgastos.ui.theme.DarkGray
 import zamudio.ramon.proyectogestorgastos.ui.theme.GrayForm
@@ -50,23 +59,68 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.GrayText
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 import zamudio.ramon.proyectogestorgastos.ui.theme.RedlogOut
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
+import zamudio.ramon.proyectogestorgastos.view.components.FotoIcono
 
 @Composable
 fun PerfilScreen(
     usuario: Usuario?,
     onCerrarSesion: () -> Unit,
-    navigateToMetodosPago: () -> Unit = {}
+    navigateToMetodosPago: () -> Unit = {},
+    onFotoElegida: (String?) -> Unit = {}
+
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var mostrarOpcionesFoto by remember { mutableStateOf(false) }
+
+    val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()){ uri ->
+        if(uri != null) scope.launch {
+            ImagenesLocales.guardarDesdeUri(context, uri)?.let(onFotoElegida)
+        }
+    }
+    val camara = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
+        if(bitmap != null ) scope.launch {
+            ImagenesLocales.guardarDesdeBitmap(context, bitmap)?.let(onFotoElegida)
+        }
+    }
+
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
         .padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.secondary)
                 .padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(contentAlignment = Alignment.BottomEnd) {
-                    Image(painter = painterResource(R.drawable.profile_picture), contentDescription = "Foto de perfil",
-                        contentScale = ContentScale.Crop, modifier = Modifier.size(100.dp).padding(4.dp).clip(CircleShape))
-                    IconButton(onClick = {}, Modifier.size(36.dp).background(MaterialTheme.colorScheme.primary, CircleShape)) {
-                        Icon(painter = painterResource(R.drawable.ic_camara), contentDescription = "Cambiar Foto", tint = Color.White, modifier = Modifier.size(18.dp))
+                   FotoIcono(
+                       path = usuario?.fotoPath,
+                       respaldo = R.drawable.profile_picture,
+                       contentDescription = "foto de perfil",
+                       modifier = Modifier.size(100.dp).padding(4.dp).clip(CircleShape)
+                   )
+                    Box{
+                        IconButton(
+                            onClick = {mostrarOpcionesFoto = true},
+                            Modifier.size(36.dp).background(MaterialTheme.colorScheme.primary ,CircleShape)
+                        ) {
+                            Icon(painterResource(R.drawable.ic_camara), contentDescription = "Cambiar foto",
+                                tint = Color.White, modifier = Modifier.size(18.dp)
+                                )
+                        }
+                        DropdownMenu(expanded = mostrarOpcionesFoto, onDismissRequest = { mostrarOpcionesFoto = false }) {
+                            DropdownMenuItem(text = { Text("Tomar foto") }, onClick = {
+                                mostrarOpcionesFoto = false
+                                camara.launch(null)
+                            })
+                            DropdownMenuItem(text = { Text("Elegir de galería") }, onClick = {
+                                mostrarOpcionesFoto = false
+                                galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            })
+                            if (usuario?.fotoPath != null) {
+                                DropdownMenuItem(text = { Text("Quitar foto") }, onClick = {
+                                    mostrarOpcionesFoto = false
+                                    onFotoElegida(null)
+                                })
+                            }
+                        }
                     }
                 }
                 Spacer(Modifier.height(16.dp))
