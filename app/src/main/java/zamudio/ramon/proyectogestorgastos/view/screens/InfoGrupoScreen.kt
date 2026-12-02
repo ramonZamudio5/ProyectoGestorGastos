@@ -116,7 +116,6 @@ fun InfoGrupoScreen(
             }
         }
     }
-}
 
     if (mostrarOpciones) {
         val tieneCuentasPendientes = detalle.deudas.any { it.idUsuario == idUsuarioActual || it.idAcreedor == idUsuarioActual }
