@@ -37,6 +37,9 @@ interface GastoDao {
     @Query("SELECT * FROM Gastos WHERE idGrupo = :idGrupo ORDER BY fecha DESC, idGasto DESC")
     fun getGastosByGrupo(idGrupo: Int): Flow<List<Gasto>>
 
+    @Query("SELECT * FROM Gastos WHERE idGrupo = :idGrupo")
+    suspend fun getGastosDeGrupo(idGrupo: Int): List<Gasto>
+
     @Query("SELECT * FROM Gastos WHERE idTarjetaPago = :idTarjeta ORDER BY fecha DESC")
     fun getGastosByTarjeta(idTarjeta: Int): Flow<List<Gasto>>
 }

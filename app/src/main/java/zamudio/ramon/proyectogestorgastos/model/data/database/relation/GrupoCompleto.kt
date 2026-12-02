@@ -1,5 +1,6 @@
 package zamudio.ramon.proyectogestorgastos.model.data.database.relation
 
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import androidx.room.Embedded
 import androidx.room.Junction
 import androidx.room.Relation
@@ -29,5 +30,11 @@ data class GrupoCompleto(
         parentColumn = "idGrupo",
         entityColumn = "idGrupo"
     )
-    val deudas: List<DeudaGrupo>
+    val deudas: List<DeudaGrupo>,
+
+    @Relation(
+        parentColumn = "idGrupo",
+        entityColumn = "idGrupo"
+    )
+    val gastos: List<Gasto>
 )

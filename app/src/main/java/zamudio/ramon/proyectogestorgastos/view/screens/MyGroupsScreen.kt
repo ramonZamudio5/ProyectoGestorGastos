@@ -1,5 +1,6 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -48,7 +49,10 @@ fun MyGroupScreen(
     onJoinGroupClick: () -> Unit = {},
     totalTeDeben: Double = 0.0,
     totalDebes: Double = 0.0,
-    saldosPorGrupo: Map<Int, Double> = emptyMap()
+    saldosPorGrupo: Map<Int, Double> = emptyMap(),
+    miembrosPorGrupo: Map<Int, List<Usuario>> = emptyMap(),
+    ultimoGastoPorGrupo: Map<Int, String> = emptyMap(),
+    idUsuarioActual: Int? = null
 ) {
     LazyColumn(
         modifier = Modifier
@@ -167,7 +171,10 @@ fun MyGroupScreen(
             GroupCardItem(
                 grupo = grupo,
                 onClick = { onNavigateToDetail(grupo.id) },
-                saldo = saldosPorGrupo[grupo.id] ?: 0.0
+                saldo = saldosPorGrupo[grupo.id] ?: 0.0,
+                miembros = miembrosPorGrupo[grupo.id].orEmpty(),
+                idUsuarioActual = idUsuarioActual,
+                ultimoGasto = ultimoGastoPorGrupo[grupo.id]
             )
         }
     }

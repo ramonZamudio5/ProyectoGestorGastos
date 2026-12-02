@@ -1,5 +1,15 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
+import java.time.LocalDate
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.text.KeyboardOptions
+import android.widget.Toast
+import android.app.DatePickerDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -66,12 +76,15 @@ fun PerfilScreen(
     usuario: Usuario?,
     onCerrarSesion: () -> Unit,
     navigateToMetodosPago: () -> Unit = {},
-    onFotoElegida: (String?) -> Unit = {}
-
+    onFotoElegida: (String?) -> Unit = {},
+    onGuardarDatos: (nombre: String, genero: String, fechaNacimiento: LocalDate?) -> Unit = { _, _, _ -> },
+    onCambiarPassword: (actual: String, nueva: String, onResultado: (String?) -> Unit) -> Unit = { _, _, _ -> }
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var mostrarOpcionesFoto by remember { mutableStateOf(false) }
+    var editandoDatos by remember { mutableStateOf(false) }
+    var cambiandoPassword by remember { mutableStateOf(false) }
 
     val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()){ uri ->
         if(uri != null) scope.launch {
@@ -128,7 +141,7 @@ fun PerfilScreen(
             }
             Spacer(Modifier.height(16.dp))
 
-            TarjetaDatosPersonales(usuario)
+            TarjetaDatosPersonales(usuario, onEditar = { editandoDatos = true })
             Spacer(Modifier.height(16.dp))
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.secondary)
@@ -142,16 +155,144 @@ fun PerfilScreen(
                 Icon(painterResource(R.drawable.ic_arrow_right), contentDescription = "Abrir métodos de pago", tint = GrayText)
             }
             Spacer(Modifier.height(16.dp))
-            TarjetaSeguridad()
+            TarjetaSeguridad(onCambiarPassword = { cambiandoPassword = true })
             Spacer(modifier = Modifier.height(24.dp))
             BotonCerrarSesion(onCerrarSesion)
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
+
+    if (editandoDatos && usuario != null) {
+        EditarDatosDialog(
+            usuario = usuario,
+            onDismiss = { editandoDatos = false },
+            onGuardar = { nombre, genero, fecha ->
+                onGuardarDatos(nombre, genero, fecha)
+                editandoDatos = false
+            }
+        )
+    }
+
+    if (cambiandoPassword) {
+        CambiarPasswordDialog(
+            onDismiss = { cambiandoPassword = false },
+            onCambiar = onCambiarPassword,
+            onCambiada = {
+                cambiandoPassword = false
+                Toast.makeText(context, "Contraseña actualizada", Toast.LENGTH_SHORT).show()
+            }
+        )
+    }
 }
 
 @Composable
-fun TarjetaDatosPersonales(usuario: Usuario?) {
+private fun EditarDatosDialog(
+    usuario: Usuario,
+    onDismiss: () -> Unit,
+    onGuardar: (nombre: String, genero: String, fechaNacimiento: LocalDate?) -> Unit
+) {
+    val context = LocalContext.current
+    // Mismas opciones que en el registro
+    val opcionesGenero = listOf("Femenino", "Masculino", "No binario", "Prefiero no decirlo")
+    var nombre by remember { mutableStateOf(usuario.nombre) }
+    var genero by remember { mutableStateOf(usuario.genero.orEmpty()) }
+    var fecha by remember { mutableStateOf(usuario.fechaNacimiento) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Editar datos personales") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = nombre,
+                    onValueChange = { nombre = it },
+                    label = { Text("Nombre completo") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text("Género", style = Typography.bodyMedium)
+                opcionesGenero.forEach { opcion ->
+                    Row(Modifier.fillMaxWidth().clickable { genero = opcion }, verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = genero == opcion, onClick = { genero = opcion })
+                        Text(opcion, style = Typography.bodyMedium)
+                    }
+                }
+                TextButton(onClick = {
+                    val base = fecha ?: LocalDate.now().minusYears(18)
+                    DatePickerDialog(
+                        context,
+                        { _, year, month, day -> fecha = LocalDate.of(year, month + 1, day) },
+                        base.year, base.monthValue - 1, base.dayOfMonth
+                    ).apply { datePicker.maxDate = System.currentTimeMillis() }.show()
+                }) {
+                    Text("Fecha de nacimiento " + (fecha?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) ?: "sin definir"))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onGuardar(nombre.trim(), genero, fecha) }, enabled = nombre.isNotBlank()) {
+                Text("Guardar", color = PurpleButton)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+    )
+}
+
+@Composable
+private fun CambiarPasswordDialog(
+    onDismiss: () -> Unit,
+    onCambiar: (actual: String, nueva: String, onResultado: (String?) -> Unit) -> Unit,
+    onCambiada: () -> Unit
+) {
+    var actual by remember { mutableStateOf("") }
+    var nueva by remember { mutableStateOf("") }
+    var confirmar by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Cambiar contraseña") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                CampoPassword("Contraseña actual", actual) { actual = it }
+                CampoPassword("Nueva contraseña", nueva) { nueva = it }
+                CampoPassword("Confirmar nueva contraseña", confirmar) { confirmar = it }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = Typography.bodySmall) }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    if (nueva != confirmar) {
+                        error = "Las contraseñas nuevas no coinciden."
+                    } else {
+                        onCambiar(actual, nueva) { resultado ->
+                            if (resultado == null) onCambiada() else error = resultado
+                        }
+                    }
+                },
+                enabled = actual.isNotBlank() && nueva.isNotBlank()
+            ) { Text("Guardar", color = PurpleButton) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+    )
+}
+
+@Composable
+private fun CampoPassword(etiqueta: String, valor: String, onCambio: (String) -> Unit) {
+    OutlinedTextField(
+        value = valor,
+        onValueChange = onCambio,
+        label = { Text(etiqueta) },
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+@Composable
+fun TarjetaDatosPersonales(usuario: Usuario?, onEditar: () -> Unit = {}) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.secondary).padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3E8FF)),contentAlignment = Alignment.Center) {
@@ -161,7 +302,7 @@ fun TarjetaDatosPersonales(usuario: Usuario?) {
             Text("Datos Personales",style = Typography.bodyLarge, color = MaterialTheme.colorScheme.onSecondary
             )
             Spacer(Modifier.weight(1f))
-            Row(Modifier.clickable { }, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.clickable(enabled = usuario != null, onClick = onEditar), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painter = painterResource(R.drawable.ic_edit), contentDescription = "Icono Datos Personales", tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(4.dp))
                 Text("Editar", color = MaterialTheme.colorScheme.primary,style = Typography.bodyMedium)
@@ -205,7 +346,7 @@ fun CampoDatoPersonal(titulo: String, valor: String, esProtegido: Boolean = fals
 }
 
 @Composable
-fun TarjetaSeguridad() {
+fun TarjetaSeguridad(onCambiarPassword: () -> Unit = {}) {
     var biometriaActivada by remember { mutableStateOf(true) }
 
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.secondary).padding(24.dp)) {
@@ -239,7 +380,7 @@ fun TarjetaSeguridad() {
 
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.tertiary)
-            .clickable {  }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            .clickable(onClick = onCambiarPassword).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFFF3E8FF)),
                 contentAlignment = Alignment.Center) {
                 Icon(painter = painterResource(id = R.drawable.ic_key), contentDescription = "Llave",
@@ -249,7 +390,7 @@ fun TarjetaSeguridad() {
             Column(Modifier.weight(1f)) {
                 Text("Cambio de contraseña de acceso", fontWeight = FontWeight.Bold,
                     style = Typography.bodySmall, color = MaterialTheme.colorScheme.onSecondary)
-                Text("Actualizada hace 2 meses", style = Typography.bodySmall, color = MaterialTheme.colorScheme.onSecondary)
+                Text("Toca para cambiarla", style = Typography.bodySmall, color = MaterialTheme.colorScheme.onSecondary)
             }
         }
     }

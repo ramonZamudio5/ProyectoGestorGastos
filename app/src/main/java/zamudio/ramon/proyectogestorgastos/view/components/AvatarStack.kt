@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupAvatarBlue
-import zamudio.ramon.proyectogestorgastos.ui.theme.GroupAvatarGreen
-import zamudio.ramon.proyectogestorgastos.ui.theme.GroupAvatarOrange
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 import androidx.compose.ui.res.stringResource
 import zamudio.ramon.proyectogestorgastos.R
@@ -22,56 +20,70 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
 
+private const val MAX_VISIBLES = 3
 
 @Composable
 fun AvatarStack(
     modifier: Modifier = Modifier,
-    includeCurrentUser: Boolean = true
+    miembros: List<Usuario> = emptyList(),
+    idUsuarioActual: Int? = null
 ){
-    val placeholderColors = listOf(
-        GroupAvatarBlue, // Azul pastel
-        GroupAvatarGreen, // Verde pastel
-        GroupAvatarOrange  // Naranja pastel
-    )
-
+    val otros = miembros.filter { it.id != idUsuarioActual }
+    val visibles = otros.take(MAX_VISIBLES)
+    val restantes = otros.size - visibles.size
+    val incluyeAlUsuario = miembros.any { it.id == idUsuarioActual }
+    var posicion = 0
 
     Row (
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        placeholderColors.forEachIndexed { index, color ->
-            Box(
+        visibles.forEach { usuario ->
+            FotoIcono(
+                path = usuario.fotoPath,
+                respaldo = usuario.imgRes,
+                contentDescription = usuario.nombre,
                 modifier = Modifier
-                    .offset(x = (-8).dp * index)
-                    .zIndex(index.toFloat())
+                    .offset(x = (-8).dp * posicion)
+                    .zIndex(posicion.toFloat())
                     .size(26.dp)
                     .border(1.5.dp, OffWhite, CircleShape)
                     .clip(CircleShape)
-                    .background(color)
             )
+            posicion++
         }
 
-        // Burbuja final para stringResource(R.string.group_you) o un contador "+N"
-        if (includeCurrentUser) {
-            Box(
-                modifier = Modifier
-                    .offset(x = (-8).dp * placeholderColors.size)
-                    .zIndex(placeholderColors.size.toFloat())
-                    .size(26.dp)
-                    .border(1.5.dp, OffWhite, CircleShape)
-                    .clip(CircleShape)
-                    .background(PurpleButton), // Morado como el acento de la app
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    style = GroupTextStyles.AvatarBold,
-                    text = stringResource(R.string.group_you),
-                    color = OffWhite
-                )
-            }
+        if (restantes > 0) {
+            BurbujaTexto("+$restantes", GroupAvatarBlue, posicion)
+            posicion++
         }
+
+        if (incluyeAlUsuario) {
+            BurbujaTexto(stringResource(R.string.group_you), PurpleButton, posicion)
+        }
+    }
+}
+
+@Composable
+private fun BurbujaTexto(texto: String, color: androidx.compose.ui.graphics.Color, posicion: Int) {
+    Box(
+        modifier = Modifier
+            .offset(x = (-8).dp * posicion)
+            .zIndex(posicion.toFloat())
+            .size(26.dp)
+            .border(1.5.dp, OffWhite, CircleShape)
+            .clip(CircleShape)
+            .background(color),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            style = GroupTextStyles.AvatarBold,
+            text = texto,
+            color = OffWhite
+        )
     }
 }
 

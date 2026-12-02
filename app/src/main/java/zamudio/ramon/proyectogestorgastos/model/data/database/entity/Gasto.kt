@@ -69,5 +69,7 @@ data class Gasto(
     @ColumnInfo(name = "idUsuario")
     val idUsuario: Int? = null,
     @ColumnInfo(name = "comprobantePath")
-    val comprobantePath: String? = null
+    val comprobantePath: String? = null,
+    @ColumnInfo(name = "categoria")
+    val categoria: String? = null
 )

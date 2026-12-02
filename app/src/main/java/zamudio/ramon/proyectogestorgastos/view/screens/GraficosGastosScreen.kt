@@ -1,5 +1,6 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,7 +31,8 @@ import zamudio.ramon.proyectogestorgastos.view.components.GraficaGastos
 import zamudio.ramon.proyectogestorgastos.view.components.RowDeFiltros
 
 @Composable
-fun GraficosScreen(innerPadding: PaddingValues, gastos:List<Gasto>, onNavigateToPerfil:()-> Unit, onNavigateToGraficos: ()-> Unit){
+fun GraficosScreen(innerPadding: PaddingValues, gastos:List<Gasto>, onNavigateToPerfil:()-> Unit, onNavigateToGraficos: ()-> Unit,
+                   categorias: List<CategoriaPresupuesto> = emptyList()){
     var filtroActual by remember { mutableStateOf("todo") }
     // Las gráficas se calculan solo con los gastos del filtro elegido
     val gastosFiltrados = filtrarGastos(gastos, filtroActual)
@@ -39,11 +41,11 @@ fun GraficosScreen(innerPadding: PaddingValues, gastos:List<Gasto>, onNavigateTo
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.CenterHorizontally) {
             RowDeFiltros(gastos, filtroActual, onFiltroSelected = { nuevoFiltro -> filtroActual = nuevoFiltro})
             Spacer(Modifier.size(10.dp))
-            GraficaGastos(gastosFiltrados)
+            GraficaGastos(gastosFiltrados, categorias.sumOf { it.limite })
             Spacer(Modifier.size(10.dp))
             BannerPromedioDiario(gastosFiltrados)
             Spacer(Modifier.size(10.dp))
-            ColumnaGastosVSEstimado(gastosFiltrados)
+            ColumnaGastosVSEstimado(gastosFiltrados, categorias)
         }
     }
 }

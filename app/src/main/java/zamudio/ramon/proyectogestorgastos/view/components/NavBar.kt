@@ -1,5 +1,8 @@
 package zamudio.ramon.proyectogestorgastos.view.components
 
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -29,29 +32,31 @@ import zamudio.ramon.proyectogestorgastos.navigation.RegistrarMovimiento
 
 @Composable
 fun NavBar(navControl: NavController) {
+    val entradaActual by navControl.currentBackStackEntryAsState()
+    val destino = entradaActual?.destination
 
     NavigationBar(
         Modifier
             .fillMaxWidth(), containerColor = MaterialTheme.colorScheme.secondary
     ) {
 
-        NavigationBarItem(onClick = { navControl.navigate(Inicio) }, selected = false, colors = navItemColors(), icon = {
+        NavigationBarItem(onClick = { navControl.navigate(Inicio) }, selected = destino?.hasRoute(Inicio::class) == true, colors = navItemColors(), icon = {
             Icon(painterResource(R.drawable.ic_inicio), contentDescription = "Inicio")
         })
-        NavigationBarItem(onClick = { navControl.navigate(Presupuesto) }, selected = false, colors = navItemColors(), icon = {
+        NavigationBarItem(onClick = { navControl.navigate(Presupuesto) }, selected = destino?.hasRoute(Presupuesto::class) == true, colors = navItemColors(), icon = {
             Icon(painterResource(R.drawable.ic_presupuesto), contentDescription = "Presupuesto")
         })
         NavigationBarItem(
             onClick = { navControl.navigate(RegistrarMovimiento) },
-            selected = false,
+            selected = destino?.hasRoute(RegistrarMovimiento::class) == true,
             colors = navItemColors(),
             icon = {
                 Icon(painterResource(R.drawable.ic_anadir), contentDescription = "Agregar gasto")
             })
-        NavigationBarItem(onClick = { navControl.navigate(MyGroups) }, selected = false, colors = navItemColors(), icon = {
+        NavigationBarItem(onClick = { navControl.navigate(MyGroups) }, selected = destino?.hasRoute(MyGroups::class) == true, colors = navItemColors(), icon = {
             Icon(painterResource(R.drawable.ic_grupos), contentDescription = "Grupos")
         })
-        NavigationBarItem(onClick = { navControl.navigate(Graficos) }, selected = false, colors = navItemColors(), icon = {
+        NavigationBarItem(onClick = { navControl.navigate(Graficos) }, selected = destino?.hasRoute(Graficos::class) == true, colors = navItemColors(), icon = {
             Icon(painter = painterResource(R.drawable.ic_graficas), contentDescription = "grafica")
         })
     }
@@ -59,7 +64,7 @@ fun NavBar(navControl: NavController) {
 
 @Composable
 private fun navItemColors() = NavigationBarItemDefaults.colors(
-    selectedIconColor = MaterialTheme.colorScheme.onSecondary,
+    selectedIconColor = MaterialTheme.colorScheme.primary,
     unselectedIconColor = MaterialTheme.colorScheme.onSecondary,
     selectedTextColor = MaterialTheme.colorScheme.onSecondary,
     unselectedTextColor = MaterialTheme.colorScheme.onSecondary,

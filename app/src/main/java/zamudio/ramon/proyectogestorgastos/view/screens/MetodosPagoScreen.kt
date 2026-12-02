@@ -29,7 +29,9 @@ import zamudio.ramon.proyectogestorgastos.view.components.TarjetaMetodoPago
 @Composable
 fun MetodosPagoScreen(
     tarjetas: List<TarjetaPago> = emptyList(),
-    onRegistrarTarjeta: () -> Unit = {}
+    onRegistrarTarjeta: () -> Unit = {},
+    onEditarTarjeta: (TarjetaPago) -> Unit = {},
+    onEliminarTarjeta: (TarjetaPago) -> Unit = {}
 ) {
     Column(Modifier.fillMaxSize().padding(20.dp).background(MaterialTheme.colorScheme.background)) {
         Column(
@@ -46,7 +48,9 @@ fun MetodosPagoScreen(
                     logoTexto = if (esNu) "nu" else null,
                     iconoBanco = if (esNu) null else R.drawable.ic_presupuesto,
                     colorMarca = PurpleButton,
-                    colorFondoMarca = BackGroundPurple
+                    colorFondoMarca = BackGroundPurple,
+                    onEditar = { onEditarTarjeta(tarjeta) },
+                    onEliminar = { onEliminarTarjeta(tarjeta) }
                 )
             }
         }

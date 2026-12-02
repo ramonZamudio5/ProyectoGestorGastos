@@ -35,6 +35,13 @@ val MIGRACION_5_6 = object : Migration(5, 6) {
     }
 }
 
+// Versión 7 guarda la categoría de cada gasto
+val MIGRACION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE Gastos ADD COLUMN categoria TEXT")
+    }
+}
+
 @Database(
     entities = [
         CategoriaPresupuesto::class,
@@ -47,7 +54,7 @@ val MIGRACION_5_6 = object : Migration(5, 6) {
         TipoGrupo::class,
         ConfiguracionPresupuesto::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 @TypeConverters(Mappers::class)
@@ -74,7 +81,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "finanzas_app.db"
                 )
-                    .addMigrations(MIGRACION_5_6)
+                    .addMigrations(MIGRACION_5_6, MIGRACION_6_7)
                     .fallbackToDestructiveMigration()
                     .build()
                 INSTANCE = instance

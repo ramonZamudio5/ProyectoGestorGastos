@@ -1,5 +1,6 @@
 package zamudio.ramon.proyectogestorgastos.viewmodel.factory
 
+import zamudio.ramon.proyectogestorgastos.model.data.SesionGuardada
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
@@ -8,7 +9,10 @@ import zamudio.ramon.proyectogestorgastos.viewmodel.GruposViewModel
 import zamudio.ramon.proyectogestorgastos.viewmodel.PresupuestosViewModel
 import zamudio.ramon.proyectogestorgastos.viewmodel.UsuariosViewModel
 
-class AppViewModelFactory(private val repository: AppRepository) : ViewModelProvider.Factory {
+class AppViewModelFactory(
+    private val repository: AppRepository,
+    private val sesion: SesionGuardada
+) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         return when {
@@ -22,7 +26,7 @@ class AppViewModelFactory(private val repository: AppRepository) : ViewModelProv
                 GruposViewModel(repository) as T
             }
             modelClass.isAssignableFrom(UsuariosViewModel::class.java) -> {
-                UsuariosViewModel(repository) as T
+                UsuariosViewModel(repository, sesion) as T
             }
             else -> throw IllegalArgumentException("Clase ViewModel desconocida: ${modelClass.name}")
         }

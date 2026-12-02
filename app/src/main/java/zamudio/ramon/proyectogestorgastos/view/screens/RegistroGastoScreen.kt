@@ -78,23 +78,32 @@ fun RegistroGastoScreen(
     onNavigateToPrincipal: () -> Unit = {},
     onNavigateToPresupuesto: () -> Unit = {},
     tarjetasDisponibles: List<TarjetaPago> = emptyList(),
+    // Categorías del presupuesto del usuario
+    categoriasDeGasto: List<String> = categoriasGasto,
+    // Con un gasto aquí la pantalla sirve para editarlo
+    gastoInicial: Gasto? = null,
     // Recibe el gasto y el nombre de la categoría (para sumarlo a su presupuesto)
     onGuardar: (gasto: Gasto, categoria: String) -> Unit = { _, _ -> }
 ) {
-    var esGasto by remember { mutableStateOf(true) }
-    var monto by remember { mutableStateOf("") }
-    var descripcion by remember { mutableStateOf("") }
-    var categoria by remember { mutableStateOf("") }
-    var tipoPago by remember { mutableStateOf("") }
-    var tarjetaSeleccionada by remember { mutableStateOf<TarjetaPago?>(null) }
-    var fecha by remember { mutableStateOf("") }
-    var reciboPath by remember { mutableStateOf<String?>(null) }
+    var esGasto by remember(gastoInicial) { mutableStateOf(gastoInicial?.esIngreso != true) }
+    var monto by remember(gastoInicial) { mutableStateOf(gastoInicial?.cantidad?.toString() ?: "") }
+    var descripcion by remember(gastoInicial) { mutableStateOf(gastoInicial?.nombre ?: "") }
+    var categoria by remember(gastoInicial) { mutableStateOf(gastoInicial?.categoria ?: "") }
+    var tipoPago by remember(gastoInicial) { mutableStateOf(gastoInicial?.tipoPago?.etiqueta ?: "") }
+    var tarjetaSeleccionada by remember(gastoInicial, tarjetasDisponibles) {
+        mutableStateOf(tarjetasDisponibles.firstOrNull { it.id == gastoInicial?.idTarjetaPago })
+    }
+    var fecha by remember(gastoInicial) {
+        mutableStateOf(gastoInicial?.fecha?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) ?: "")
+    }
+    var reciboPath by remember(gastoInicial) { mutableStateOf(gastoInicial?.comprobantePath) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     val receiptPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
-            ImagenesLocales.borrar(reciboPath) // si ya había uno, se reemplaza
+            // Si ya había uno nuevo se reemplaza; el del gasto original se borra hasta guardar
+            if (reciboPath != gastoInicial?.comprobantePath) ImagenesLocales.borrar(reciboPath)
             reciboPath = ImagenesLocales.guardarDesdeUri(context, uri)
         }
     }
@@ -136,7 +145,7 @@ fun RegistroGastoScreen(
             SelectorRegistro(
                 if (esGasto) "Categoría del gasto" else "Categoría del ingreso",
                 categoria,
-                if (esGasto) categoriasGasto else categoriasIngreso,
+                if (esGasto) categoriasDeGasto else categoriasIngreso,
             ) { categoria = it }
             SelectorRegistro(
                 if (esGasto) "Tipo de pago" else "Método de recepción",
@@ -211,7 +220,7 @@ fun RegistroGastoScreen(
                 Text(if (fecha.isBlank()) "dd/mm/aaaa" else fecha, Modifier.padding(start = 10.dp), style = Typography.bodyMedium, color = if (fecha.isBlank()) Color.Gray else MaterialTheme.colorScheme.onSecondary)
             }
             Spacer(Modifier.height(8.dp))
-            BotonPrincipal(if (esGasto) "Agregar Gasto" else "Agregar Ingreso", {
+            BotonPrincipal(if (gastoInicial != null) "Guardar Cambios" else if (esGasto) "Agregar Gasto" else "Agregar Ingreso", {
                 val cantidad = monto.replace(",", ".").toDoubleOrNull()
                 val pagoSeleccionado = TipoPago.desdeEtiqueta(tipoPago)
                 val requiereTarjeta = esGasto && pagoSeleccionado != null && pagoSeleccionado != TipoPago.EFECTIVO
@@ -228,6 +237,7 @@ fun RegistroGastoScreen(
                     return@BotonPrincipal
                 }
                 val gasto = Gasto(
+                    id = gastoInicial?.id ?: 0,
                     nombre = descripcion.trim().ifBlank { categoria },
                     tipo = categoria.toTipoGasto(),
                     cantidad = cantidad,
@@ -236,7 +246,8 @@ fun RegistroGastoScreen(
                     tipoPago = pagoSeleccionado,
                     idTarjetaPago = if (requiereTarjeta) tarjetaSeleccionada?.id else null,
                     esIngreso = !esGasto,
-                    comprobantePath = reciboPath
+                    comprobantePath = reciboPath,
+                    categoria = categoria
                 )
                 onGuardar(gasto, categoria)
             }, R.drawable.ic_anadir)

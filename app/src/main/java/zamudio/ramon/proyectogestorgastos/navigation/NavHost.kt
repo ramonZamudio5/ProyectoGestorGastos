@@ -1,5 +1,7 @@
 package zamudio.ramon.proyectogestorgastos.navigation
 
+import zamudio.ramon.proyectogestorgastos.model.data.categoriasGasto
+import zamudio.ramon.proyectogestorgastos.model.data.SesionGuardada
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import zamudio.ramon.proyectogestorgastos.model.data.gastosMock
 import zamudio.ramon.proyectogestorgastos.view.screens.GraficosScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.HistorialScreen
 import androidx.compose.runtime.remember
@@ -30,9 +31,6 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import zamudio.ramon.proyectogestorgastos.model.data.database.AppDatabase
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
-import zamudio.ramon.proyectogestorgastos.model.data.grupo
-import zamudio.ramon.proyectogestorgastos.model.data.tarjetasPagoMock
-import zamudio.ramon.proyectogestorgastos.model.data.usuarios
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 import zamudio.ramon.proyectogestorgastos.view.components.Header
@@ -65,6 +63,7 @@ val topLevelRoutes = setOf(
     Inicio,
     Presupuesto,
     RegistrarMovimiento,
+    EditarMovimiento,
     Graficos,
     Perfil,
     Historial,
@@ -80,10 +79,10 @@ val topLevelRoutes = setOf(
 )
 
 @Composable
-fun Myapp(repositorio: AppRepository) {
+fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
     val navController = rememberNavController()
     // Se usa el repositorio que crea MainActivity (una sola base de datos)
-    val factory = remember { AppViewModelFactory(repositorio) }
+    val factory = remember { AppViewModelFactory(repositorio, sesion) }
 
     val gastosViewModel: GastosViewModel = viewModel(factory = factory)
     val presupuestosViewModel: PresupuestosViewModel = viewModel(factory = factory)
@@ -102,13 +101,26 @@ fun Myapp(repositorio: AppRepository) {
     LaunchedEffect(idUsuarioActual) {
         gastosViewModel.establecerUsuario(idUsuarioActual)
         presupuestosViewModel.establecerUsuario(idUsuarioActual)
+        // Si la sesión guardada ya no es válida, se regresa al login
+        if (idUsuarioActual == null && topLevelRoutes.any { navController.currentDestination?.hasRoute(it::class) == true }) {
+            navController.navigate(Login) {
+                popUpTo(navController.graph.id) { inclusive = true }
+            }
+        }
     }
+    // Con sesión guardada se abre directo en Inicio
+    val pantallaInicial: Any = remember { if (perfilViewModel.idUsuarioActual.value != null) Inicio else Login }
     val borradorRegistro by perfilViewModel.borrador.collectAsStateWithLifecycle()
     val borradorGrupo by gruposViewModel.borrador.collectAsStateWithLifecycle()
     val tiposGrupo by gruposViewModel.tiposGrupo.collectAsStateWithLifecycle()
     val gastosGrupoActual by gruposViewModel.gastosGrupoActual.collectAsStateWithLifecycle()
+    val gastoEditando by gastosViewModel.gastoSeleccionado.collectAsStateWithLifecycle()
+    // Tarjeta que se abre en RegistrarTarjeta para editarla (null = tarjeta nueva)
+    var tarjetaEditando by remember { mutableStateOf<TarjetaPago?>(null) }
     val categoriasPresupuesto by presupuestosViewModel.categorias.collectAsStateWithLifecycle()
     val configuracionPresupuesto by presupuestosViewModel.configuracion.collectAsStateWithLifecycle()
+    // Al registrar un gasto se ofrecen las categorías del presupuesto del usuario
+    val nombresCategoriasGasto = categoriasPresupuesto.map { it.nombre }.ifEmpty { categoriasGasto }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
@@ -160,7 +172,7 @@ fun Myapp(repositorio: AppRepository) {
 
         NavHost(
             navController = navController,
-            startDestination = Login,
+            startDestination = pantallaInicial,
             modifier = Modifier.padding(innerPadding)
         ) {
             composable<Login> {
@@ -188,7 +200,9 @@ fun Myapp(repositorio: AppRepository) {
                         }
                     },
                     navigateToMetodosPago = navigateToMetodosPago,
-                    onFotoElegida = perfilViewModel::cambiarFotoPerfil
+                    onFotoElegida = perfilViewModel::cambiarFotoPerfil,
+                    onGuardarDatos = perfilViewModel::actualizarDatosPersonales,
+                    onCambiarPassword = perfilViewModel::cambiarPassword
                 )
             }
             composable<Register> {
@@ -249,23 +263,39 @@ fun Myapp(repositorio: AppRepository) {
                     categorias = categoriasPresupuesto,
                     configuracion = configuracionPresupuesto,
                     onGuardarConfiguracion = presupuestosViewModel::guardarConfiguracion,
-                    onActualizarLimite = presupuestosViewModel::actualizarLimite
+                    onActualizarLimite = presupuestosViewModel::actualizarLimite,
+                    onCrearCategoria = presupuestosViewModel::crearCategoria,
+                    onEliminarCategoria = presupuestosViewModel::eliminarCategoria
                 )
             }
             composable<MetodosPago> {
                 MetodosPagoScreen(
-                    onRegistrarTarjeta = { navController.navigate(RegistrarTarjeta) },
-                    tarjetas = tarjetasPago
+                    onRegistrarTarjeta = {
+                        tarjetaEditando = null
+                        navController.navigate(RegistrarTarjeta)
+                    },
+                    tarjetas = tarjetasPago,
+                    onEditarTarjeta = { tarjeta ->
+                        tarjetaEditando = tarjeta
+                        navController.navigate(RegistrarTarjeta)
+                    },
+                    onEliminarTarjeta = perfilViewModel::eliminarTarjeta
                 )
             }
             composable<RegistrarTarjeta> {
                 RegistrarTarjetaScreen(
                     innerPadding = PaddingValues(),
-                    onGuardar = { nuevaTarjeta ->
-                        perfilViewModel.guardarTarjeta(nuevaTarjeta)
+                    tarjetaInicial = tarjetaEditando,
+                    onGuardar = { tarjeta ->
+                        if (tarjetaEditando != null) perfilViewModel.actualizarTarjeta(tarjeta)
+                        else perfilViewModel.guardarTarjeta(tarjeta)
+                        tarjetaEditando = null
                         navController.popBackStack()
                     },
-                    onCancelar = { navController.popBackStack() },
+                    onCancelar = {
+                        tarjetaEditando = null
+                        navController.popBackStack()
+                    },
                     onNavigateToPerfil = navigateToPerfil,
                     onNavigateToPrincipal = navigateToPrincipal,
                     onNavigateToPresupuesto = navigateToPresupuesto,
@@ -279,6 +309,7 @@ fun Myapp(repositorio: AppRepository) {
                     onNavigateToPrincipal = navigateToPrincipal,
                     onNavigateToPresupuesto = navigateToPresupuesto,
                     tarjetasDisponibles = tarjetasPago,
+                    categoriasDeGasto = nombresCategoriasGasto,
                     onGuardar = { gasto, categoria ->
                         gastosViewModel.registrarMovimiento(gasto, categoria)
                         navController.popBackStack()
@@ -286,10 +317,31 @@ fun Myapp(repositorio: AppRepository) {
                 )
             }
             composable<Historial> {
-                HistorialScreen(innerPadding, gastos, navigateToPerfil, navigateToGraficos)
+                HistorialScreen(
+                    innerPadding, gastos, navigateToPerfil, navigateToGraficos,
+                    onEditarGasto = { gasto ->
+                        gastosViewModel.seleccionarGasto(gasto)
+                        navController.navigate(EditarMovimiento)
+                    },
+                    onEliminarGasto = gastosViewModel::eliminarGasto
+                )
+            }
+            composable<EditarMovimiento> {
+                gastoEditando?.let { gasto ->
+                    RegistroGastoScreen(
+                        innerPadding = PaddingValues(),
+                        tarjetasDisponibles = tarjetasPago,
+                        categoriasDeGasto = nombresCategoriasGasto,
+                        gastoInicial = gasto,
+                        onGuardar = { gastoEditado, _ ->
+                            gastosViewModel.actualizarGasto(gastoEditado)
+                            navController.popBackStack()
+                        }
+                    )
+                }
             }
             composable<Graficos> {
-                GraficosScreen(innerPadding, gastos, navigateToPerfil, navigateToGraficos)
+                GraficosScreen(innerPadding, gastos, navigateToPerfil, navigateToGraficos, categoriasPresupuesto)
             }
             composable<MyGroups> {
                 var mostrarUnirse by remember { mutableStateOf(false) }
@@ -308,6 +360,11 @@ fun Myapp(repositorio: AppRepository) {
                         g.grupo.id to (g.deudas.filter { it.idAcreedor == usuarioActual?.id }.sumOf { it.monto } -
                             g.deudas.filter { it.idUsuario == usuarioActual?.id }.sumOf { it.monto })
                     },
+                    miembrosPorGrupo = misGrupos.associate { g -> g.grupo.id to g.miembros },
+                    ultimoGastoPorGrupo = misGrupos.mapNotNull { g ->
+                        g.gastos.maxWithOrNull(compareBy<Gasto>({ it.fecha }, { it.id }))?.let { g.grupo.id to it.nombre }
+                    }.toMap(),
+                    idUsuarioActual = usuarioActual?.id,
                     onCreateGroupClick = {
                         navController.navigate(CreateEditGroup)
                     },
@@ -349,7 +406,21 @@ fun Myapp(repositorio: AppRepository) {
                         idUsuarioActual = usuarioActual?.id,
                         modifier = Modifier,
                         onAñadirGasto = { navController.navigate(AñadirGasto) },
-                        onLiquidarCuentas = { navController.navigate(SettleGroupAccounts) }
+                        onLiquidarCuentas = { navController.navigate(SettleGroupAccounts) },
+                        onEditarGrupo = { nombre, descripcion ->
+                            gruposViewModel.actualizarGrupo(detalle.grupo.copy(nombre = nombre, descripcion = descripcion))
+                        },
+                        onSalirGrupo = {
+                            usuarioActual?.id?.let { gruposViewModel.eliminarMiembro(detalle.grupo.id, it) }
+                            navController.popBackStack()
+                        },
+                        onEliminarGrupo = {
+                            gruposViewModel.eliminarGrupo(detalle.grupo)
+                            navController.popBackStack()
+                        },
+                        onActualizarPresupuesto = { nuevoLimite ->
+                            detalle.presupuesto?.let { presupuestosViewModel.actualizarLimite(it, nuevoLimite) }
+                        }
                     )
                 }
             }

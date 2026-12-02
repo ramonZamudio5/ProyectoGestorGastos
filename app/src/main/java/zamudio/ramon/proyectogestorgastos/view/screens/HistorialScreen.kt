@@ -33,7 +33,8 @@ import zamudio.ramon.proyectogestorgastos.view.components.ColumnaGastosPorFiltro
 import zamudio.ramon.proyectogestorgastos.view.components.RowDeFiltros
 
 @Composable
-fun HistorialScreen(innerPadding: PaddingValues, gastos:List<Gasto>, onNavigateToPerfil:()-> Unit, onNavigateToGraficos: ()-> Unit){
+fun HistorialScreen(innerPadding: PaddingValues, gastos:List<Gasto>, onNavigateToPerfil:()-> Unit, onNavigateToGraficos: ()-> Unit,
+                    onEditarGasto: (Gasto) -> Unit = {}, onEliminarGasto: (Gasto) -> Unit = {}){
     var filtroActual by remember { mutableStateOf("todo") }
     var busqueda by remember { mutableStateOf("") }
     val gastosEncontrados = buscarGastos(gastos, busqueda)
@@ -62,7 +63,7 @@ fun HistorialScreen(innerPadding: PaddingValues, gastos:List<Gasto>, onNavigateT
                         Modifier.padding(6.dp), color = MaterialTheme.colorScheme.onSecondary
                     )
                 } else {
-                    ColumnaGastosPorFiltro(filtroActual, gastosEncontrados)
+                    ColumnaGastosPorFiltro(filtroActual, gastosEncontrados, onEditarGasto, onEliminarGasto)
                 }
             }
         }

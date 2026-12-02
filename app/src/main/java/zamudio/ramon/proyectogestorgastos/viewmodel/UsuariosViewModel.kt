@@ -1,5 +1,7 @@
 package zamudio.ramon.proyectogestorgastos.viewmodel
 
+import zamudio.ramon.proyectogestorgastos.model.data.erroresPassword
+import zamudio.ramon.proyectogestorgastos.model.data.SesionGuardada
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,13 +37,26 @@ data class BorradorRegistro(
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class UsuariosViewModel(private val repository: AppRepository) : ViewModel() {
+class UsuariosViewModel(
+    private val repository: AppRepository,
+    private val sesion: SesionGuardada
+) : ViewModel() {
 
     // ==========================================
     // SESIÓN
     // ==========================================
-    private val _idUsuarioActual = MutableStateFlow<Int?>(null)
+    // Si quedó una sesión guardada, la app entra directo sin pedir login
+    private val _idUsuarioActual = MutableStateFlow(sesion.idUsuario)
     val idUsuarioActual: StateFlow<Int?> = _idUsuarioActual.asStateFlow()
+
+    init {
+        // Si el usuario guardado ya no existe (por ejemplo, se borró la base), se cierra la sesión
+        _idUsuarioActual.value?.let { id ->
+            viewModelScope.launch {
+                if (repository.getUsuarioById(id) == null) cerrarSesion()
+            }
+        }
+    }
 
     /** Usuario con sesión iniciada; se actualiza solo si cambia en Room. */
     val usuarioActual: StateFlow<Usuario?> = _idUsuarioActual
@@ -61,6 +76,7 @@ class UsuariosViewModel(private val repository: AppRepository) : ViewModel() {
                 onResultado("Correo o contraseña incorrectos.")
             } else {
                 _idUsuarioActual.value = usuario.id
+                sesion.guardar(usuario.id)
                 onResultado(null)
             }
         }
@@ -68,6 +84,7 @@ class UsuariosViewModel(private val repository: AppRepository) : ViewModel() {
 
     fun cerrarSesion() {
         _idUsuarioActual.value = null
+        sesion.borrar()
     }
 
     // ==========================================
@@ -130,6 +147,7 @@ class UsuariosViewModel(private val repository: AppRepository) : ViewModel() {
                 )
             )
             _idUsuarioActual.value = nuevoId.toInt()
+            sesion.guardar(nuevoId.toInt())
             _borrador.value = BorradorRegistro()
             onResultado(null)
         }
@@ -189,6 +207,35 @@ class UsuariosViewModel(private val repository: AppRepository) : ViewModel() {
     fun eliminarTarjeta(tarjeta: TarjetaPago) {
         viewModelScope.launch {
             repository.deleteTarjeta(tarjeta)
+        }
+    }
+
+    fun actualizarDatosPersonales(nombre: String, genero: String, fechaNacimiento: LocalDate?) {
+        val usuario = usuarioActual.value ?: return
+        viewModelScope.launch {
+            repository.updateUsuario(usuario.copy(nombre = nombre, genero = genero, fechaNacimiento = fechaNacimiento))
+        }
+    }
+
+    fun cambiarPassword(actual: String, nueva: String, onResultado: (String?) -> Unit) {
+        val usuario = usuarioActual.value
+        val correo = usuario?.correo
+        if (usuario == null || correo == null) {
+            onResultado("Vuelve a iniciar sesión.")
+            return
+        }
+        if (usuario.passwordHash != hashPassword(actual, correo)) {
+            onResultado("La contraseña actual no es correcta.")
+            return
+        }
+        val errores = erroresPassword(nueva)
+        if (errores.isNotEmpty()) {
+            onResultado("La nueva contraseña necesita " + errores.joinToString(", ") + ".")
+            return
+        }
+        viewModelScope.launch {
+            repository.updateUsuario(usuario.copy(passwordHash = hashPassword(nueva, correo)))
+            onResultado(null)
         }
     }
 

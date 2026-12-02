@@ -216,6 +216,34 @@ class AppRepository(
         gastoDao.updateGasto(gasto)
     }
 
+    // Suma (o resta, con monto negativo) un gasto personal a su categoría del presupuesto
+    private suspend fun ajustarCategoria(gasto: Gasto, monto: Double) {
+        val idUsuario = gasto.idUsuario ?: return
+        val nombreCategoria = gasto.categoria ?: return
+        if (gasto.esIngreso || gasto.idGrupo != null) return
+        categoriaDao.getCategoriaPersonalPorNombre(idUsuario, nombreCategoria)?.let { categoria ->
+            categoriaDao.sumarGastoACategoria(categoria.id, monto)
+        }
+    }
+
+    // Edita un movimiento personal: quita el monto viejo de su categoría y suma el nuevo
+    suspend fun editarMovimientoPersonal(nuevo: Gasto) {
+        val anterior = gastoDao.getGastoById(nuevo.id) ?: return
+        val actualizado = nuevo.copy(idGrupo = null, idUsuario = anterior.idUsuario)
+        ajustarCategoria(anterior, -anterior.cantidad)
+        gastoDao.updateGasto(actualizado)
+        ajustarCategoria(actualizado, actualizado.cantidad)
+        if (anterior.comprobantePath != actualizado.comprobantePath) {
+            ImagenesLocales.borrar(anterior.comprobantePath)
+        }
+    }
+
+    // Borra un movimiento personal y regresa su monto al presupuesto
+    suspend fun eliminarMovimientoPersonal(gasto: Gasto) {
+        ajustarCategoria(gasto, -gasto.cantidad)
+        deleteGasto(gasto)
+    }
+
     suspend fun deleteGasto(gasto: Gasto) {
         gastoDao.deleteGasto(gasto)
         gasto.comprobantePath?.let { ImagenesLocales.borrar(it) }
@@ -285,10 +313,22 @@ class AppRepository(
 
     suspend fun updateGrupo(grupo: Grupo) {
         grupoDao.updateGrupo(grupo)
+        // El presupuesto del grupo lleva el mismo nombre que el grupo
+        grupo.idPresupuesto?.let { idPresupuesto ->
+            categoriaDao.getCategoriaById(idPresupuesto)?.let { categoriaDao.updateCategoria(it.copy(nombre = grupo.nombre)) }
+        }
     }
 
+    // Borra el grupo con todo lo suyo: miembros, gastos, deudas, presupuesto y fotos
     suspend fun deleteGrupo(grupo: Grupo) {
-        grupoDao.deleteGrupo(grupo)
+        val gastos = gastoDao.getGastosDeGrupo(grupo.id)
+        grupoDao.eliminarMiembrosDeGrupo(grupo.id)
+        grupoDao.deleteGrupo(grupo) // gastos y deudas se borran en cascada
+        grupo.idPresupuesto?.let { idPresupuesto ->
+            categoriaDao.getCategoriaById(idPresupuesto)?.let { categoriaDao.deleteCategoria(it) }
+        }
+        ImagenesLocales.borrar(grupo.fotoPath)
+        gastos.forEach { ImagenesLocales.borrar(it.comprobantePath) }
     }
 
     suspend fun getGrupoByInviteCode(code: String): Grupo? {

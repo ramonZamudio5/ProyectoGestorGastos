@@ -29,6 +29,9 @@ interface GrupoDao {
     @Delete
     suspend fun eliminarMiembroDeGrupo(crossRef: GrupoUsuario)
 
+    @Query("DELETE FROM GrupoUsuarioCrossRef WHERE idGrupo = :idGrupo")
+    suspend fun eliminarMiembrosDeGrupo(idGrupo: Int)
+
     @Query("SELECT * FROM Grupos ORDER BY nombre ASC")
     fun getAllGrupos(): Flow<List<Grupo>>
 

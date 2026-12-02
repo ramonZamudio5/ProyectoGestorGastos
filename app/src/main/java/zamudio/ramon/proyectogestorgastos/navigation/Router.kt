@@ -38,6 +38,9 @@ object RegistrarTarjeta
 
 @Serializable
 object RegistrarMovimiento
+
+@Serializable
+object EditarMovimiento
 @Serializable
 object MyGroups
 

@@ -67,14 +67,18 @@ class GastosViewModel(private val repository: AppRepository) : ViewModel() {
 
     fun actualizarGasto(gasto: Gasto) {
         viewModelScope.launch {
-            repository.updateGasto(gasto)
+            repository.editarMovimientoPersonal(gasto)
         }
     }
 
     fun eliminarGasto(gasto: Gasto) {
         viewModelScope.launch {
-            repository.deleteGasto(gasto)
+            repository.eliminarMovimientoPersonal(gasto)
         }
+    }
+
+    fun seleccionarGasto(gasto: Gasto) {
+        _gastoSeleccionado.value = gasto
     }
 
     fun cargarGastoPorId(id: Int) {

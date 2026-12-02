@@ -1,5 +1,6 @@
 package zamudio.ramon.proyectogestorgastos
 
+import zamudio.ramon.proyectogestorgastos.model.data.SesionGuardada
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -33,6 +34,8 @@ class MainActivity : ComponentActivity() {
             configuracionDao = database.configuracionPresupuestoDao()
         )
 
+        val sesion = SesionGuardada(applicationContext)
+
         // Tipos de grupo, categorías del presupuesto y configuración por defecto
         lifecycleScope.launch {
             repository.sembrarDatosIniciales()
@@ -44,7 +47,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    Myapp(repositorio = repository)
+                    Myapp(repositorio = repository, sesion = sesion)
                 }
             }
         }

@@ -1,5 +1,6 @@
 package zamudio.ramon.proyectogestorgastos.viewmodel
 
+import zamudio.ramon.proyectogestorgastos.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -51,6 +52,22 @@ class PresupuestosViewModel(private val repository: AppRepository) : ViewModel()
 
     fun actualizarLimite(categoria: CategoriaPresupuesto, nuevoLimite: Double) {
         actualizarCategoria(categoria.copy(limite = nuevoLimite))
+    }
+
+    fun crearCategoria(nombre: String, limite: Double) {
+        val idUsuario = _idUsuario.value ?: return
+        crearCategoria(
+            CategoriaPresupuesto(
+                nombre = nombre.trim(),
+                descripcion = "Categoría personalizada",
+                icono = R.drawable.ic_circle_empty,
+                limite = limite,
+                gastado = 0.0,
+                colorHex = 0xFF78909CL,
+                colorClaroHex = 0xFFECEFF1L,
+                idUsuario = idUsuario
+            )
+        )
     }
 
     fun crearCategoria(categoria: CategoriaPresupuesto) {

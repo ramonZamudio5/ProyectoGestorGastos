@@ -1,5 +1,6 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
+import zamudio.ramon.proyectogestorgastos.view.components.FiltroChip
 import zamudio.ramon.proyectogestorgastos.view.components.FotoIcono
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -78,6 +79,7 @@ fun AñadirGastoScreen(
     var fechaSeleccionada by remember { mutableStateOf(LocalDate.now()) }
     var mostrarDatePicker by remember { mutableStateOf(false) }
     var ticketPath by remember { mutableStateOf<String?>(null) }
+    var tipoPagoSeleccionado by remember { mutableStateOf(TipoPago.EFECTIVO) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
@@ -567,6 +569,17 @@ fun AñadirGastoScreen(
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Tipo de pago", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(TipoPago.entries) { tipo ->
+                        FiltroChip(tipo.etiqueta, tipo == tipoPagoSeleccionado) { tipoPagoSeleccionado = tipo }
+                    }
+                }
+            }
+        }
+
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 BotonPrincipal("Añadir Gasto Grupal", {
                     val cantidad = monto.toDoubleOrNull()
                     val pagador = pagadorSeleccionadoId
@@ -588,8 +601,9 @@ fun AñadirGastoScreen(
                             cantidad = cantidad,
                             fecha = fechaSeleccionada,
                             imagen = categoriaSeleccionadaNombre.toIconoGasto(),
-                            tipoPago = TipoPago.EFECTIVO,
-                            comprobantePath = ticketPath
+                            tipoPago = tipoPagoSeleccionado,
+                            comprobantePath = ticketPath,
+                            categoria = categoriaSeleccionadaNombre
                         ),
                         pagador
                     )

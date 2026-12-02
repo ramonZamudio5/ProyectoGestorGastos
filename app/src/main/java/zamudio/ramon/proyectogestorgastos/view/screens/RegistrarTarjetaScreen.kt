@@ -56,6 +56,8 @@ private val bancosDisponibles = listOf(
 @Composable
 fun RegistrarTarjetaScreen(
     innerPadding: PaddingValues = PaddingValues(0.dp),
+    // Con una tarjeta aquí la pantalla sirve para editarla
+    tarjetaInicial: TarjetaPago? = null,
     onGuardar: (TarjetaPago) -> Unit = {},
     onCancelar: () -> Unit = {},
     onNavigateToPerfil: () -> Unit = {},
@@ -63,11 +65,11 @@ fun RegistrarTarjetaScreen(
     onNavigateToPresupuesto: () -> Unit = {},
     onNavigateToRegistroGasto: () -> Unit = {}
 ) {
-    var titular by remember { mutableStateOf("") }
-    var banco by remember { mutableStateOf("") }
-    var alias by remember { mutableStateOf("") }
-    var ultimosDigitos by remember { mutableStateOf("") }
-    var tipoTarjeta by remember { mutableStateOf(TipoTarjeta.DEBITO) }
+    var titular by remember(tarjetaInicial) { mutableStateOf(tarjetaInicial?.titular ?: "") }
+    var banco by remember(tarjetaInicial) { mutableStateOf(tarjetaInicial?.banco ?: "") }
+    var alias by remember(tarjetaInicial) { mutableStateOf(tarjetaInicial?.alias ?: "") }
+    var ultimosDigitos by remember(tarjetaInicial) { mutableStateOf(tarjetaInicial?.ultimosCuatroDigitos ?: "") }
+    var tipoTarjeta by remember(tarjetaInicial) { mutableStateOf(tarjetaInicial?.tipoTarjeta ?: TipoTarjeta.DEBITO) }
 
     Column(Modifier
         .fillMaxSize()
@@ -82,7 +84,7 @@ fun RegistrarTarjetaScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Spacer(Modifier.height(12.dp))
-            Text("Registrar Tarjeta", style = Typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+            Text(if (tarjetaInicial != null) "Editar Tarjeta" else "Registrar Tarjeta", style = Typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(6.dp))
             CampoTarjeta("Nombre del Titular *", titular, { titular = it }, "Nombre como aparece en la tarjeta", R.drawable.ic_id_badge)
             SelectorBanco(banco = banco, onSeleccionar = { banco = it })
@@ -103,7 +105,9 @@ fun RegistrarTarjetaScreen(
             }
             Spacer(Modifier.height(4.dp))
             BotonPrincipal("Guardar Tarjeta", {
-                onGuardar(TarjetaPago(banco = banco, alias = alias, tipoTarjeta = tipoTarjeta, titular = titular.trim(), ultimosCuatroDigitos = ultimosDigitos))
+                // Al editar se conservan el id y el dueño de la tarjeta
+                val base = tarjetaInicial ?: TarjetaPago(banco = banco, alias = alias, tipoTarjeta = tipoTarjeta, titular = titular.trim(), ultimosCuatroDigitos = ultimosDigitos)
+                onGuardar(base.copy(banco = banco, alias = alias, tipoTarjeta = tipoTarjeta, titular = titular.trim(), ultimosCuatroDigitos = ultimosDigitos))
             }, R.drawable.ic_arrow_right)
             BotonLink("Cancelar", onCancelar)
         }

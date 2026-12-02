@@ -1,5 +1,24 @@
 package zamudio.ramon.proyectogestorgastos.view.components
 
+import zamudio.ramon.proyectogestorgastos.navigation.SettleGroupAccounts
+import zamudio.ramon.proyectogestorgastos.navigation.RegistrarTarjeta
+import zamudio.ramon.proyectogestorgastos.navigation.RegistrarMovimiento
+import zamudio.ramon.proyectogestorgastos.navigation.Presupuesto
+import zamudio.ramon.proyectogestorgastos.navigation.MyGroups
+import zamudio.ramon.proyectogestorgastos.navigation.MetodosPago
+import zamudio.ramon.proyectogestorgastos.navigation.Inicio
+import zamudio.ramon.proyectogestorgastos.navigation.InfoGrupo
+import zamudio.ramon.proyectogestorgastos.navigation.Historial
+import zamudio.ramon.proyectogestorgastos.navigation.GroupCreatedSuccess
+import zamudio.ramon.proyectogestorgastos.navigation.Graficos
+import zamudio.ramon.proyectogestorgastos.navigation.EditarMovimiento
+import zamudio.ramon.proyectogestorgastos.navigation.CreateEditGroup
+import zamudio.ramon.proyectogestorgastos.navigation.CompleteGroupData
+import zamudio.ramon.proyectogestorgastos.navigation.AñadirGasto
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -28,6 +47,8 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Header(navControl: NavController, fotoPath: String? = null){
+    val entradaActual by navControl.currentBackStackEntryAsState()
+    val subtitulo = tituloDePantalla(entradaActual?.destination)
     TopAppBar(modifier = Modifier, colors = topAppBarColors(
             containerColor = MaterialTheme.colorScheme.secondary,
             titleContentColor = MaterialTheme.colorScheme.onSecondary,
@@ -51,7 +72,7 @@ fun Header(navControl: NavController, fotoPath: String? = null){
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Home",
+                    text = subtitulo,
                     style = Typography.bodyMedium
                 )
             }
@@ -77,6 +98,28 @@ fun Header(navControl: NavController, fotoPath: String? = null){
             )
         }
     )
+}
+
+private fun tituloDePantalla(destino: NavDestination?): String {
+    if (destino == null) return ""
+    return when {
+    destino.hasRoute(Inicio::class) -> "Inicio"
+    destino.hasRoute(Presupuesto::class) -> "Presupuesto"
+    destino.hasRoute(RegistrarMovimiento::class) -> "Registrar movimiento"
+    destino.hasRoute(EditarMovimiento::class) -> "Editar movimiento"
+    destino.hasRoute(Graficos::class) -> "Gráficos"
+    destino.hasRoute(Perfil::class) -> "Perfil"
+    destino.hasRoute(Historial::class) -> "Historial"
+    destino.hasRoute(MetodosPago::class) -> "Métodos de pago"
+    destino.hasRoute(RegistrarTarjeta::class) -> "Tarjeta"
+    destino.hasRoute(MyGroups::class) -> "Mis grupos"
+    destino.hasRoute(CreateEditGroup::class) || destino.hasRoute(CompleteGroupData::class) -> "Crear grupo"
+    destino.hasRoute(GroupCreatedSuccess::class) -> "Grupo creado"
+    destino.hasRoute(InfoGrupo::class) -> "Grupo"
+    destino.hasRoute(AñadirGasto::class) -> "Gasto grupal"
+    destino.hasRoute(SettleGroupAccounts::class) -> "Liquidar cuentas"
+    else -> ""
+    }
 }
 
 @Preview
