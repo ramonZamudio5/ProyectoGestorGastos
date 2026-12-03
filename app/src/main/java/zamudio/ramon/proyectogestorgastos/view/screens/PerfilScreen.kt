@@ -1,5 +1,7 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
+import zamudio.ramon.proyectogestorgastos.view.components.pedirHuella
+import zamudio.ramon.proyectogestorgastos.view.components.huellaDisponible
 import java.time.LocalDate
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
@@ -78,7 +80,9 @@ fun PerfilScreen(
     navigateToMetodosPago: () -> Unit = {},
     onFotoElegida: (String?) -> Unit = {},
     onGuardarDatos: (nombre: String, genero: String, fechaNacimiento: LocalDate?) -> Unit = { _, _, _ -> },
-    onCambiarPassword: (actual: String, nueva: String, onResultado: (String?) -> Unit) -> Unit = { _, _, _ -> }
+    onCambiarPassword: (actual: String, nueva: String, onResultado: (String?) -> Unit) -> Unit = { _, _, _ -> },
+    biometriaActiva: Boolean = false,
+    onCambiarBiometria: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -155,7 +159,11 @@ fun PerfilScreen(
                 Icon(painterResource(R.drawable.ic_arrow_right), contentDescription = "Abrir métodos de pago", tint = GrayText)
             }
             Spacer(Modifier.height(16.dp))
-            TarjetaSeguridad(onCambiarPassword = { cambiandoPassword = true })
+            TarjetaSeguridad(
+                biometriaActiva = biometriaActiva,
+                onCambiarBiometria = onCambiarBiometria,
+                onCambiarPassword = { cambiandoPassword = true }
+            )
             Spacer(modifier = Modifier.height(24.dp))
             BotonCerrarSesion(onCerrarSesion)
             Spacer(modifier = Modifier.height(16.dp))
@@ -346,8 +354,12 @@ fun CampoDatoPersonal(titulo: String, valor: String, esProtegido: Boolean = fals
 }
 
 @Composable
-fun TarjetaSeguridad(onCambiarPassword: () -> Unit = {}) {
-    var biometriaActivada by remember { mutableStateOf(true) }
+fun TarjetaSeguridad(
+    biometriaActiva: Boolean = false,
+    onCambiarBiometria: (Boolean) -> Unit = {},
+    onCambiarPassword: () -> Unit = {}
+) {
+    val context = LocalContext.current
 
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.secondary).padding(24.dp)) {
         Row(Modifier.fillMaxWidth().padding(bottom = 24.dp),verticalAlignment = Alignment.CenterVertically) {
@@ -370,7 +382,17 @@ fun TarjetaSeguridad(onCambiarPassword: () -> Unit = {}) {
                     style = Typography.bodySmall, color = MaterialTheme.colorScheme.onSecondary)
             }
             Spacer(Modifier.width(8.dp))
-            Switch(checked = biometriaActivada, onCheckedChange = { biometriaActivada = it },
+            Switch(checked = biometriaActiva, onCheckedChange = { activar ->
+                    when {
+                        !activar -> onCambiarBiometria(false)
+                        !huellaDisponible(context) -> Toast.makeText(context,
+                            "Registra una huella en los ajustes del teléfono para usar esta opción.", Toast.LENGTH_LONG).show()
+                        // Antes de activarla se confirma que la huella funciona
+                        else -> pedirHuella(context,
+                            onExito = { onCambiarBiometria(true) },
+                            onError = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() })
+                    }
+                },
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = Color.White,
                     checkedTrackColor = MaterialTheme.colorScheme.primary

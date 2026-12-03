@@ -1,5 +1,6 @@
 package zamudio.ramon.proyectogestorgastos.viewmodel
 
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MetodoPagoGrupo
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -189,9 +190,16 @@ class GruposViewModel(private val repository: AppRepository) : ViewModel() {
         }
     }
 
-    fun liquidarDeuda(idGrupo: Int, idQuienSalda: Int, idQuienRecibe: Int, monto: Double) {
+    fun liquidarDeuda(
+        idGrupo: Int,
+        idQuienSalda: Int,
+        idQuienRecibe: Int,
+        monto: Double,
+        metodo: MetodoPagoGrupo,
+        comprobantePath: String?
+    ) {
         viewModelScope.launch {
-            repository.liquidarDeuda(idGrupo, idQuienSalda, idQuienRecibe, monto)
+            repository.liquidarDeuda(idGrupo, idQuienSalda, idQuienRecibe, monto, metodo, comprobantePath)
         }
     }
 

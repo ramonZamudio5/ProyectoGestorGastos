@@ -1,5 +1,12 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
+import zamudio.ramon.proyectogestorgastos.model.data.ImagenesLocales
+import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,8 +62,17 @@ fun SettleGroupAccountsScreen(
     miembros: List<Usuario> = emptyList(),
     deudas: List<DeudaGrupo> = emptyList(),
     idUsuarioActual: Int? = null,
-    onConfirmarLiquidacion: (idQuienSalda: Int, idQuienRecibe: Int, monto: Double, metodo: MetodoPagoGrupo) -> Unit = { _, _, _, _ -> }
+    onConfirmarLiquidacion: (idQuienSalda: Int, idQuienRecibe: Int, monto: Double, metodo: MetodoPagoGrupo, comprobantePath: String?) -> Unit = { _, _, _, _, _ -> }
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var comprobantePath by remember { mutableStateOf<String?>(null) }
+    val selectorComprobante = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            ImagenesLocales.borrar(comprobantePath) // si ya había uno, se reemplaza
+            comprobantePath = ImagenesLocales.guardarDesdeUri(context, uri)
+        }
+    }
     // Por defecto salda el usuario con sesión (si es miembro) y recibe el primer otro miembro
     var idQuienSalda by remember(miembros, idUsuarioActual) {
         mutableStateOf(miembros.firstOrNull { it.id == idUsuarioActual }?.id ?: miembros.firstOrNull()?.id)
@@ -179,13 +195,16 @@ fun SettleGroupAccountsScreen(
                 )
 
                 ReceiptAttachmentButton(
-                    onClick = { /* Lógica comprobante */ }
+                    adjuntado = comprobantePath != null,
+                    onClick = {
+                        selectorComprobante.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }
                 )
 
                 // Botón de acción principal
                 BotonPrincipal("Confirmar y Actualizar Balance", {
                     if (errorMonto == null && monto != null && quienSalda != null && quienRecibe != null) {
-                        onConfirmarLiquidacion(quienSalda.id, quienRecibe.id, monto.toDouble(), metodoSeleccionado)
+                        onConfirmarLiquidacion(quienSalda.id, quienRecibe.id, monto.toDouble(), metodoSeleccionado, comprobantePath)
                     }
                 }, R.drawable.ic_check)
 

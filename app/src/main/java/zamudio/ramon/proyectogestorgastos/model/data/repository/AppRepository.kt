@@ -1,5 +1,9 @@
 package zamudio.ramon.proyectogestorgastos.model.data.repository
 
+import java.time.LocalDate
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MetodoPagoGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Liquidacion
+import zamudio.ramon.proyectogestorgastos.model.data.database.dao.LiquidacionDao
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import zamudio.ramon.proyectogestorgastos.model.data.ImagenesLocales
@@ -34,7 +38,8 @@ class AppRepository(
     private val grupoDao: GrupoDao,
     private val deudaGrupoDao: DeudaGrupoDao,
     private val tipoGrupoDao: TipoGrupoDao,
-    private val configuracionDao: ConfiguracionPresupuestoDao
+    private val configuracionDao: ConfiguracionPresupuestoDao,
+    private val liquidacionDao: LiquidacionDao
 ) {
 
     // ==========================================
@@ -322,6 +327,7 @@ class AppRepository(
     // Borra el grupo con todo lo suyo: miembros, gastos, deudas, presupuesto y fotos
     suspend fun deleteGrupo(grupo: Grupo) {
         val gastos = gastoDao.getGastosDeGrupo(grupo.id)
+        val liquidaciones = liquidacionDao.getLiquidacionesDeGrupo(grupo.id)
         grupoDao.eliminarMiembrosDeGrupo(grupo.id)
         grupoDao.deleteGrupo(grupo) // gastos y deudas se borran en cascada
         grupo.idPresupuesto?.let { idPresupuesto ->
@@ -329,6 +335,7 @@ class AppRepository(
         }
         ImagenesLocales.borrar(grupo.fotoPath)
         gastos.forEach { ImagenesLocales.borrar(it.comprobantePath) }
+        liquidaciones.forEach { ImagenesLocales.borrar(it.comprobantePath) }
     }
 
     suspend fun getGrupoByInviteCode(code: String): Grupo? {
@@ -379,7 +386,15 @@ class AppRepository(
     // Operación compuesta: aplica el pago que "deudor" le hizo a "acreedor" dentro del grupo.
     // Se abona de la deuda más antigua a la más reciente; las que quedan en 0 se eliminan.
     // Se trabaja en centavos para evitar errores de redondeo con Double.
-    suspend fun liquidarDeuda(idGrupo: Int, idDeudor: Int, idAcreedor: Int, monto: Double) {
+    // Al final se guarda la liquidación con su método de pago y comprobante.
+    suspend fun liquidarDeuda(
+        idGrupo: Int,
+        idDeudor: Int,
+        idAcreedor: Int,
+        monto: Double,
+        metodo: MetodoPagoGrupo,
+        comprobantePath: String?
+    ) {
         var restante = (monto * 100).roundToLong()
         for (deuda in deudaGrupoDao.getDeudasEntre(idGrupo, idDeudor, idAcreedor)) {
             if (restante <= 0) break
@@ -393,6 +408,17 @@ class AppRepository(
                 deudaGrupoDao.updateDeuda(deuda.copy(monto = saldo / 100.0))
             }
         }
+        liquidacionDao.insertLiquidacion(
+            Liquidacion(
+                idGrupo = idGrupo,
+                idDeudor = idDeudor,
+                idAcreedor = idAcreedor,
+                monto = monto,
+                metodo = metodo,
+                fecha = LocalDate.now(),
+                comprobantePath = comprobantePath
+            )
+        )
     }
 
     // ==========================================

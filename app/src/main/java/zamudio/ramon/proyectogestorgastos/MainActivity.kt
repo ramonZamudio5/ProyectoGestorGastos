@@ -31,7 +31,8 @@ class MainActivity : ComponentActivity() {
             grupoDao = database.grupoDao(),
             deudaGrupoDao = database.deudaGrupoDao(),
             tipoGrupoDao = database.tipoGrupoDao(),
-            configuracionDao = database.configuracionPresupuestoDao()
+            configuracionDao = database.configuracionPresupuestoDao(),
+            liquidacionDao = database.liquidacionDao()
         )
 
         val sesion = SesionGuardada(applicationContext)

@@ -193,10 +193,6 @@ private fun TipoTarjetaButton(texto: String, seleccionado: Boolean, modifier: Mo
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-private fun RegistrarTarjetaPreview() {
-    RegistrarTarjetaScreen(PaddingValues(), {}, {}, {})
-}
+
 
 

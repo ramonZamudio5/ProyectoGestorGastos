@@ -1,5 +1,8 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
+import zamudio.ramon.proyectogestorgastos.view.components.pedirHuella
+import zamudio.ramon.proyectogestorgastos.view.components.BotonSecundario
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,8 +55,13 @@ fun LoginScreen(
     innerPadding: PaddingValues,
     navigateToRegister: () -> Unit,
     onIniciarSesion: (correo: String, password: String) -> Unit,
-    error: String? = null
+    error: String? = null,
+    // Solo se muestra si algún usuario activó la huella en este teléfono
+    mostrarHuella: Boolean = false,
+    onHuellaCorrecta: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    var errorHuella by remember { mutableStateOf<String?>(null) }
     var user by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
@@ -136,11 +144,21 @@ fun LoginScreen(
             HorizontalDivider(color = PurpleButton.copy(alpha = 0.3f), thickness = 1.dp)
 
             Column(Modifier.padding(24.dp)) {
-                error?.let {
+                (errorHuella ?: error)?.let {
                     Text(it, style = Typography.bodySmall, color = MaterialTheme.colorScheme.error)
                     Spacer(Modifier.height(8.dp))
                 }
-                BotonPrincipal("Iniciar Sesión", { onIniciarSesion(user, password) })
+                BotonPrincipal("Iniciar Sesión", {
+                    errorHuella = null
+                    onIniciarSesion(user, password)
+                })
+                if (mostrarHuella) {
+                    Spacer(Modifier.height(8.dp))
+                    BotonSecundario("Iniciar sesión con huella", {
+                        errorHuella = null
+                        pedirHuella(context, onExito = onHuellaCorrecta, onError = { errorHuella = it })
+                    }, R.drawable.ic_fingerprint)
+                }
             }
         }
 

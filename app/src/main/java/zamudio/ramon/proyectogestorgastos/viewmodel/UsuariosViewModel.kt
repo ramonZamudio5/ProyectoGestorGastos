@@ -1,5 +1,6 @@
 package zamudio.ramon.proyectogestorgastos.viewmodel
 
+import kotlinx.coroutines.flow.combine
 import zamudio.ramon.proyectogestorgastos.model.data.erroresPassword
 import zamudio.ramon.proyectogestorgastos.model.data.SesionGuardada
 import androidx.lifecycle.ViewModel
@@ -77,6 +78,39 @@ class UsuariosViewModel(
             } else {
                 _idUsuarioActual.value = usuario.id
                 sesion.guardar(usuario.id)
+                onResultado(null)
+            }
+        }
+    }
+
+    // Inicio con huella: se guarda qué usuario la activó en este teléfono
+    private val _idUsuarioHuella = MutableStateFlow(sesion.idUsuarioHuella)
+    val idUsuarioHuella: StateFlow<Int?> = _idUsuarioHuella.asStateFlow()
+
+    // La huella está activa solo para el usuario que la activó
+    val biometriaActiva: StateFlow<Boolean> = combine(_idUsuarioActual, _idUsuarioHuella) { actual, huella ->
+        actual != null && actual == huella
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, sesion.idUsuario != null && sesion.idUsuario == sesion.idUsuarioHuella)
+
+    fun cambiarBiometria(activa: Boolean) {
+        val id = _idUsuarioActual.value ?: return
+        val nuevo = if (activa) id else null
+        sesion.idUsuarioHuella = nuevo
+        _idUsuarioHuella.value = nuevo
+    }
+
+    //Entra con el usuario que activo la huella. Devuelve null si entro, o el mensaje de error
+    fun iniciarSesionConHuella(onResultado: (String?) -> Unit) {
+        val id = _idUsuarioHuella.value ?: return
+        viewModelScope.launch {
+            if (repository.getUsuarioById(id) == null) {
+                // El usuario ya no existe, así que se quita la huella
+                sesion.idUsuarioHuella = null
+                _idUsuarioHuella.value = null
+                onResultado("Esa cuenta ya no existe. Inicia sesión con tu correo.")
+            } else {
+                _idUsuarioActual.value = id
+                sesion.guardar(id)
                 onResultado(null)
             }
         }

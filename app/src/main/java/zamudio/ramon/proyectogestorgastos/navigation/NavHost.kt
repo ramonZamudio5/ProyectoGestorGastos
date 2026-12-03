@@ -1,5 +1,7 @@
 package zamudio.ramon.proyectogestorgastos.navigation
 
+import zamudio.ramon.proyectogestorgastos.view.screens.BloqueoHuellaScreen
+import androidx.compose.runtime.saveable.rememberSaveable
 import zamudio.ramon.proyectogestorgastos.model.data.categoriasGasto
 import zamudio.ramon.proyectogestorgastos.model.data.SesionGuardada
 import android.app.Activity
@@ -97,6 +99,8 @@ fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
     val grupoDetalleActual by gruposViewModel.grupoDetalleActual.collectAsStateWithLifecycle()
     val usuarioActual by perfilViewModel.usuarioActual.collectAsStateWithLifecycle()
     val idUsuarioActual by perfilViewModel.idUsuarioActual.collectAsStateWithLifecycle()
+    val biometriaActiva by perfilViewModel.biometriaActiva.collectAsStateWithLifecycle()
+    val idUsuarioHuella by perfilViewModel.idUsuarioHuella.collectAsStateWithLifecycle()
     // Al iniciar o cerrar sesión, los datos personales cambian al nuevo usuario
     LaunchedEffect(idUsuarioActual) {
         gastosViewModel.establecerUsuario(idUsuarioActual)
@@ -107,6 +111,21 @@ fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
                 popUpTo(navController.graph.id) { inclusive = true }
             }
         }
+    }
+    // Con la huella activa, al abrir la app con sesión se pide la huella antes de mostrar los datos
+    var bloqueada by rememberSaveable {
+        mutableStateOf(perfilViewModel.idUsuarioActual.value != null && perfilViewModel.biometriaActiva.value)
+    }
+    if (bloqueada) {
+        BloqueoHuellaScreen(
+            onDesbloquear = { bloqueada = false },
+            onUsarPassword = {
+                // Se cierra la sesión para que entre con su correo y contraseña
+                perfilViewModel.cerrarSesion()
+                bloqueada = false
+            }
+        )
+        return
     }
     // Con sesión guardada se abre directo en Inicio
     val pantallaInicial: Any = remember { if (perfilViewModel.idUsuarioActual.value != null) Inicio else Login }
@@ -186,7 +205,14 @@ fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
                             if (error == null) entrarALaApp()
                         }
                     },
-                    error = errorLogin
+                    error = errorLogin,
+                    mostrarHuella = idUsuarioHuella != null,
+                    onHuellaCorrecta = {
+                        perfilViewModel.iniciarSesionConHuella { error ->
+                            errorLogin = error
+                            if (error == null) entrarALaApp()
+                        }
+                    }
                 )
             }
             composable<Perfil> {
@@ -202,7 +228,9 @@ fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
                     navigateToMetodosPago = navigateToMetodosPago,
                     onFotoElegida = perfilViewModel::cambiarFotoPerfil,
                     onGuardarDatos = perfilViewModel::actualizarDatosPersonales,
-                    onCambiarPassword = perfilViewModel::cambiarPassword
+                    onCambiarPassword = perfilViewModel::cambiarPassword,
+                    biometriaActiva = biometriaActiva,
+                    onCambiarBiometria = perfilViewModel::cambiarBiometria
                 )
             }
             composable<Register> {
@@ -507,8 +535,8 @@ fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
                         miembros = detalle.miembros,
                         deudas = detalle.deudas,
                         idUsuarioActual = usuarioActual?.id,
-                        onConfirmarLiquidacion = { idQuienSalda, idQuienRecibe, monto, _ ->
-                            gruposViewModel.liquidarDeuda(detalle.grupo.id, idQuienSalda, idQuienRecibe, monto)
+                        onConfirmarLiquidacion = { idQuienSalda, idQuienRecibe, monto, metodo, comprobantePath ->
+                            gruposViewModel.liquidarDeuda(detalle.grupo.id, idQuienSalda, idQuienRecibe, monto, metodo, comprobantePath)
                             navController.popBackStack()
                         }
                     )

@@ -1,5 +1,7 @@
 package zamudio.ramon.proyectogestorgastos.model.data.database
 
+import zamudio.ramon.proyectogestorgastos.model.data.database.dao.LiquidacionDao
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Liquidacion
 import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
@@ -42,6 +44,29 @@ val MIGRACION_6_7 = object : Migration(6, 7) {
     }
 }
 
+// Versión 8 agrega la tabla de liquidaciones de los grupos
+val MIGRACION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `Liquidaciones` (" +
+                "`idLiquidacion` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`idGrupo` INTEGER NOT NULL, " +
+                "`idDeudor` INTEGER NOT NULL, " +
+                "`idAcreedor` INTEGER NOT NULL, " +
+                "`monto` REAL NOT NULL, " +
+                "`metodo` TEXT NOT NULL, " +
+                "`fecha` INTEGER NOT NULL, " +
+                "`comprobantePath` TEXT, " +
+                "FOREIGN KEY(`idGrupo`) REFERENCES `Grupos`(`idGrupo`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                "FOREIGN KEY(`idDeudor`) REFERENCES `Usuarios`(`idUsuario`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                "FOREIGN KEY(`idAcreedor`) REFERENCES `Usuarios`(`idUsuario`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_Liquidaciones_idGrupo` ON `Liquidaciones` (`idGrupo`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_Liquidaciones_idDeudor` ON `Liquidaciones` (`idDeudor`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_Liquidaciones_idAcreedor` ON `Liquidaciones` (`idAcreedor`)")
+    }
+}
+
 @Database(
     entities = [
         CategoriaPresupuesto::class,
@@ -52,9 +77,10 @@ val MIGRACION_6_7 = object : Migration(6, 7) {
         GrupoUsuario::class,
         DeudaGrupo::class,
         TipoGrupo::class,
-        ConfiguracionPresupuesto::class
+        ConfiguracionPresupuesto::class,
+        Liquidacion::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 @TypeConverters(Mappers::class)
@@ -69,6 +95,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun grupoDao(): GrupoDao
     abstract fun deudaGrupoDao(): DeudaGrupoDao
     abstract fun tipoGrupoDao(): TipoGrupoDao
+    abstract fun liquidacionDao(): LiquidacionDao
 
     companion object {
         @Volatile
@@ -81,7 +108,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "finanzas_app.db"
                 )
-                    .addMigrations(MIGRACION_5_6, MIGRACION_6_7)
+                    .addMigrations(MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8)
                     .fallbackToDestructiveMigration()
                     .build()
                 INSTANCE = instance

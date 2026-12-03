@@ -31,6 +31,7 @@ import zamudio.ramon.proyectogestorgastos.R
 @Composable
 fun ReceiptAttachmentButton(
     modifier: Modifier = Modifier,
+    adjuntado: Boolean = false,
     onClick: () -> Unit = {}
 ) {
     Column(
@@ -67,7 +68,7 @@ fun ReceiptAttachmentButton(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Adjuntar captura o PDF",
+                    text = if (adjuntado) "Comprobante adjunto ✓" else "Adjuntar captura",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = GroupTextPrimary
