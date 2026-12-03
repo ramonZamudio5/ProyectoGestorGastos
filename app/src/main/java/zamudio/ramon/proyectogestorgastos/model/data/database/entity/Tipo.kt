@@ -11,8 +11,6 @@ enum class Tipo(val color: Color, val estimado: Double) {
     AGUA(LightBlue, 1000.0),
     GASOLINA(Color.LightGray, 1000.0),
     COMIDA(LightOrange, 1000.0),
-
     VIAJE(Purple80, 1000.0),
-
     OTROS(Purple80, 1000.0)
 }

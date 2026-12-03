@@ -7,53 +7,24 @@ import androidx.room.ForeignKey
 import androidx.room.Ignore
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import zamudio.ramon.proyectogestorgastos.R
 
-@Entity(
-    tableName = "Categorias",
-    // Categorías personales: idUsuario = dueño. Presupuestos de grupo: idUsuario = null
-    foreignKeys = [
-        ForeignKey(
-            entity = Usuario::class,
-            parentColumns = ["idUsuario"],
-            childColumns = ["idUsuario"],
-            onDelete = ForeignKey.CASCADE
-        )
-    ],
-    indices = [Index(value = ["idUsuario"])]
-)
-data class CategoriaPresupuesto(
-    @PrimaryKey(autoGenerate = true)
-    @ColumnInfo(name = "idCategoria")
-    val id: Int = 0,
-    @ColumnInfo(name = "nombre")
-    val nombre: String,
-    @ColumnInfo(name = "descripcion")
-    val descripcion: String,
-    @ColumnInfo(name = "icono")
-    val icono: Int,
-    @ColumnInfo(name = "limite")
-    val limite: Double,
-    @ColumnInfo(name = "gastado")
-    val gastado: Double,
-    @ColumnInfo(name = "color")
-    val colorHex: Long,
-    @ColumnInfo(name = "colorClaro")
-    val colorClaroHex: Long,
-    // true = presupuesto de un grupo (no se muestra en el presupuesto personal)
-    @ColumnInfo(name = "esGrupal")
-    val esGrupal: Boolean = false,
-    @ColumnInfo(name = "idUsuario")
-    val idUsuario: Int? = null
-) {
-    @get:Ignore
-    val progreso: Float
-        get() = if (limite <= 0.0) 0f else (gastado / limite).toFloat().coerceIn(0f, 1f)
-
-    @get:Ignore
-    val color: Color
-        get() = Color(colorHex)
-
-    @get:Ignore
-    val colorClaro: Color
-        get() = Color(colorClaroHex)
+enum class CategoriaPresupuesto(val descripcion: String,
+                                val icono: Int,
+                                val limite: Double,
+                                val gastado: Double,
+                                val color: Color,
+                                val colorClaro: Color){
+    ALIMENTOS(descripcion = "Supermercado y despensa", icono = R.drawable.ic_presupuesto,
+        limite = 7000.0, gastado = 0.0, color = Color(0xFF6852E8L), colorClaro = Color(0xFFE7E1FFL)),
+    SERVICIOS(descripcion = "Luz, agua, internet, gas", icono = R.drawable.ic_energy,
+        limite = 5000.0, gastado = 0.0, color = Color(0xFFD55B25L), colorClaro = Color(0xFFFFE6D8L)),
+    TRANSPORTE(descripcion = "Gasolina y viajes diarios", icono = R.drawable.ic_car,
+        limite = 3500.0, gastado = 0.0, color = Color(0xFFC5A800L), colorClaro = Color(0xFFFFF4A8L)),
+    OCIO(descripcion = "Restaurantes, cine y cafés", icono = R.drawable.ic_celebration,
+        limite = 3000.0, gastado = 0.0, color = Color(0xFFC3222BL), colorClaro = Color(0xFFFFE1E1L)),
+    SALUD(descripcion = "Farmacia y consultas", icono = R.drawable.ic_heart,
+        limite = 2000.0, gastado = 0.0, color = Color(0xFF2E9E6BL), colorClaro = Color(0xFFDDF5E9L)),
+    OTROS(descripcion = "Gastos varios", icono = R.drawable.ic_circle_empty,
+        limite = 2000.0, gastado = 0.0, color = Color(0xFF78909CL), colorClaro = Color(0xFFECEFF1L))
 }

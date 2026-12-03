@@ -6,24 +6,6 @@ import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Tipo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoPago
 import java.time.LocalDate
 
-val gastosMock = listOf<Gasto>(
-    Gasto(1,
-        "gasolina",
-        Tipo.GASOLINA,
-        850.0,
-        LocalDate.of(2026,10,23),
-        R.drawable.ic_car,
-        TipoPago.DÉBITO
-    ),
-    Gasto(2,"comida", Tipo.COMIDA, 342.3, LocalDate.of(2026,10,23), R.drawable.ic_car, TipoPago.DÉBITO),
-    Gasto(3,"luz", Tipo.LUZ, 1000.0, LocalDate.of(2025,8,26), R.drawable.ic_energy, TipoPago.CRÉDITO),
-    Gasto(4,"agua", Tipo.AGUA, 465.8, LocalDate.of(2026,10,30), R.drawable.ic_car, TipoPago.DÉBITO))
-
-// Filtra la lista que recibe la pantalla (los datos de Room), no los datos de prueba
-fun getGastosByTipo(gastos: List<Gasto>, tipo: Tipo): List<Gasto> {
-    return gastos.filter { it.tipo == tipo }
-}
-
 /**
  * Aplica los filtros de RowDeFiltros:
  * "todo" = todos, "dia" = solo hoy, "mes" = mes actual, o el nombre de un Tipo (ej. "comida").

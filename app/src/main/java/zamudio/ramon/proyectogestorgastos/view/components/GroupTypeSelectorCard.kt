@@ -52,7 +52,6 @@ fun GroupTypeSelectorCard(
     initialSelectedId: String = "amigos",
     onTipoSelected: (TipoGrupo) -> Unit = {}
 ) {
-    // Mientras Room carga los tipos se usa la lista por defecto para no quedar vacío
     val tiposDisponibles = tipos.ifEmpty { zamudio.ramon.proyectogestorgastos.model.data.tiposDisponibles }
 
     var selectedTipo by remember(tiposDisponibles) {
