@@ -1,6 +1,6 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.domain.CategoriaPresupuestoUsuario
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,8 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import zamudio.ramon.proyectogestorgastos.model.data.gastosMock
-import zamudio.ramon.proyectogestorgastos.model.data.filtrarGastos
+import zamudio.ramon.proyectogestorgastos.view.preview.gastosMock
+import zamudio.ramon.proyectogestorgastos.model.domain.filtrarGastos
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.view.components.BannerPromedioDiario
 import zamudio.ramon.proyectogestorgastos.view.components.ColumnaGastosVSEstimado
@@ -32,7 +32,7 @@ import zamudio.ramon.proyectogestorgastos.view.components.RowDeFiltros
 
 @Composable
 fun GraficosScreen(innerPadding: PaddingValues, gastos:List<Gasto>, onNavigateToPerfil:()-> Unit, onNavigateToGraficos: ()-> Unit,
-                   categorias: List<CategoriaPresupuesto> = emptyList()){
+                   categorias: List<CategoriaPresupuestoUsuario> = emptyList()){
     var filtroActual by remember { mutableStateOf("todo") }
     // Las gráficas se calculan solo con los gastos del filtro elegido
     val gastosFiltrados = filtrarGastos(gastos, filtroActual)
@@ -53,7 +53,7 @@ fun GraficosScreen(innerPadding: PaddingValues, gastos:List<Gasto>, onNavigateTo
 @Preview
 @Composable
 fun PreviewGraficosScreen(){
-    GraficosScreen(PaddingValues(), gastosMock, {},{})
+    GraficosScreen(PaddingValues(), gastosMock, {}, {}, zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto.entries.map { CategoriaPresupuestoUsuario(it, it.limitePredeterminado, 0.0) })
 }
 
 

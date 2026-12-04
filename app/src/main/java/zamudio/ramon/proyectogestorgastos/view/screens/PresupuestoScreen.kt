@@ -33,7 +33,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,8 +52,8 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.domain.CategoriaPresupuestoUsuario
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.ConfiguracionPresupuesto
-import zamudio.ramon.proyectogestorgastos.model.data.categoriasPresupuestoIniciales
 import zamudio.ramon.proyectogestorgastos.ui.theme.OffBlack
 import zamudio.ramon.proyectogestorgastos.view.components.AlertaPresupuesto
 import zamudio.ramon.proyectogestorgastos.view.components.TarjetaCategoriaPresupuesto
@@ -64,16 +63,12 @@ import zamudio.ramon.proyectogestorgastos.view.components.formatoDinero
 @Composable
 fun PresupuestoScreen(
     innerPadding: PaddingValues = PaddingValues(0.dp),
-    categorias: List<CategoriaPresupuesto> = emptyList(),
+    categorias: List<CategoriaPresupuestoUsuario> = emptyList(),
     configuracion: ConfiguracionPresupuesto = ConfiguracionPresupuesto(),
     onGuardarConfiguracion: (ConfiguracionPresupuesto) -> Unit = {},
-    onActualizarLimite: (categoria: CategoriaPresupuesto, nuevoLimite: Double) -> Unit = { _, _ -> },
-    onCrearCategoria: (nombre: String, limite: Double) -> Unit = { _, _ -> },
-    onEliminarCategoria: (CategoriaPresupuesto) -> Unit = {}
+    onActualizarLimite: (categoria: CategoriaPresupuesto, nuevoLimite: Double) -> Unit = { _, _ -> }
 ) {
-    var categoriaEditando by remember { mutableStateOf<CategoriaPresupuesto?>(null) }
-    var creandoCategoria by remember { mutableStateOf(false) }
-    var categoriaPorEliminar by remember { mutableStateOf<CategoriaPresupuesto?>(null) }
+    var categoriaEditando by remember { mutableStateOf<CategoriaPresupuestoUsuario?>(null) }
     var mostrarEditorIngreso by remember { mutableStateOf(false) }
     // Todo lo que se ajusta en pantalla se guarda en Room
     val alertaActiva = configuracion.alertaActiva
@@ -115,9 +110,6 @@ fun PresupuestoScreen(
             categorias.forEach { categoria ->
                 TarjetaCategoriaPresupuesto(categoria) { categoriaEditando = categoria }
             }
-            TextButton(onClick = { creandoCategoria = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("+ Agregar categoría", color = PurpleButton, style = Typography.labelLarge)
-            }
             AlertaPresupuesto(
                 activa = alertaActiva,
                 porcentaje = porcentajeAlerta,
@@ -144,39 +136,9 @@ fun PresupuestoScreen(
             presupuestoDisponible = disponibleMensual,
             onDismiss = { categoriaEditando = null },
             onConfirmar = { nuevoLimite ->
-                onActualizarLimite(categoria, nuevoLimite)
+                onActualizarLimite(categoria.categoria, nuevoLimite)
                 categoriaEditando = null
-            },
-            onEliminar = {
-                categoriaEditando = null
-                categoriaPorEliminar = categoria
             }
-        )
-    }
-
-    if (creandoCategoria) {
-        NuevaCategoriaDialog(
-            nombresExistentes = categorias.map { it.nombre },
-            onDismiss = { creandoCategoria = false },
-            onCrear = { nombre, limite ->
-                onCrearCategoria(nombre, limite)
-                creandoCategoria = false
-            }
-        )
-    }
-
-    categoriaPorEliminar?.let { categoria ->
-        AlertDialog(
-            onDismissRequest = { categoriaPorEliminar = null },
-            title = { Text("Eliminar categoría") },
-            text = { Text("¿Seguro que quieres eliminar \"${categoria.nombre}\"? Los gastos que ya registraste no se borran.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    onEliminarCategoria(categoria)
-                    categoriaPorEliminar = null
-                }) { Text("Eliminar", color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = { TextButton(onClick = { categoriaPorEliminar = null }) { Text("Cancelar") } }
         )
     }
 
@@ -190,53 +152,6 @@ fun PresupuestoScreen(
             }
         )
     }
-}
-
-@Composable
-private fun NuevaCategoriaDialog(
-    nombresExistentes: List<String>,
-    onDismiss: () -> Unit,
-    onCrear: (nombre: String, limite: Double) -> Unit
-) {
-    var nombre by remember { mutableStateOf("") }
-    var limiteTexto by remember { mutableStateOf("") }
-    val limite = limiteTexto.toDoubleOrNull()
-    val repetido = nombresExistentes.any { it.equals(nombre.trim(), ignoreCase = true) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Nueva categoría", style = Typography.titleMedium, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = nombre,
-                    onValueChange = { nombre = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Nombre") },
-                    singleLine = true,
-                    isError = repetido
-                )
-                if (repetido) {
-                    Text("Ya tienes una categoría con ese nombre.", style = Typography.labelSmall, color = MaterialTheme.colorScheme.error)
-                }
-                OutlinedTextField(
-                    value = limiteTexto,
-                    onValueChange = { nuevo -> if (nuevo.all { it.isDigit() || it == '.' }) limiteTexto = nuevo },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Límite mensual") },
-                    suffix = { Text("MXN") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { limite?.let { onCrear(nombre.trim(), it) } },
-                enabled = nombre.isNotBlank() && !repetido && limite != null && limite > 0
-            ) { Text("Crear", color = PurpleButton) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
-    )
 }
 
 @Composable
@@ -286,12 +201,11 @@ private fun SelectorAsignacion(texto: String, seleccionado: Boolean, modifier: M
 
 @Composable
 private fun EditorCategoriaBottomSheet(
-    categoria: CategoriaPresupuesto,
+    categoria: CategoriaPresupuestoUsuario,
     modoCantidadFija: Boolean,
     presupuestoDisponible: Double,
     onDismiss: () -> Unit,
-    onConfirmar: (Double) -> Unit,
-    onEliminar: () -> Unit = {}
+    onConfirmar: (Double) -> Unit
 ) {
     var modoFijo by remember(categoria.nombre, modoCantidadFija) { mutableStateOf(modoCantidadFija) }
     var cantidadTexto by remember(categoria.nombre, modoCantidadFija) {
@@ -377,9 +291,6 @@ private fun EditorCategoriaBottomSheet(
                         shape = RoundedCornerShape(11.dp), colors = ButtonDefaults.buttonColors(containerColor = PurpleButton),
                         enabled = montoAsignado > 0
                     ) { Text("✓  Confirmar y Aplicar (\$${montoAsignado.formatoDinero()} MXN)", color = OffWhite, style = Typography.labelLarge) }
-                    TextButton(onClick = onEliminar, modifier = Modifier.fillMaxWidth()) {
-                        Text("Eliminar categoría", color = MaterialTheme.colorScheme.error, style = Typography.labelLarge)
-                    }
                 }
             }
         }
@@ -389,7 +300,7 @@ private fun EditorCategoriaBottomSheet(
 @Preview(showBackground = true)
 @Composable
 private fun PresupuestoPreview() {
-    PresupuestoScreen(PaddingValues(), categoriasPresupuestoIniciales, ConfiguracionPresupuesto(ingresoMensual = 35000.0))
+    PresupuestoScreen(PaddingValues(), CategoriaPresupuesto.entries.map { CategoriaPresupuestoUsuario(it, it.limitePredeterminado, 0.0) }, ConfiguracionPresupuesto(ingresoMensual = 35000.0))
 }
 
 

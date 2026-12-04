@@ -8,7 +8,6 @@ import androidx.room.PrimaryKey
 
 @Entity(
     tableName = "TarjetasPago",
-    // Cada tarjeta pertenece a un usuario; si se borra el usuario, se borran sus tarjetas
     foreignKeys = [
         ForeignKey(
             entity = Usuario::class,

@@ -16,7 +16,6 @@ import java.time.LocalDate
             childColumns = ["idTarjetaPago"],
             onDelete = ForeignKey.SET_NULL
         ),
-        // Si se borra el grupo, se borran sus gastos
         ForeignKey(
             entity = Grupo::class,
             parentColumns = ["idGrupo"],
@@ -29,7 +28,6 @@ import java.time.LocalDate
             childColumns = ["idPagador"],
             onDelete = ForeignKey.SET_NULL
         ),
-        // Dueño de un movimiento personal
         ForeignKey(
             entity = Usuario::class,
             parentColumns = ["idUsuario"],
@@ -46,7 +44,7 @@ data class Gasto(
     @ColumnInfo(name = "nombre")
     val nombre: String,
     @ColumnInfo(name = "tipo")
-    val tipo: Tipo,
+    val categoriaPresupuesto: CategoriaPresupuesto,
     @ColumnInfo(name = "cantidad")
     val cantidad: Double,
     @ColumnInfo(name = "fecha")
@@ -59,13 +57,10 @@ data class Gasto(
     val idTarjetaPago: Int? = null,
     @ColumnInfo(name = "esIngreso")
     val esIngreso: Boolean = false,
-    // null = gasto personal; con valor = gasto compartido de ese grupo
     @ColumnInfo(name = "idGrupo")
     val idGrupo: Int? = null,
-    // Quién pagó el gasto de grupo
     @ColumnInfo(name = "idPagador")
     val idPagador: Int? = null,
-    // Usuario dueño del movimiento personal (null en gastos de grupo)
     @ColumnInfo(name = "idUsuario")
     val idUsuario: Int? = null,
     @ColumnInfo(name = "comprobantePath")

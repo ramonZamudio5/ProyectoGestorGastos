@@ -21,7 +21,6 @@ import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 import zamudio.ramon.proyectogestorgastos.model.data.database.relation.GrupoCompleto
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 
-/** Datos del paso 1 de "Crear grupo", que se usan al terminar el paso 2. */
 data class BorradorGrupo(
     val nombre: String = "",
     val tipo: TipoGrupo? = null,
@@ -66,9 +65,6 @@ class GruposViewModel(private val repository: AppRepository) : ViewModel() {
         .flatMapLatest { id -> if (id != null) repository.getGastosByGrupo(id) else flowOf(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    // ==========================================
-    // CREAR GRUPO (2 pasos)
-    // ==========================================
     private val _borrador = MutableStateFlow(BorradorGrupo())
     val borrador: StateFlow<BorradorGrupo> = _borrador.asStateFlow()
 
@@ -83,7 +79,6 @@ class GruposViewModel(private val repository: AppRepository) : ViewModel() {
         _borrador.value = _borrador.value.copy(fotoPath = path)
     }
 
-    /** Paso 2: CompleteGroupDataScreen. Crea el grupo con el usuario como primer miembro. */
     fun crearGrupoDesdeBorrador(
         presupuesto: Double?,
         descripcion: String,
@@ -107,7 +102,6 @@ class GruposViewModel(private val repository: AppRepository) : ViewModel() {
                     fotoPath = datos.fotoPath
                 ),
                 presupuesto = presupuesto,
-                colorHex = tipo.colorHex,
                 idCreador = creador.id
             ).toInt()
             _borrador.value = BorradorGrupo()
@@ -117,7 +111,6 @@ class GruposViewModel(private val repository: AppRepository) : ViewModel() {
     }
 
     private suspend fun generarCodigoUnico(): String {
-        // Sin 0/O ni 1/I para que el código sea fácil de dictar
         val caracteres = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
         var codigo: String
         do {
@@ -126,7 +119,6 @@ class GruposViewModel(private val repository: AppRepository) : ViewModel() {
         return codigo
     }
 
-    /** Devuelve null si se unió, o el mensaje de error. */
     fun unirseConCodigo(codigo: String, idUsuario: Int, onResultado: (String?) -> Unit) {
         if (codigo.isBlank()) {
             onResultado("Ingresa el código de invitación.")
@@ -159,6 +151,10 @@ class GruposViewModel(private val repository: AppRepository) : ViewModel() {
         viewModelScope.launch {
             repository.updateGrupo(grupo)
         }
+    }
+
+    fun actualizarPresupuesto(idGrupo: Int, nuevoLimite: Double) {
+        viewModelScope.launch { repository.actualizarPresupuestoGrupo(idGrupo, nuevoLimite) }
     }
 
     fun eliminarGrupo(grupo: Grupo) {

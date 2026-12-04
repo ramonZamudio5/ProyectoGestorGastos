@@ -10,7 +10,6 @@ import java.time.LocalDate
 @Entity(
     tableName = "Liquidaciones",
     foreignKeys = [
-        // Si se borra el grupo, se borran sus liquidaciones
         ForeignKey(
             entity = Grupo::class,
             parentColumns = ["idGrupo"],
@@ -38,10 +37,8 @@ data class Liquidacion(
     val id: Int = 0,
     @ColumnInfo(name = "idGrupo")
     val idGrupo: Int,
-    // Quien pagó para saldar su deuda
     @ColumnInfo(name = "idDeudor")
     val idDeudor: Int,
-    // Quien recibió el pago
     @ColumnInfo(name = "idAcreedor")
     val idAcreedor: Int,
     @ColumnInfo(name = "monto")

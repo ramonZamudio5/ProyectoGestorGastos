@@ -30,12 +30,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.data.gastosMock
-import zamudio.ramon.proyectogestorgastos.model.data.grupo
+import zamudio.ramon.proyectogestorgastos.view.preview.gastosMock
+import zamudio.ramon.proyectogestorgastos.view.preview.grupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.relation.GrupoCompleto
-import zamudio.ramon.proyectogestorgastos.model.data.presupuesto
-import zamudio.ramon.proyectogestorgastos.model.data.usuarios
+import zamudio.ramon.proyectogestorgastos.view.preview.presupuesto
+import zamudio.ramon.proyectogestorgastos.view.preview.usuarios
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.ColumnaGastosPorFiltro
@@ -93,7 +93,9 @@ fun InfoGrupoScreen(
         // Solo si el grupo tiene presupuesto asignado
         detalle.presupuesto?.let { presupuestoGrupo ->
             item {
-                TarjetaCategoriaPresupuesto(categoria = presupuestoGrupo, onClick = { editandoPresupuesto = true })
+                androidx.compose.material3.Card(onClick = { editandoPresupuesto = true }) {
+                    Text("Presupuesto del grupo: $${presupuestoGrupo.limite}", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurface)
+                }
             }
         }
         item{

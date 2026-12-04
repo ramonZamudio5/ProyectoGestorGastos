@@ -5,9 +5,6 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
 
-/**
- * Ajustes de la pantalla de Presupuesto. Hay una fila por usuario.
- */
 @Entity(
     tableName = "ConfiguracionPresupuesto",
     foreignKeys = [

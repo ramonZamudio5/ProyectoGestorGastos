@@ -2,7 +2,7 @@ package zamudio.ramon.proyectogestorgastos.navigation
 
 import zamudio.ramon.proyectogestorgastos.view.screens.BloqueoHuellaScreen
 import androidx.compose.runtime.saveable.rememberSaveable
-import zamudio.ramon.proyectogestorgastos.model.data.categoriasGasto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.SesionGuardada
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -83,7 +83,6 @@ val topLevelRoutes = setOf(
 @Composable
 fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
     val navController = rememberNavController()
-    // Se usa el repositorio que crea MainActivity (una sola base de datos)
     val factory = remember { AppViewModelFactory(repositorio, sesion) }
 
     val gastosViewModel: GastosViewModel = viewModel(factory = factory)
@@ -101,18 +100,15 @@ fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
     val idUsuarioActual by perfilViewModel.idUsuarioActual.collectAsStateWithLifecycle()
     val biometriaActiva by perfilViewModel.biometriaActiva.collectAsStateWithLifecycle()
     val idUsuarioHuella by perfilViewModel.idUsuarioHuella.collectAsStateWithLifecycle()
-    // Al iniciar o cerrar sesión, los datos personales cambian al nuevo usuario
     LaunchedEffect(idUsuarioActual) {
         gastosViewModel.establecerUsuario(idUsuarioActual)
         presupuestosViewModel.establecerUsuario(idUsuarioActual)
-        // Si la sesión guardada ya no es válida, se regresa al login
         if (idUsuarioActual == null && topLevelRoutes.any { navController.currentDestination?.hasRoute(it::class) == true }) {
             navController.navigate(Login) {
                 popUpTo(navController.graph.id) { inclusive = true }
             }
         }
     }
-    // Con la huella activa, al abrir la app con sesión se pide la huella antes de mostrar los datos
     var bloqueada by rememberSaveable {
         mutableStateOf(perfilViewModel.idUsuarioActual.value != null && perfilViewModel.biometriaActiva.value)
     }
@@ -120,26 +116,22 @@ fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
         BloqueoHuellaScreen(
             onDesbloquear = { bloqueada = false },
             onUsarPassword = {
-                // Se cierra la sesión para que entre con su correo y contraseña
                 perfilViewModel.cerrarSesion()
                 bloqueada = false
             }
         )
         return
     }
-    // Con sesión guardada se abre directo en Inicio
     val pantallaInicial: Any = remember { if (perfilViewModel.idUsuarioActual.value != null) Inicio else Login }
     val borradorRegistro by perfilViewModel.borrador.collectAsStateWithLifecycle()
     val borradorGrupo by gruposViewModel.borrador.collectAsStateWithLifecycle()
     val tiposGrupo by gruposViewModel.tiposGrupo.collectAsStateWithLifecycle()
     val gastosGrupoActual by gruposViewModel.gastosGrupoActual.collectAsStateWithLifecycle()
     val gastoEditando by gastosViewModel.gastoSeleccionado.collectAsStateWithLifecycle()
-    // Tarjeta que se abre en RegistrarTarjeta para editarla (null = tarjeta nueva)
     var tarjetaEditando by remember { mutableStateOf<TarjetaPago?>(null) }
     val categoriasPresupuesto by presupuestosViewModel.categorias.collectAsStateWithLifecycle()
     val configuracionPresupuesto by presupuestosViewModel.configuracion.collectAsStateWithLifecycle()
-    // Al registrar un gasto se ofrecen las categorías del presupuesto del usuario
-    val nombresCategoriasGasto = categoriasPresupuesto.map { it.nombre }.ifEmpty { categoriasGasto }
+    val nombresCategoriasGasto = CategoriaPresupuesto.entries.map { it.nombre }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
@@ -182,7 +174,6 @@ fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
         val navigateToRegistroMovimiento = { navController.navigate(route = RegistrarMovimiento) }
         val navigateToPresupuesto = { navController.navigate(route = Presupuesto) }
         val navigateToGraficos = { navController.navigate(route = Graficos) }
-        // Tras iniciar sesión o registrarse se quitan Login/Registro del historial
         val entrarALaApp = {
             navController.navigate(Inicio) {
                 popUpTo<Login> { inclusive = true }
@@ -220,7 +211,6 @@ fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
                     usuario = usuarioActual,
                     onCerrarSesion = {
                         perfilViewModel.cerrarSesion()
-                        // Se limpia todo el historial para que "atrás" no regrese a la app
                         navController.navigate(Login) {
                             popUpTo(navController.graph.id) { inclusive = true }
                         }
@@ -292,8 +282,6 @@ fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
                     configuracion = configuracionPresupuesto,
                     onGuardarConfiguracion = presupuestosViewModel::guardarConfiguracion,
                     onActualizarLimite = presupuestosViewModel::actualizarLimite,
-                    onCrearCategoria = presupuestosViewModel::crearCategoria,
-                    onEliminarCategoria = presupuestosViewModel::eliminarCategoria
                 )
             }
             composable<MetodosPago> {
@@ -333,9 +321,6 @@ fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
             composable<RegistrarMovimiento> {
                 RegistroGastoScreen(
                     innerPadding = PaddingValues(),
-                    onNavigateToPerfil = navigateToPerfil,
-                    onNavigateToPrincipal = navigateToPrincipal,
-                    onNavigateToPresupuesto = navigateToPresupuesto,
                     tarjetasDisponibles = tarjetasPago,
                     categoriasDeGasto = nombresCategoriasGasto,
                     onGuardar = { gasto, categoria ->
@@ -374,7 +359,6 @@ fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
             composable<MyGroups> {
                 var mostrarUnirse by remember { mutableStateOf(false) }
                 var errorUnirse by remember { mutableStateOf<String?>(null) }
-                // Solo los grupos de los que el usuario con sesión es miembro
                 val misGrupos = gruposCompletos.filter { grupo ->
                     grupo.miembros.any { it.id == usuarioActual?.id }
                 }
@@ -383,7 +367,6 @@ fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
                     grupos = misGrupos.map { it.grupo },
                     totalTeDeben = deudasDeMisGrupos.filter { it.idAcreedor == usuarioActual?.id }.sumOf { it.monto },
                     totalDebes = deudasDeMisGrupos.filter { it.idUsuario == usuarioActual?.id }.sumOf { it.monto },
-                    // Por grupo: lo que me deben menos lo que debo
                     saldosPorGrupo = misGrupos.associate { g ->
                         g.grupo.id to (g.deudas.filter { it.idAcreedor == usuarioActual?.id }.sumOf { it.monto } -
                             g.deudas.filter { it.idUsuario == usuarioActual?.id }.sumOf { it.monto })
@@ -447,7 +430,7 @@ fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
                             navController.popBackStack()
                         },
                         onActualizarPresupuesto = { nuevoLimite ->
-                            detalle.presupuesto?.let { presupuestosViewModel.actualizarLimite(it, nuevoLimite) }
+                            gruposViewModel.actualizarPresupuesto(detalle.grupo.id, nuevoLimite)
                         }
                     )
                 }
@@ -464,7 +447,7 @@ fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
                         navController.navigate(CompleteGroupData)
                     },
                     onCancel = {
-                        gruposViewModel.guardarFotoBorrador(null)// esto borra la foto si se cancela
+                        gruposViewModel.guardarFotoBorrador(null)
                         navController.popBackStack()
                     }
                 )
@@ -491,7 +474,6 @@ fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
                 )
             }
             composable<GroupCreatedSuccess> {
-                // crearGrupoDesdeBorrador deja seleccionado el grupo recién creado
                 grupoDetalleActual?.let { grupoCreado ->
                     GroupCreatedSuccessScreen(
                         group = grupoCreado.grupo,
@@ -512,7 +494,6 @@ fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
                     AñadirGastoScreen(
                         nombreGrupo = detalle.grupo.nombre,
                         miembros = detalle.miembros,
-                        categoriasPresupuesto = categoriasPresupuesto,
                         idUsuarioActual = usuarioActual?.id,
                         onAñadirGasto = { gasto, idPagador ->
                             gruposViewModel.registrarGastoDeGrupo(

@@ -8,7 +8,7 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Tipo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
 
 @Dao
 interface GastoDao {
@@ -27,8 +27,8 @@ interface GastoDao {
     @Query("SELECT * FROM Gastos WHERE idGasto = :id")
     suspend fun getGastoById(id: Int): Gasto?
 
-    @Query("SELECT * FROM Gastos WHERE tipo = :tipo ORDER BY fecha DESC")
-    fun getGastosByTipo(tipo: Tipo): Flow<List<Gasto>>
+    @Query("SELECT * FROM Gastos WHERE tipo = :categoriaPresupuesto ORDER BY fecha DESC")
+    fun getGastosByTipo(categoriaPresupuesto: CategoriaPresupuesto): Flow<List<Gasto>>
 
     // Movimientos personales (gastos e ingresos) de un usuario
     @Query("SELECT * FROM Gastos WHERE idUsuario = :idUsuario AND idGrupo IS NULL ORDER BY fecha DESC, idGasto DESC")

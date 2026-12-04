@@ -6,7 +6,6 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -38,13 +36,10 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.ImagenesLocales
-import zamudio.ramon.proyectogestorgastos.model.data.categoriasPresupuestoIniciales
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoPago
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
-import zamudio.ramon.proyectogestorgastos.model.data.toIconoGasto
-import zamudio.ramon.proyectogestorgastos.model.data.toTipoGasto
 import zamudio.ramon.proyectogestorgastos.ui.theme.*
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.ItemMiembroPagador
@@ -58,13 +53,12 @@ import java.util.Locale
 fun AñadirGastoScreen(
     nombreGrupo: String = "",
     miembros: List<Usuario> = emptyList(),
-    categoriasPresupuesto: List<CategoriaPresupuesto> = emptyList(),
     idUsuarioActual: Int? = null,
     onAñadirGasto: (gasto: Gasto, idPagador: Int) -> Unit = { _, _ -> },
     onCancelar: () -> Unit = {}
 ) {
     // Categorías guardadas en Room; mientras cargan se usan las de por defecto
-    val categorias = categoriasPresupuesto.ifEmpty { categoriasPresupuestoIniciales }
+    val categorias = CategoriaPresupuesto.entries
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -594,16 +588,21 @@ fun AñadirGastoScreen(
                         Toast.makeText(context, error ?: "Revisa los datos", Toast.LENGTH_SHORT).show()
                         return@BotonPrincipal
                     }
+                    val categoriaFija = CategoriaPresupuesto.fromStoredValue(categoriaSeleccionadaNombre)
                     onAñadirGasto(
                         Gasto(
                             nombre = concepto.trim(),
-                            tipo = categoriaSeleccionadaNombre.toTipoGasto(),
+                            categoriaPresupuesto = when (categoriaFija) {
+                                CategoriaPresupuesto.ALIMENTOS -> CategoriaPresupuesto.COMIDA
+                                CategoriaPresupuesto.TRANSPORTE -> CategoriaPresupuesto.GASOLINA
+                                else -> CategoriaPresupuesto.OTROS
+                            },
                             cantidad = cantidad,
                             fecha = fechaSeleccionada,
-                            imagen = categoriaSeleccionadaNombre.toIconoGasto(),
+                            imagen = categoriaFija.icono,
                             tipoPago = tipoPagoSeleccionado,
                             comprobantePath = ticketPath,
-                            categoria = categoriaSeleccionadaNombre
+                            categoria = categoriaFija.name
                         ),
                         pagador
                     )

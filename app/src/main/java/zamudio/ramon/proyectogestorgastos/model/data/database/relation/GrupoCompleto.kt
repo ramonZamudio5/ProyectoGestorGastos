@@ -4,7 +4,7 @@ import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import androidx.room.Embedded
 import androidx.room.Junction
 import androidx.room.Relation
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.LimitePresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.DeudaGrupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
@@ -17,7 +17,7 @@ data class GrupoCompleto(
         parentColumn = "idPresupuesto",
         entityColumn = "idCategoria"
     )
-    val presupuesto: CategoriaPresupuesto?,
+    val presupuesto: LimitePresupuesto?,
 
     @Relation(
         parentColumn = "idGrupo",

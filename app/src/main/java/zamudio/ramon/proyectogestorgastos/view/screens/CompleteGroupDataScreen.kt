@@ -23,8 +23,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoGrupo
-import zamudio.ramon.proyectogestorgastos.model.data.tiposDisponibles
-import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 import zamudio.ramon.proyectogestorgastos.view.components.BarraProgreso
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.GroupBudgetInputCard
@@ -86,7 +84,7 @@ LazyColumn(
         // 3. Resumen compacto del grupo (con botón para editar el paso 1)
         item {
             GroupSummaryHeaderCard(
-                typeGroup = tipoGrupo ?: tiposDisponibles.first(),
+                typeGroup = tipoGrupo ?: TipoGrupo.entries.first(),
                 groupName = nombreGrupo,
                 onEditClick = onEditGroupClick
             )

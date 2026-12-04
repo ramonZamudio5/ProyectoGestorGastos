@@ -21,7 +21,6 @@ import androidx.room.PrimaryKey
             childColumns = ["idUsuario"],
             onDelete = ForeignKey.CASCADE
         ),
-        // A quién se le debe (quien pagó el gasto)
         ForeignKey(
             entity = Usuario::class,
             parentColumns = ["idUsuario"],
@@ -41,7 +40,6 @@ data class DeudaGrupo(
     val idUsuario: Int,
     @ColumnInfo(name = "monto")
     var monto: Double,
-    // idUsuario le debe "monto" a idAcreedor
     @ColumnInfo(name = "idAcreedor")
     val idAcreedor: Int? = null
 )

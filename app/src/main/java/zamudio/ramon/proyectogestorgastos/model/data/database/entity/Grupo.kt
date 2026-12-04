@@ -10,7 +10,7 @@ import androidx.room.PrimaryKey
     tableName = "Grupos",
     foreignKeys = [
         ForeignKey(
-            entity = CategoriaPresupuesto::class,
+            entity = LimitePresupuesto::class,
             parentColumns = ["idCategoria"],
             childColumns = ["idPresupuesto"],
             onDelete = ForeignKey.SET_NULL

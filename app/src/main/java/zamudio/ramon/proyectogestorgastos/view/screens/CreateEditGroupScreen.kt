@@ -25,7 +25,6 @@ import kotlinx.coroutines.launch
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.ImagenesLocales
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoGrupo
-import zamudio.ramon.proyectogestorgastos.model.data.tiposDisponibles
 import zamudio.ramon.proyectogestorgastos.view.components.BarraProgreso
 import zamudio.ramon.proyectogestorgastos.view.components.GroupFormActions
 import zamudio.ramon.proyectogestorgastos.view.components.GroupImagePickerCard
@@ -57,7 +56,7 @@ fun CreateEditGroupScreen(
     }
 
     var groupName by remember { mutableStateOf(nombreInicial) }
-    val tiposMostrados = tipos.ifEmpty { tiposDisponibles }
+    val tiposMostrados = tipos.ifEmpty { TipoGrupo.entries }
     var tipoSeleccionado by remember(tiposMostrados) {
         mutableStateOf(tipoInicial ?: tiposMostrados.first())
     }
@@ -104,8 +103,7 @@ fun CreateEditGroupScreen(
         // 3. Tarjeta de selección de tipo de grupo encapsulada
         item {
             GroupTypeSelectorCard(
-                tipos = tiposMostrados,
-                initialSelectedId = tipoSeleccionado.id,
+                initialSelected = tipoSeleccionado,
                 onTipoSelected = { tipoSeleccionado = it }
             )
         }

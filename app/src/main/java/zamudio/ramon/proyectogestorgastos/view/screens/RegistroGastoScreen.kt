@@ -53,16 +53,10 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.ImagenesLocales
-import zamudio.ramon.proyectogestorgastos.model.data.categoriasGasto
-import zamudio.ramon.proyectogestorgastos.model.data.categoriasIngreso
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Tipo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoPago
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoTarjeta
-import zamudio.ramon.proyectogestorgastos.model.data.tarjetasPagoMock
-import zamudio.ramon.proyectogestorgastos.model.data.toIconoGasto
-import zamudio.ramon.proyectogestorgastos.model.data.toTipoGasto
 import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
@@ -75,14 +69,22 @@ import java.util.Calendar
 fun RegistroGastoScreen(
     innerPadding: PaddingValues,
     tarjetasDisponibles: List<TarjetaPago> = emptyList(),
-    categoriasDeGasto: List<String> = categoriasGasto,
+    categoriasDeGasto: List<String> = CategoriaPresupuesto.entries.map { it.nombre },
     gastoInicial: Gasto? = null,
     onGuardar: (gasto: Gasto, categoria: String) -> Unit = { _, _ -> }
 ) {
     var esGasto by remember(gastoInicial) { mutableStateOf(gastoInicial?.esIngreso != true) }
     var monto by remember(gastoInicial) { mutableStateOf(gastoInicial?.cantidad?.toString() ?: "") }
     var descripcion by remember(gastoInicial) { mutableStateOf(gastoInicial?.nombre ?: "") }
-    var categoria by remember(gastoInicial) { mutableStateOf(gastoInicial?.categoria ?: "") }
+    var categoria by remember(gastoInicial) {
+        mutableStateOf(
+            when {
+                gastoInicial == null -> ""
+                gastoInicial.esIngreso -> gastoInicial.categoria.orEmpty()
+                else -> CategoriaPresupuesto.fromStoredValue(gastoInicial.categoria).nombre
+            }
+        )
+    }
     var tipoPago by remember(gastoInicial) { mutableStateOf(gastoInicial?.tipoPago?.etiqueta ?: "") }
     var tarjetaSeleccionada by remember(gastoInicial, tarjetasDisponibles) {
         mutableStateOf(tarjetasDisponibles.firstOrNull { it.id == gastoInicial?.idTarjetaPago })
@@ -139,7 +141,7 @@ fun RegistroGastoScreen(
             SelectorRegistro(
                 if (esGasto) "Categoría del gasto" else "Categoría del ingreso",
                 categoria,
-                if (esGasto) categoriasDeGasto else categoriasIngreso,
+                if (esGasto) categoriasDeGasto else listOf("Salario", "Ventas", "Otros ingresos"),
             ) { categoria = it }
             SelectorRegistro(
                 if (esGasto) "Tipo de pago" else "Método de recepción",
@@ -224,18 +226,23 @@ fun RegistroGastoScreen(
                     Toast.makeText(context, error ?: "Revisa los datos", Toast.LENGTH_SHORT).show()
                     return@BotonPrincipal
                 }
+                val categoriaFija = CategoriaPresupuesto.fromStoredValue(categoria)
                 val gasto = Gasto(
                     id = gastoInicial?.id ?: 0,
                     nombre = descripcion.trim().ifBlank { categoria },
-                    tipo = categoria.toTipoGasto(),
+                    categoriaPresupuesto = when (categoriaFija) {
+                        CategoriaPresupuesto.ALIMENTOS -> CategoriaPresupuesto.COMIDA
+                        CategoriaPresupuesto.TRANSPORTE -> CategoriaPresupuesto.GASOLINA
+                        else -> CategoriaPresupuesto.OTROS
+                    },
                     cantidad = cantidad,
                     fecha = LocalDate.parse(fecha, DateTimeFormatter.ofPattern("dd/MM/yyyy")),
-                    imagen = categoria.toIconoGasto(),
+                    imagen = categoriaFija.icono,
                     tipoPago = pagoSeleccionado,
                     idTarjetaPago = if (requiereTarjeta) tarjetaSeleccionada?.id else null,
                     esIngreso = !esGasto,
                     comprobantePath = reciboPath,
-                    categoria = categoria
+                    categoria = categoriaFija.name
                 )
                 onGuardar(gasto, categoria)
             }, R.drawable.ic_anadir)
@@ -355,5 +362,5 @@ private fun SelectorRegistro(label: String, seleccionado: String, opciones: List
 @Preview(showBackground = true)
 @Composable
 private fun RegistroGastoPreview() {
-    RegistroGastoScreen(PaddingValues(),tarjetasPagoMock)
+    RegistroGastoScreen(PaddingValues())
 }
