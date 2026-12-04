@@ -1,9 +1,7 @@
 package zamudio.ramon.proyectogestorgastos.model.data
 import androidx.compose.runtime.Composable
-import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Tipo
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoPago
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import java.time.LocalDate
 
 /**
@@ -16,7 +14,7 @@ fun filtrarGastos(gastos: List<Gasto>, filtro: String): List<Gasto> {
         "todo" -> gastos
         "dia" -> gastos.filter { it.fecha == hoy }
         "mes" -> gastos.filter { it.fecha.year == hoy.year && it.fecha.month == hoy.month }
-        else -> gastos.filter { it.tipo.name.equals(filtro, ignoreCase = true) }
+        else -> gastos.filter { it.categoriaPresupuesto.name.equals(filtro, ignoreCase = true) }
     }
 }
 
@@ -26,14 +24,14 @@ fun buscarGastos(gastos: List<Gasto>, texto: String): List<Gasto> {
     if (busqueda.isEmpty()) return gastos
     return gastos.filter {
         it.nombre.contains(busqueda, ignoreCase = true) ||
-            it.tipo.name.contains(busqueda, ignoreCase = true) ||
+            it.categoriaPresupuesto.name.contains(busqueda, ignoreCase = true) ||
             it.tipoPago.etiqueta.contains(busqueda, ignoreCase = true)
     }
 }
 
 @Composable
-fun getTiposInGastos(gastos: List<Gasto>): List<Tipo>{
-    return gastos.map { it.tipo }.distinct()
+fun getTiposInGastos(gastos: List<Gasto>): List<CategoriaPresupuesto>{
+    return gastos.map { it.categoriaPresupuesto }.distinct()
 }
 
 @Composable

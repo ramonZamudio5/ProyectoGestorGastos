@@ -22,7 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 
 @Composable
 fun TarjetaCategoriaPresupuesto(

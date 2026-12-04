@@ -51,7 +51,7 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.domain.CategoriaPresupuestoUsuario
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.ConfiguracionPresupuesto
 import zamudio.ramon.proyectogestorgastos.ui.theme.OffBlack

@@ -8,7 +8,7 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 
 @Dao
 interface GastoDao {

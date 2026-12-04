@@ -2,7 +2,7 @@ package zamudio.ramon.proyectogestorgastos.navigation
 
 import zamudio.ramon.proyectogestorgastos.view.screens.BloqueoHuellaScreen
 import androidx.compose.runtime.saveable.rememberSaveable
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.SesionGuardada
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -24,14 +24,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
-import zamudio.ramon.proyectogestorgastos.model.data.database.AppDatabase
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository

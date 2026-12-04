@@ -43,7 +43,7 @@ import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.DeudaGrupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 import zamudio.ramon.proyectogestorgastos.view.preview.usuarios
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MetodoPagoGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.MetodoPagoGrupo
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.GroupChip

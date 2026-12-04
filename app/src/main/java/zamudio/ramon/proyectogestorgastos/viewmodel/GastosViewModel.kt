@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)

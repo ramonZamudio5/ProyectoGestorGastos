@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.view.preview.gastosMock
 import zamudio.ramon.proyectogestorgastos.model.domain.filtrarGastos
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.view.components.BannerPromedioDiario
 import zamudio.ramon.proyectogestorgastos.view.components.ColumnaGastosVSEstimado
 import zamudio.ramon.proyectogestorgastos.view.components.GraficaGastos
@@ -53,7 +54,7 @@ fun GraficosScreen(innerPadding: PaddingValues, gastos:List<Gasto>, onNavigateTo
 @Preview
 @Composable
 fun PreviewGraficosScreen(){
-    GraficosScreen(PaddingValues(), gastosMock, {}, {}, zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto.entries.map { CategoriaPresupuestoUsuario(it, it.limitePredeterminado, 0.0) })
+    GraficosScreen(PaddingValues(), gastosMock, {}, {}, CategoriaPresupuesto.entries.map { CategoriaPresupuestoUsuario(it, it.limitePredeterminado, 0.0) })
 }
 
 

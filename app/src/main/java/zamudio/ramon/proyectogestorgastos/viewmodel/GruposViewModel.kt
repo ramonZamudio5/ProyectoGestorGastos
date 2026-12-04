@@ -1,6 +1,6 @@
 package zamudio.ramon.proyectogestorgastos.viewmodel
 
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MetodoPagoGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.MetodoPagoGrupo
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -16,7 +16,7 @@ import zamudio.ramon.proyectogestorgastos.model.data.ImagenesLocales
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.DeudaGrupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.TipoGrupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 import zamudio.ramon.proyectogestorgastos.model.data.database.relation.GrupoCompleto
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository

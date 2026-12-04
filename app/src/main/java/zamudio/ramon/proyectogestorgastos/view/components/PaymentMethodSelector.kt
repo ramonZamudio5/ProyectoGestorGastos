@@ -25,7 +25,7 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupIconSecondary
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupTextSecondary
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MetodoPagoGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.MetodoPagoGrupo
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 
 @Composable

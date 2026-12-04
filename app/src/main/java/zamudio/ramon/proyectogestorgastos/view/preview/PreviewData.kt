@@ -3,6 +3,8 @@ package zamudio.ramon.proyectogestorgastos.view.preview
 import java.time.LocalDate
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.*
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.TipoPago
 
 val usuarios = listOf(Usuario(id = 1, nombre = "Alex", imgRes = R.drawable.ic_add_person))
 val grupo = Grupo(id = 1, nombre = "Viaje", descripcion = "Gastos compartidos", imagen = R.drawable.ic_grupos,

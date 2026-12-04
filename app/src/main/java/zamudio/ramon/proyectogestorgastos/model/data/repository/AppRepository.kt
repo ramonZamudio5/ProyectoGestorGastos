@@ -1,7 +1,7 @@
 package zamudio.ramon.proyectogestorgastos.model.data.repository
 
 import java.time.LocalDate
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MetodoPagoGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.MetodoPagoGrupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Liquidacion
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.LiquidacionDao
 import kotlinx.coroutines.flow.Flow
@@ -18,7 +18,7 @@ import zamudio.ramon.proyectogestorgastos.model.data.database.dao.GastoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.GrupoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.TarjetaPagoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.UsuarioDao
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.domain.CategoriaPresupuestoUsuario
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.LimitePresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.DeudaGrupo
@@ -26,7 +26,7 @@ import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.GrupoUsuario
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.TipoGrupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 import zamudio.ramon.proyectogestorgastos.model.data.database.relation.GrupoCompleto
 
