@@ -7,7 +7,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(
-    tableName = "Categorias",
+    tableName = "limitesPresupuestos",
     foreignKeys = [ForeignKey(entity = Usuario::class, parentColumns = ["idUsuario"], childColumns = ["idUsuario"], onDelete = ForeignKey.CASCADE)],
     indices = [Index(value = ["idUsuario", "categoriaKey"], unique = true), Index("idUsuario")]
 )
