@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">ProyectoGestorGastos</string>
+    <string name="app_name">Gasto Claro</string>
     <!-- Pantallas y componentes de grupos -->
     <string name="groups_title">Mis Grupos</string>
     <string name="groups_create">Crear un Grupo</string>

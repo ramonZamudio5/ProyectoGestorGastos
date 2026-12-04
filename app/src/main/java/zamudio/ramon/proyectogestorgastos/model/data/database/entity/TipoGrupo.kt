@@ -1,10 +1,6 @@
 package zamudio.ramon.proyectogestorgastos.model.data.database.entity
 
 import androidx.compose.ui.graphics.Color
-import androidx.room.ColumnInfo
-import androidx.room.Entity
-import androidx.room.Ignore
-import androidx.room.PrimaryKey
 import zamudio.ramon.proyectogestorgastos.R
 
 enum class TipoGrupo(val title: String,
@@ -40,5 +36,8 @@ enum class TipoGrupo(val title: String,
     "Otro / Personalizado",
     "Reglas y categorías libres",
     R.drawable.ic_tune,
-    Color(0xFF78909CL))
+    Color(0xFF78909CL));
+
+    val id: String get() = name.lowercase()
+    val colorHex: Long get() = color.value.toLong()
 }

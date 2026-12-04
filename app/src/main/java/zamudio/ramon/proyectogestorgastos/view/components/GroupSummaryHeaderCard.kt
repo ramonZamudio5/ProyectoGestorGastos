@@ -105,11 +105,5 @@ fun GroupSummaryHeaderCard(
 @Preview
 @Composable
 fun GroupSummaryHeaderCardPreview(){
-    GroupSummaryHeaderCard(TipoGrupo(
-        "amigos",
-        "Amigos / Viajes",
-        "Vacaciones y escapadas",
-        R.drawable.ic_flight,
-        PurpleButton.value.toLong()
-    ))
+    GroupSummaryHeaderCard(TipoGrupo.AMIGOS)
 }

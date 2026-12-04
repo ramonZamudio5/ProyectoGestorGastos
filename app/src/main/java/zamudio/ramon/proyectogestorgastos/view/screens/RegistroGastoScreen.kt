@@ -73,16 +73,10 @@ import java.util.Calendar
 
 @Composable
 fun RegistroGastoScreen(
-    innerPadding: PaddingValues = PaddingValues(0.dp),
-    onNavigateToPerfil: () -> Unit = {},
-    onNavigateToPrincipal: () -> Unit = {},
-    onNavigateToPresupuesto: () -> Unit = {},
+    innerPadding: PaddingValues,
     tarjetasDisponibles: List<TarjetaPago> = emptyList(),
-    // Categorías del presupuesto del usuario
     categoriasDeGasto: List<String> = categoriasGasto,
-    // Con un gasto aquí la pantalla sirve para editarlo
     gastoInicial: Gasto? = null,
-    // Recibe el gasto y el nombre de la categoría (para sumarlo a su presupuesto)
     onGuardar: (gasto: Gasto, categoria: String) -> Unit = { _, _ -> }
 ) {
     var esGasto by remember(gastoInicial) { mutableStateOf(gastoInicial?.esIngreso != true) }
@@ -151,26 +145,20 @@ fun RegistroGastoScreen(
                 if (esGasto) "Tipo de pago" else "Método de recepción",
                 tipoPago,
                 if (esGasto) TipoPago.entries.map { it.etiqueta }
-                else listOf(TipoPago.EFECTIVO, TipoPago.DÉBITO).map { it.etiqueta }
+                else listOf(TipoPago.EFECTIVO, TipoPago.TARJETA).map { it.etiqueta }
             ) {
                 tipoPago = it
                 val pagoElegido = TipoPago.desdeEtiqueta(it)
                 if (pagoElegido == TipoPago.EFECTIVO) {
                     tarjetaSeleccionada = null
-                } else if (tarjetaSeleccionada?.tipoTarjeta?.let { tipo ->
-                        (pagoElegido == TipoPago.DÉBITO && tipo != TipoTarjeta.DEBITO) ||
-                            (pagoElegido == TipoPago.CRÉDITO && tipo != TipoTarjeta.CREDITO)
-                    } == true) {
-                    tarjetaSeleccionada = null
                 }
             }
             val pagoActual = TipoPago.desdeEtiqueta(tipoPago)
-            if (esGasto && (pagoActual == TipoPago.DÉBITO || pagoActual == TipoPago.CRÉDITO)) {
-                val tipoRequerido = if (pagoActual == TipoPago.CRÉDITO) TipoTarjeta.CREDITO else TipoTarjeta.DEBITO
-                val tarjetasDelTipo = tarjetasDisponibles.filter { it.tipoTarjeta == tipoRequerido }
+            if (esGasto && pagoActual == TipoPago.TARJETA) {
+                val tarjetasDelTipo = tarjetasDisponibles
                 if (tarjetasDelTipo.isEmpty()) {
                     Text(
-                        "No tienes tarjetas de este tipo registradas. Agrégala en Métodos de pago.",
+                        "No tienes tarjetas registradas. Agrégala en Métodos de pago.",
                         style = Typography.bodySmall, color = MaterialTheme.colorScheme.error
                     )
                 }
@@ -367,5 +355,5 @@ private fun SelectorRegistro(label: String, seleccionado: String, opciones: List
 @Preview(showBackground = true)
 @Composable
 private fun RegistroGastoPreview() {
-    RegistroGastoScreen(PaddingValues(), {}, {}, {},tarjetasPagoMock)
+    RegistroGastoScreen(PaddingValues(),tarjetasPagoMock)
 }

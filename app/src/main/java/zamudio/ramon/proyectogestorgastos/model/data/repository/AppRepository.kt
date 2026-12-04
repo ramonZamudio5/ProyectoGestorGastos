@@ -5,17 +5,16 @@ import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MetodoPagoG
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Liquidacion
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.LiquidacionDao
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import zamudio.ramon.proyectogestorgastos.model.data.ImagenesLocales
 import kotlin.math.roundToLong
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.ConfiguracionPresupuestoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.ConfiguracionPresupuesto
-import zamudio.ramon.proyectogestorgastos.model.data.database.dao.CategoriaPresupuestoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.DeudaGrupoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.GastoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.GrupoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.TarjetaPagoDao
-import zamudio.ramon.proyectogestorgastos.model.data.database.dao.TipoGrupoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.UsuarioDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.DeudaGrupo
@@ -35,17 +34,18 @@ class AppRepository(
     private val gastoDao: GastoDao,
     private val grupoDao: GrupoDao,
     private val deudaGrupoDao: DeudaGrupoDao,
-    private val tipoGrupoDao: TipoGrupoDao,
     private val configuracionDao: ConfiguracionPresupuestoDao,
     private val liquidacionDao: LiquidacionDao
 ) {
 
-    // ==========================================
-    // 0. DATOS INICIALES
-    // ==========================================
+    /** Crea las categorías y preferencias iniciales una sola vez por usuario. */
     suspend fun prepararDatosDeUsuario(idUsuario: Int) {
         if (categoriaDao.contarCategoriasDeUsuario(idUsuario) == 0) {
-            categoriaDao.insertAllCategorias(categoriasPresupuestoIniciales.map { it.copy(idUsuario = idUsuario) })
+            categoriaDao.insertAllCategorias(
+                zamudio.ramon.proyectogestorgastos.model.data.categoriasPresupuestoIniciales.map {
+                    it.copy(id = 0, idUsuario = idUsuario, esGrupal = false)
+                }
+            )
         }
         configuracionDao.insertarSiNoExiste(ConfiguracionPresupuesto(idUsuario = idUsuario))
     }
@@ -394,27 +394,7 @@ class AppRepository(
     // ==========================================
     // 7. TIPOS DE GRUPO
     // ==========================================
-    val allTiposGrupo: Flow<List<TipoGrupo>> = tipoGrupoDao.getAllTiposGrupo()
-
-    suspend fun insertTipoGrupo(tipoGrupo: TipoGrupo) {
-        tipoGrupoDao.insertTipoGrupo(tipoGrupo)
-    }
-
-    suspend fun insertAllTiposGrupo(tipos: List<TipoGrupo>) {
-        tipoGrupoDao.insertAllTiposGrupo(tipos)
-    }
-
-    suspend fun updateTipoGrupo(tipoGrupo: TipoGrupo) {
-        tipoGrupoDao.updateTipoGrupo(tipoGrupo)
-    }
-
-    suspend fun deleteTipoGrupo(tipoGrupo: TipoGrupo) {
-        tipoGrupoDao.deleteTipoGrupo(tipoGrupo)
-    }
-
-    suspend fun getTipoGrupoById(id: String): TipoGrupo? {
-        return tipoGrupoDao.getTipoGrupoById(id)
-    }
+    val allTiposGrupo: Flow<List<TipoGrupo>> = flowOf(TipoGrupo.entries.toList())
 
 
 }

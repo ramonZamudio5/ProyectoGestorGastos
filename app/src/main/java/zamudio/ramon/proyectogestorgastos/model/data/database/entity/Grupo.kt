@@ -26,6 +26,8 @@ data class Grupo(
     val nombre: String,
     @ColumnInfo(name = "descripcion")
     val descripcion: String,
+    @ColumnInfo(name = "tipoGrupo", defaultValue = "'OTRO'")
+    val tipoGrupo: TipoGrupo = TipoGrupo.OTRO,
     @ColumnInfo(name = "imagen")
     val imagen: Int,
     @ColumnInfo(name = "numMiembros")

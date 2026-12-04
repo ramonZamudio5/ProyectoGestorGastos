@@ -6,12 +6,10 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import zamudio.ramon.proyectogestorgastos.model.data.database.dao.CategoriaPresupuestoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.DeudaGrupoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.GastoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.GrupoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.TarjetaPagoDao
-import zamudio.ramon.proyectogestorgastos.model.data.database.dao.TipoGrupoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.UsuarioDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.DeudaGrupo
@@ -19,7 +17,6 @@ import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.GrupoUsuario
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoGrupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 
 import androidx.room.TypeConverters
@@ -76,11 +73,10 @@ val MIGRACION_7_8 = object : Migration(7, 8) {
         Grupo::class,
         GrupoUsuario::class,
         DeudaGrupo::class,
-        TipoGrupo::class,
         ConfiguracionPresupuesto::class,
         Liquidacion::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 @TypeConverters(Mappers::class)
@@ -88,13 +84,11 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun configuracionPresupuestoDao(): ConfiguracionPresupuestoDao
 
-    abstract fun categoriaPresupuestoDao(): CategoriaPresupuestoDao
     abstract fun usuarioDao(): UsuarioDao
     abstract fun tarjetaPagoDao(): TarjetaPagoDao
     abstract fun gastoDao(): GastoDao
     abstract fun grupoDao(): GrupoDao
     abstract fun deudaGrupoDao(): DeudaGrupoDao
-    abstract fun tipoGrupoDao(): TipoGrupoDao
     abstract fun liquidacionDao(): LiquidacionDao
 
     companion object {
@@ -108,12 +102,27 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "finanzas_app.db"
                 )
-                    .addMigrations(MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8)
+                    .addMigrations(MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9)
                     .fallbackToDestructiveMigration()
                     .build()
                 INSTANCE = instance
                 instance
             }
         }
+    }
+}
+
+val MIGRACION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE Grupos ADD COLUMN tipoGrupo TEXT NOT NULL DEFAULT 'OTRO'")
+        db.execSQL(
+            "UPDATE Grupos SET tipoGrupo = CASE " +
+                "WHEN tipo LIKE '%Amigos%' OR tipo LIKE '%Viajes%' THEN 'AMIGOS' " +
+                "WHEN tipo LIKE '%Pareja%' THEN 'PAREJA' " +
+                "WHEN tipo LIKE '%Hogar%' OR tipo LIKE '%Familia%' THEN 'HOGAR' " +
+                "WHEN tipo LIKE '%Roomies%' OR tipo LIKE '%piso%' THEN 'ROOMIES' " +
+                "WHEN tipo LIKE '%Proyecto%' OR tipo LIKE '%Trabajo%' THEN 'PROYECTO' " +
+                "ELSE 'OTRO' END"
+        )
     }
 }

@@ -97,6 +97,7 @@ class GruposViewModel(private val repository: AppRepository) : ViewModel() {
                 grupo = Grupo(
                     nombre = datos.nombre,
                     descripcion = descripcion.trim().ifBlank { tipo.subtitle },
+                    tipoGrupo = tipo,
                     imagen = tipo.iconRes,
                     numMiembros = 1,
                     tipo = tipo.title,
@@ -209,9 +210,4 @@ class GruposViewModel(private val repository: AppRepository) : ViewModel() {
         }
     }
 
-    fun guardarTiposGrupo(tipos: List<TipoGrupo>) {
-        viewModelScope.launch {
-            repository.insertAllTiposGrupo(tipos)
-        }
-    }
 }
