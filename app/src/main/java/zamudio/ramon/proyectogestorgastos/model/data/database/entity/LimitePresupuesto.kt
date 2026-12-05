@@ -5,16 +5,39 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
+import java.util.UUID
 
 @Entity(
-    tableName = "limitesPresupuestos",
-    foreignKeys = [ForeignKey(entity = Usuario::class, parentColumns = ["idUsuario"], childColumns = ["idUsuario"], onDelete = ForeignKey.CASCADE)],
-    indices = [Index(value = ["idUsuario", "categoriaKey"], unique = true), Index("idUsuario")]
+    tableName = "LimitesPresupuesto",
+    indices = [
+        Index(value = ["uuid"], unique = true),
+        Index(value = ["usuarioUuid", "categoria"], unique = true)
+    ]
 )
 data class LimitePresupuesto(
-    @PrimaryKey(autoGenerate = true) @ColumnInfo(name = "idCategoria") val id: Int = 0,
-    @ColumnInfo(name = "idUsuario") val idUsuario: Int? = null,
-    @ColumnInfo(name = "categoriaKey") val categoriaKey: String? = null,
-    @ColumnInfo(name = "limite") val limite: Double,
-    @ColumnInfo(name = "esGrupal") val esGrupal: Boolean = false
+    @PrimaryKey(autoGenerate = true)
+    @ColumnInfo(name = "idLimite")
+    val id: Int = 0,
+
+    @ColumnInfo(name = "uuid")
+    val uuid: String = UUID.randomUUID().toString(),
+
+    @ColumnInfo(name = "usuarioUuid")
+    val usuarioUuid: String,
+
+    @ColumnInfo(name = "categoria")
+    val categoria: CategoriaPresupuesto,
+
+    @ColumnInfo(name = "limite")
+    val limite: Double,
+
+    @ColumnInfo(name = "sincronizado")
+    val sincronizado: Boolean = false,
+
+    @ColumnInfo(name = "updatedAt")
+    val updatedAt: Long = System.currentTimeMillis(),
+
+    @ColumnInfo(name = "eliminado")
+    val eliminado: Boolean = false
 )
