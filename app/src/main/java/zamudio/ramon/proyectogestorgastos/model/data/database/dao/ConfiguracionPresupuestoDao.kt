@@ -15,6 +15,13 @@ interface ConfiguracionPresupuestoDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertarSiNoExiste(configuracion: ConfiguracionPresupuesto)
 
-    @Query("SELECT * FROM ConfiguracionPresupuesto WHERE idUsuario = :idUsuario")
-    fun observar(idUsuario: Int): Flow<ConfiguracionPresupuesto?>
+    @Query("SELECT * FROM ConfiguracionPresupuesto WHERE usuarioUuid = :usuarioUuid")
+    fun observar(usuarioUuid: String): Flow<ConfiguracionPresupuesto?>
+
+    //para la sincronización
+    @Query("SELECT * FROM ConfiguracionPresupuesto WHERE sincronizado = 0")
+    suspend fun getNoSincronizadas(): List<ConfiguracionPresupuesto>
+
+    @Query("UPDATE ConfiguracionPresupuesto SET sincronizado = 1 WHERE uuid = :uuid")
+    suspend fun marcarSincronizada(uuid: String)
 }

@@ -17,15 +17,22 @@ interface TarjetaPagoDao {
     @Update
     suspend fun updateTarjeta(tarjeta: TarjetaPago)
 
-    @Delete
-    suspend fun deleteTarjeta(tarjeta: TarjetaPago)
+    @Query("UPDATE TarjetasPago SET eliminado = 1, sincronizado = 0, updatedAt = :updatedAt WHERE idTarjeta = :idTarjeta")
+    suspend fun deleteTarjeta(idTarjeta: Int, updatedAt: Long = System.currentTimeMillis())
 
-    @Query("SELECT * FROM TarjetasPago ORDER BY banco ASC")
-    fun getAllTarjetas(): Flow<List<TarjetaPago>>
-
-    @Query("SELECT * FROM TarjetasPago WHERE idUsuario = :idUsuario ORDER BY banco ASC")
-    fun getTarjetasDeUsuario(idUsuario: Int): Flow<List<TarjetaPago>>
+    @Query("SELECT * FROM TarjetasPago WHERE usuarioUuid = :usuarioUuid AND eliminado = 0 ORDER BY banco ASC")
+    fun getTarjetasDeUsuario(usuarioUuid: String): Flow<List<TarjetaPago>>
 
     @Query("SELECT * FROM TarjetasPago WHERE idTarjeta = :id")
     suspend fun getTarjetaById(id: Int): TarjetaPago?
+
+    @Query("SELECT * FROM TarjetasPago WHERE uuid = :uuid LIMIT 1")
+    suspend fun getTarjetaByUuid(uuid: String): TarjetaPago?
+
+    //para la sincronización
+    @Query("SELECT * FROM TarjetasPago WHERE sincronizado = 0")
+    suspend fun getNoSincronizadas(): List<TarjetaPago>
+
+    @Query("UPDATE TarjetasPago SET sincronizado = 1 WHERE uuid = :uuid")
+    suspend fun marcarSincronizada(uuid: String)
 }

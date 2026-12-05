@@ -8,27 +8,35 @@ import androidx.room.Update
 import androidx.room.Delete
 import kotlinx.coroutines.flow.Flow
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.LimitePresupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 
 @Dao
 interface LimitePresupuestoDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertarTodos(limites: List<LimitePresupuesto>)
 
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertar(limite: LimitePresupuesto): Long
 
     @Update
     suspend fun actualizar(limite: LimitePresupuesto)
 
-    @Delete
-    suspend fun eliminar(limite: LimitePresupuesto)
+    @Query("UPDATE LimitesPresupuesto SET eliminado = 1, sincronizado = 0, updatedAt = :updatedAt WHERE idLimite = :idLimite")
+    suspend fun delete(idLimite: Int, updatedAt: Long = System.currentTimeMillis())
 
-    @Query("SELECT * FROM Categorias WHERE idUsuario = :idUsuario AND esGrupal = 0")
-    fun observarDeUsuario(idUsuario: Int): Flow<List<LimitePresupuesto>>
+    @Query("SELECT * FROM LimitesPresupuesto WHERE usuarioUuid = :usuarioUuid AND eliminado = 0")
+    fun observarDeUsuario(usuarioUuid: String): Flow<List<LimitePresupuesto>>
 
-    @Query("SELECT * FROM Categorias WHERE idCategoria = :id")
+    @Query("SELECT * FROM LimitesPresupuesto WHERE idLimite = :id AND eliminado = 0")
     suspend fun obtenerPorId(id: Int): LimitePresupuesto?
 
-    @Query("UPDATE Categorias SET limite = :limite WHERE idUsuario = :idUsuario AND categoriaKey = :categoriaKey AND esGrupal = 0")
-    suspend fun actualizarLimite(idUsuario: Int, categoriaKey: String, limite: Double)
+    @Query("UPDATE LimitesPresupuesto SET limite = :limite, sincronizado = 0, updatedAt = :updatedAt WHERE usuarioUuid = :usuarioUuid AND categoria = :categoria AND eliminado = 0")
+    suspend fun actualizarLimite(usuarioUuid: String, categoria: CategoriaPresupuesto, limite: Double, updatedAt: Long = System.currentTimeMillis())
+
+    //para la sicnronización
+    @Query("SELECT * FROM LimitesPresupuesto WHERE sincronizado = 0")
+    suspend fun getNoSincronizados(): List<LimitePresupuesto>
+
+    @Query("UPDATE LimitesPresupuesto SET sincronizado = 1 WHERE uuid = :uuid")
+    suspend fun marcarSincronizado(uuid: String)
 }
