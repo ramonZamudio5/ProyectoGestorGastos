@@ -52,4 +52,13 @@ data class Grupo(
     @ColumnInfo(name = "fotoUrl")
     val fotoUrl: String? = null,
 
+    @ColumnInfo(name = "sincronizado")
+    val sincronizado: Boolean = false,
+
+    @ColumnInfo(name = "updatedAt")
+    val updatedAt: Long = System.currentTimeMillis(),
+
+    @ColumnInfo(name = "eliminado")
+    val eliminado: Boolean = false
+
 )
