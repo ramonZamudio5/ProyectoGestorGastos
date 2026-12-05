@@ -1,6 +1,6 @@
 package zamudio.ramon.proyectogestorgastos.viewmodel
 
-import zamudio.ramon.proyectogestorgastos.model.data.erroresPassword
+import zamudio.ramon.proyectogestorgastos.model.domain.erroresPassword
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
