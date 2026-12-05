@@ -69,5 +69,6 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     implementation("androidx.exifinterface:exifinterface:1.3.7")
+    implementation("androidx.datastore:datastore-preferences:1.1.1")
 }
 

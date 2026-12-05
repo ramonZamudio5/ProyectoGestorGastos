@@ -1,0 +1,155 @@
+package zamudio.ramon.proyectogestorgastos.model.data.local
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.core.IOException
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "sesion_usuario_prefs")
+
+data class SesionUsuario(
+    val token: String = "",
+    val usuarioUuid: String = "",
+    val nombre: String = "",
+    val correo: String = "",
+    val fotoUrl: String? = null,
+    val biometriaActiva: Boolean = false,
+    val temaOscuro: Boolean = false
+){
+    val estaAutenticado: Boolean
+        get() = token.isNotBlank() && usuarioUuid.isNotBlank()
+}
+
+class SessionDataStore(private val context: Context){
+
+    private object Keys {
+        val TOKEN = stringPreferencesKey("auth_token")
+        val USUARIO_UUID = stringPreferencesKey("usuario_uuid")
+        val NOMBRE = stringPreferencesKey("nombre")
+        val CORREO = stringPreferencesKey("correo")
+        val FOTO_URL = stringPreferencesKey("foto_url")
+        val BIOMETRIA_ACTIVA = booleanPreferencesKey("biometria_activa")
+        val TEMA_OSCURO = booleanPreferencesKey("tema_oscuro")
+
+        /*
+        Voy a explicarlo de q mejor esto por si no la entienden, solo sirve para recordar que cuenta abrir con la biometría
+         */
+        val HUELLA_USUARIO_UUID = stringPreferencesKey("huella_usuario_uuid")
+        val HUELLA_NOMBRE = stringPreferencesKey("huella_nombre")
+    }
+
+    val sesionFlow: Flow<SesionUsuario> = context.dataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences())
+            else throw exception
+        }
+        .map { prefs ->
+            SesionUsuario(
+                token = prefs[Keys.TOKEN].orEmpty(),
+                usuarioUuid = prefs[Keys.USUARIO_UUID].orEmpty(),
+                nombre = prefs[Keys.NOMBRE].orEmpty(),
+                correo = prefs[Keys.CORREO].orEmpty(),
+                fotoUrl = prefs[Keys.FOTO_URL],
+                biometriaActiva = prefs[Keys.BIOMETRIA_ACTIVA] ?: false,
+                temaOscuro = prefs[Keys.TEMA_OSCURO] ?: false
+            )
+        }
+
+    val temaOscuroFlow: Flow<Boolean> = sesionFlow.map { it.temaOscuro }
+
+    val usuarioUuidFlow: Flow<String> = sesionFlow.map { it.usuarioUuid }
+
+    //Guarda los datos después del login o registro a la api
+    suspend fun guardarSesion(
+        token: String,
+        usuarioUuid: String,
+        nombre: String,
+        correo: String,
+        fotoUrl: String? = null
+    ) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.TOKEN] = token
+            prefs[Keys.USUARIO_UUID] = usuarioUuid
+            prefs[Keys.NOMBRE] = nombre
+            prefs[Keys.CORREO] = correo
+            if (fotoUrl != null) prefs[Keys.FOTO_URL] = fotoUrl else prefs.remove(Keys.FOTO_URL)
+
+            // Si la biometría ya estaba vinculada a este usuario, actualizamos su nombre
+            if (prefs[Keys.HUELLA_USUARIO_UUID] == usuarioUuid) {
+                prefs[Keys.HUELLA_NOMBRE] = nombre
+            }
+        }
+    }
+
+    //actualiza el perfil local
+    suspend fun actualizarPerfil(nombre: String, fotoUrl: String?) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.NOMBRE] = nombre
+            if (fotoUrl != null) prefs[Keys.FOTO_URL] = fotoUrl else prefs.remove(Keys.FOTO_URL)
+
+            val uuidActual = prefs[Keys.USUARIO_UUID]
+            if (uuidActual != null && prefs[Keys.HUELLA_USUARIO_UUID] == uuidActual) {
+                prefs[Keys.HUELLA_NOMBRE] = nombre
+            }
+        }
+    }
+
+    //activa o desactiva la biometria
+    suspend fun configurarBiometria(activa: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.BIOMETRIA_ACTIVA] = activa
+            if (activa) {
+                val uuid = prefs[Keys.USUARIO_UUID]
+                val nombre = prefs[Keys.NOMBRE]
+                if (!uuid.isNullOrBlank()) {
+                    prefs[Keys.HUELLA_USUARIO_UUID] = uuid
+                    prefs[Keys.HUELLA_NOMBRE] = nombre.orEmpty()
+                }
+            } else {
+                prefs.remove(Keys.HUELLA_USUARIO_UUID)
+                prefs.remove(Keys.HUELLA_NOMBRE)
+            }
+        }
+    }
+
+    suspend fun cambiarTemaOscuro(oscuro: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.TEMA_OSCURO] = oscuro
+        }
+    }
+
+    // retorna el uuid del usuario vinculado a la huella en el dispositivo
+    suspend fun obtenerUsuarioHuella(): Pair<String, String>? {
+        val prefs = context.dataStore.data.first()
+        val uuid = prefs[Keys.HUELLA_USUARIO_UUID]
+        val nombre = prefs[Keys.HUELLA_NOMBRE]
+        return if (!uuid.isNullOrBlank()) uuid to nombre.orEmpty() else null
+    }
+
+    suspend fun obtenerTokenActual(): String? =
+        context.dataStore.data.first()[Keys.TOKEN]?.takeIf { it.isNotBlank() }
+
+    suspend fun obtenerUuidActual(): String? =
+        context.dataStore.data.first()[Keys.USUARIO_UUID]?.takeIf { it.isNotBlank() }
+
+    //cierra la sesion, borra el jwt, deja la huella usuario uuid y el tema oscuro para cuando vuelva a iniciar sesion con la cuenta
+    suspend fun cerrarSesion() {
+        context.dataStore.edit { prefs ->
+            prefs.remove(Keys.TOKEN)
+            prefs.remove(Keys.USUARIO_UUID)
+            prefs.remove(Keys.NOMBRE)
+            prefs.remove(Keys.CORREO)
+            prefs.remove(Keys.FOTO_URL)
+        }
+    }
+
+}

@@ -12,12 +12,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 import zamudio.ramon.proyectogestorgastos.model.data.hashPassword
+import zamudio.ramon.proyectogestorgastos.model.data.local.SesionUsuario
+import zamudio.ramon.proyectogestorgastos.model.data.local.SessionDataStore
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 import java.time.LocalDate
 
@@ -40,29 +43,30 @@ data class BorradorRegistro(
 @OptIn(ExperimentalCoroutinesApi::class)
 class UsuariosViewModel(
     private val repository: AppRepository,
-    private val sesion: SesionGuardada
+    private val sessionDataStore: SessionDataStore
 ) : ViewModel() {
 
     // ==========================================
-    // SESIÓN
+    // SESIÓN con datastore
     // ==========================================
-    // Si quedó una sesión guardada, la app entra directo sin pedir login
-    private val _idUsuarioActual = MutableStateFlow(sesion.idUsuario)
-    val idUsuarioActual: StateFlow<Int?> = _idUsuarioActual.asStateFlow()
+    val sesionActual: StateFlow<SesionUsuario> = sessionDataStore.sesionFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = SesionUsuario()
+        )
 
-    init {
-        // Si el usuario guardado ya no existe (por ejemplo, se borró la base), se cierra la sesión
-        _idUsuarioActual.value?.let { id ->
-            viewModelScope.launch {
-                if (repository.getUsuarioById(id) == null) cerrarSesion()
-            }
-        }
-    }
+    val usuarioUuidActual: StateFlow<String> = sesionActual
+        .map { it.usuarioUuid }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
 
-    /** Usuario con sesión iniciada; se actualiza solo si cambia en Room. */
-    val usuarioActual: StateFlow<Usuario?> = _idUsuarioActual
-        .flatMapLatest { id -> if (id != null) repository.observarUsuario(id) else flowOf(null) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    val biometriaActiva: StateFlow<Boolean> = sesionActual
+        .map { it.biometriaActiva }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val temaOscuro: StateFlow<Boolean> = sessionDataStore.temaOscuroFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
 
     /** Devuelve null si entró, o el mensaje de error a mostrar. */
     fun iniciarSesion(correo: String, password: String, onResultado: (String?) -> Unit) {
@@ -72,53 +76,64 @@ class UsuariosViewModel(
             return
         }
         viewModelScope.launch {
-            val usuario = repository.getUsuarioByCorreo(correoLimpio)
-            if (usuario == null || usuario.passwordHash != hashPassword(password, correoLimpio)) {
-                onResultado("Correo o contraseña incorrectos.")
-            } else {
-                _idUsuarioActual.value = usuario.id
-                sesion.guardar(usuario.id)
-                onResultado(null)
-            }
+            //todo: CONECTAR con retrofit -> authRepository.login(correoLimpio, password)
+            //cuando Spring responda con (token, uuid, nombre, correo, fotoUrl):
+            /*
+            sessionDataStore.guardarSesion(
+                token = response.token,
+                usuarioUuid = response.uuid,
+                nombre = response.nombre,
+                correo = response.correo,
+                fotoUrl = response.fotoUrl
+            )
+            repository.prepararDatosDeUsuario(response.uuid)
+            onResultado(null)
+            */
+            onResultado("Conecta el endpoint de login en Spring Boot.")
         }
     }
 
-    // Inicio con huella: se guarda qué usuario la activó en este teléfono
-    private val _idUsuarioHuella = MutableStateFlow(sesion.idUsuarioHuella)
-    val idUsuarioHuella: StateFlow<Int?> = _idUsuarioHuella.asStateFlow()
-
-    // La huella está activa solo para el usuario que la activó
-    val biometriaActiva: StateFlow<Boolean> = combine(_idUsuarioActual, _idUsuarioHuella) { actual, huella ->
-        actual != null && actual == huella
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, sesion.idUsuario != null && sesion.idUsuario == sesion.idUsuarioHuella)
-
     fun cambiarBiometria(activa: Boolean) {
-        val id = _idUsuarioActual.value ?: return
-        val nuevo = if (activa) id else null
-        sesion.idUsuarioHuella = nuevo
-        _idUsuarioHuella.value = nuevo
+        viewModelScope.launch {
+            sessionDataStore.configurarBiometria(activa)
+        }
+    }
+
+    suspend fun obtenerCuentaHuella(): Pair<String, String>? {
+        return sessionDataStore.obtenerUsuarioHuella()
     }
 
     //Entra con el usuario que activo la huella. Devuelve null si entro, o el mensaje de error
     fun iniciarSesionConHuella(onResultado: (String?) -> Unit) {
-        val id = _idUsuarioHuella.value ?: return
         viewModelScope.launch {
-            if (repository.getUsuarioById(id) == null) {
-                // El usuario ya no existe, así que se quita la huella
-                sesion.idUsuarioHuella = null
-                _idUsuarioHuella.value = null
-                onResultado("Esa cuenta ya no existe. Inicia sesión con tu correo.")
-            } else {
-                _idUsuarioActual.value = id
-                sesion.guardar(id)
-                onResultado(null)
+            val cuentaHuella = sessionDataStore.obtenerUsuarioHuella()
+            if (cuentaHuella == null) {
+                onResultado("No hay ninguna cuenta vinculada con huella en este dispositivo.")
+                return@launch
             }
+            val (uuid, nombre) = cuentaHuella
+            //todo: ver para renovar el tokjen
+            sessionDataStore.guardarSesion(
+                token = "token_biometrico_local",
+                usuarioUuid = uuid,
+                nombre = nombre,
+                correo = ""
+            )
+            repository.prepararDatosDeUsuario(uuid)
+            onResultado(null)
+        }
+    }
+
+    fun cambiarTemaOscuro(oscuro: Boolean) {
+        viewModelScope.launch {
+            sessionDataStore.cambiarTemaOscuro(oscuro)
         }
     }
 
     fun cerrarSesion() {
-        _idUsuarioActual.value = null
-        sesion.borrar()
+        viewModelScope.launch {
+            sessionDataStore.cerrarSesion()
+        }
     }
 
     // ==========================================
@@ -144,18 +159,17 @@ class UsuariosViewModel(
         onResultado: (String?) -> Unit
     ) {
         val correoLimpio = correo.trim().lowercase()
-        viewModelScope.launch {
-            if (repository.getUsuarioByCorreo(correoLimpio) != null) {
-                onResultado("Ya existe una cuenta con ese correo.")
-            } else {
-                _borrador.value = _borrador.value.copy(
-                    correo = correoLimpio,
-                    fechaNacimiento = fechaNacimiento,
-                    genero = genero
-                )
-                onResultado(null)
-            }
+        if (correoLimpio.isBlank()) {
+            onResultado("Ingresa un correo válido.")
+            return
         }
+        //todo:validar si ya existe el correo (GET /api/auth/existe-correo)
+        _borrador.value = _borrador.value.copy(
+            correo = correoLimpio,
+            fechaNacimiento = fechaNacimiento,
+            genero = genero
+        )
+        onResultado(null)
     }
 
     /** Paso 3: RegisterPasswordScreen. Crea el usuario en Room e inicia sesión. */
@@ -165,70 +179,89 @@ class UsuariosViewModel(
             onResultado("Faltan datos de los pasos anteriores.")
             return
         }
+        val errores = erroresPassword(password)
+        if (errores.isNotEmpty()) {
+            onResultado("La contraseña necesita " + errores.joinToString(", ") + ".")
+            return
+        }
+
         viewModelScope.launch {
-            if (repository.getUsuarioByCorreo(datos.correo) != null) {
-                onResultado("Ya existe una cuenta con ese correo.")
-                return@launch
-            }
-            val nuevoId = repository.insertUsuario(
-                Usuario(
-                    nombre = datos.nombreCompleto,
-                    imgRes = R.drawable.profile_picture,
-                    correo = datos.correo,
-                    passwordHash = hashPassword(password, datos.correo),
-                    fechaNacimiento = datos.fechaNacimiento,
-                    genero = datos.genero
-                )
+            //todo: conectar con Retrofit -> authRepository.registrar(datos, password)
+            // Al recibir éxito de Spring:
+            /*
+            sessionDataStore.guardarSesion(
+                token = response.token,
+                usuarioUuid = response.uuid,
+                nombre = response.nombre,
+                correo = response.correo
             )
-            _idUsuarioActual.value = nuevoId.toInt()
-            sesion.guardar(nuevoId.toInt())
+            repository.prepararDatosDeUsuario(response.uuid)
             _borrador.value = BorradorRegistro()
+            onResultado(null)
+            */
+            onResultado("Conecta el endpoint de registro en Spring Boot.")
+        }
+    }
+
+    // ==========================================
+    // Perfil del usuario actual
+    // ==========================================
+
+    fun actualizarDatosPersonales(nombre: String, genero: String, fechaNacimiento: LocalDate?) {
+        val actual = sesionActual.value
+        if (!actual.estaAutenticado) return
+        viewModelScope.launch {
+            // todo: Enviar PUT /api/usuarios/perfil a Spring Boot
+            sessionDataStore.actualizarPerfil(nombre = nombre.trim(), fotoUrl = actual.fotoUrl)
+        }
+    }
+
+    fun cambiarPassword(actual: String, nueva: String, onResultado: (String?) -> Unit) {
+        if (!sesionActual.value.estaAutenticado) {
+            onResultado("Vuelve a iniciar sesión.")
+            return
+        }
+        val errores = erroresPassword(nueva)
+        if (errores.isNotEmpty()) {
+            onResultado("La nueva contraseña necesita " + errores.joinToString(", ") + ".")
+            return
+        }
+        viewModelScope.launch {
+            // todo: Enviar PUT /api/usuarios/password con (actual, nueva) a Spring Boot
             onResultado(null)
         }
     }
 
-    // ==========================================
-    // USUARIOS Y TARJETAS
-    // ==========================================
+    fun cambiarFotoPerfil(localPath: String?) {
+        val actual = sesionActual.value
+        if (!actual.estaAutenticado) return
+        viewModelScope.launch {
+            // TODO: Subir archivo a Spring (Multipart) y guardar la URL devuelta
+            sessionDataStore.actualizarPerfil(nombre = actual.nombre, fotoUrl = localPath)
+        }
+    }
 
-    val usuarios: StateFlow<List<Usuario>> = repository.allUsuarios
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
+    //==========================================
+    // tarjetas
+    // ==========================================
 
     // Solo las tarjetas del usuario con sesión
-    val tarjetas: StateFlow<List<TarjetaPago>> = _idUsuarioActual
-        .flatMapLatest { id -> if (id != null) repository.getTarjetasDeUsuario(id) else flowOf(emptyList()) }
+    val tarjetas: StateFlow<List<TarjetaPago>> = usuarioUuidActual
+        .flatMapLatest { uuid ->
+            if (uuid.isNotBlank()) repository.getTarjetasDeUsuario(uuid)
+            else flowOf(emptyList())
+        }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
         )
 
-    fun guardarUsuario(usuario: Usuario) {
-        viewModelScope.launch {
-            repository.insertUsuario(usuario)
-        }
-    }
-
-    fun actualizarUsuario(usuario: Usuario) {
-        viewModelScope.launch {
-            repository.updateUsuario(usuario)
-        }
-    }
-
-    fun eliminarUsuario(usuario: Usuario) {
-        viewModelScope.launch {
-            repository.deleteUsuario(usuario)
-        }
-    }
-
     fun guardarTarjeta(tarjeta: TarjetaPago) {
-        val idUsuario = _idUsuarioActual.value ?: return
+        val uuid = usuarioUuidActual.value
+        if (uuid.isBlank()) return
         viewModelScope.launch {
-            repository.insertTarjeta(tarjeta.copy(idUsuario = idUsuario))
+            repository.insertTarjeta(tarjeta.copy(usuarioUuid = uuid))
         }
     }
 
@@ -241,42 +274,6 @@ class UsuariosViewModel(
     fun eliminarTarjeta(tarjeta: TarjetaPago) {
         viewModelScope.launch {
             repository.deleteTarjeta(tarjeta)
-        }
-    }
-
-    fun actualizarDatosPersonales(nombre: String, genero: String, fechaNacimiento: LocalDate?) {
-        val usuario = usuarioActual.value ?: return
-        viewModelScope.launch {
-            repository.updateUsuario(usuario.copy(nombre = nombre, genero = genero, fechaNacimiento = fechaNacimiento))
-        }
-    }
-
-    fun cambiarPassword(actual: String, nueva: String, onResultado: (String?) -> Unit) {
-        val usuario = usuarioActual.value
-        val correo = usuario?.correo
-        if (usuario == null || correo == null) {
-            onResultado("Vuelve a iniciar sesión.")
-            return
-        }
-        if (usuario.passwordHash != hashPassword(actual, correo)) {
-            onResultado("La contraseña actual no es correcta.")
-            return
-        }
-        val errores = erroresPassword(nueva)
-        if (errores.isNotEmpty()) {
-            onResultado("La nueva contraseña necesita " + errores.joinToString(", ") + ".")
-            return
-        }
-        viewModelScope.launch {
-            repository.updateUsuario(usuario.copy(passwordHash = hashPassword(nueva, correo)))
-            onResultado(null)
-        }
-    }
-
-    fun cambiarFotoPerfil(path: String?){
-        val id = _idUsuarioActual.value ?: return
-        viewModelScope.launch {
-            repository.cambiarFotoUsuario(id,path)
         }
     }
 }

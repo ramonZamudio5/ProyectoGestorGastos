@@ -23,7 +23,6 @@ class MainActivity : ComponentActivity() {
         val database = AppDatabase.getInstance(applicationContext)
         val repository = AppRepository(
             limitePresupuestoDao = database.limitePresupuestoDao(),
-            usuarioDao = database.usuarioDao(),
             tarjetaPagoDao = database.tarjetaPagoDao(),
             gastoDao = database.gastoDao(),
             grupoDao = database.grupoDao(),
