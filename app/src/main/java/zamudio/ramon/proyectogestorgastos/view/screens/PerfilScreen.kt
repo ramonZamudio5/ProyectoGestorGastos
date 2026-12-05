@@ -57,8 +57,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
-import zamudio.ramon.proyectogestorgastos.view.preview.usuarios
+import zamudio.ramon.proyectogestorgastos.model.data.local.SesionUsuario
 import java.time.format.DateTimeFormatter
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.local.ImagenesLocales
@@ -73,7 +72,7 @@ import zamudio.ramon.proyectogestorgastos.view.components.FotoIcono
 
 @Composable
 fun PerfilScreen(
-    usuario: Usuario?,
+    usuario: SesionUsuario,
     onCerrarSesion: () -> Unit,
     navigateToMetodosPago: () -> Unit = {},
     onFotoElegida: (String?) -> Unit = {},
@@ -106,7 +105,7 @@ fun PerfilScreen(
                 .padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(contentAlignment = Alignment.BottomEnd) {
                    FotoIcono(
-                       path = usuario?.fotoPath,
+                       path = usuario.fotoUrl,
                        respaldo = R.drawable.profile_picture,
                        contentDescription = "foto de perfil",
                        modifier = Modifier.size(100.dp).padding(4.dp).clip(CircleShape)
@@ -129,7 +128,7 @@ fun PerfilScreen(
                                 mostrarOpcionesFoto = false
                                 galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                             })
-                            if (usuario?.fotoPath != null) {
+                            if (usuario.fotoUrl != null) {
                                 DropdownMenuItem(text = { Text("Quitar foto") }, onClick = {
                                     mostrarOpcionesFoto = false
                                     onFotoElegida(null)
@@ -139,7 +138,7 @@ fun PerfilScreen(
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                Text(usuario?.nombre ?: "Sin sesión", style = Typography.titleLarge, color = MaterialTheme.colorScheme.onSecondary)
+                Text(usuario.nombre.ifBlank { "Sin sesión" }, style = Typography.titleLarge, color = MaterialTheme.colorScheme.onSecondary)
             }
             Spacer(Modifier.height(16.dp))
 
@@ -168,7 +167,7 @@ fun PerfilScreen(
         }
     }
 
-    if (editandoDatos && usuario != null) {
+    if (editandoDatos && usuario.estaAutenticado) {
         EditarDatosDialog(
             usuario = usuario,
             onDismiss = { editandoDatos = false },
@@ -193,7 +192,7 @@ fun PerfilScreen(
 
 @Composable
 private fun EditarDatosDialog(
-    usuario: Usuario,
+    usuario: SesionUsuario,
     onDismiss: () -> Unit,
     onGuardar: (nombre: String, genero: String, fechaNacimiento: LocalDate?) -> Unit
 ) {
@@ -201,8 +200,8 @@ private fun EditarDatosDialog(
     // Mismas opciones que en el registro
     val opcionesGenero = listOf("Femenino", "Masculino", "No binario", "Prefiero no decirlo")
     var nombre by remember { mutableStateOf(usuario.nombre) }
-    var genero by remember { mutableStateOf(usuario.genero.orEmpty()) }
-    var fecha by remember { mutableStateOf(usuario.fechaNacimiento) }
+    var genero by remember { mutableStateOf("") }
+    var fecha by remember { mutableStateOf<LocalDate?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -298,7 +297,7 @@ private fun CampoPassword(etiqueta: String, valor: String, onCambio: (String) ->
 }
 
 @Composable
-fun TarjetaDatosPersonales(usuario: Usuario?, onEditar: () -> Unit = {}) {
+fun TarjetaDatosPersonales(usuario: SesionUsuario, onEditar: () -> Unit = {}) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.secondary).padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3E8FF)),contentAlignment = Alignment.Center) {
@@ -308,18 +307,17 @@ fun TarjetaDatosPersonales(usuario: Usuario?, onEditar: () -> Unit = {}) {
             Text("Datos Personales",style = Typography.bodyLarge, color = MaterialTheme.colorScheme.onSecondary
             )
             Spacer(Modifier.weight(1f))
-            Row(Modifier.clickable(enabled = usuario != null, onClick = onEditar), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.clickable(enabled = usuario.estaAutenticado, onClick = onEditar), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painter = painterResource(R.drawable.ic_edit), contentDescription = "Icono Datos Personales", tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(4.dp))
                 Text("Editar", color = MaterialTheme.colorScheme.primary,style = Typography.bodyMedium)
             }
         }
 
-        CampoDatoPersonal("Nombre completo", usuario?.nombre ?: "—")
-        CampoDatoPersonal("Género", usuario?.genero ?: "—")
-        CampoDatoPersonal("Fecha de nacimiento",
-            usuario?.fechaNacimiento?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) ?: "—")
-        CampoDatoPersonal("Correo electrónico", usuario?.correo ?: "—",
+        CampoDatoPersonal("Nombre completo", usuario.nombre.ifBlank { "—" })
+        CampoDatoPersonal("Género", "—")
+        CampoDatoPersonal("Fecha de nacimiento", "—")
+        CampoDatoPersonal("Correo electrónico", usuario.correo.ifBlank { "—" },
             true,"El correo electrónico no puede ser modificado por seguridad.")
     }
 }
@@ -430,7 +428,7 @@ fun BotonCerrarSesion(onNavigateToLogin: () -> Unit) {
 @Preview
 @Composable
 fun PreviewPerfil(){
-    PerfilScreen(usuarios.first(), {}, {})
+    PerfilScreen(SesionUsuario(usuarioUuid = "u1", nombre = "Alex", correo = "alex@test.com"), {}, {})
 }
 
 

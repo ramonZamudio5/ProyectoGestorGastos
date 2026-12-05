@@ -1,6 +1,6 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MiembroGrupo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,7 +37,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
-import zamudio.ramon.proyectogestorgastos.view.preview.grupos
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MiembroGrupo
 import zamudio.ramon.proyectogestorgastos.view.components.GroupBalanceSummaryCard
 import zamudio.ramon.proyectogestorgastos.view.components.GroupCardItem
 
@@ -50,9 +50,9 @@ fun MyGroupScreen(
     totalTeDeben: Double = 0.0,
     totalDebes: Double = 0.0,
     saldosPorGrupo: Map<Int, Double> = emptyMap(),
-    miembrosPorGrupo: Map<Int, List<Usuario>> = emptyMap(),
+    miembrosPorGrupo: Map<Int, List<MiembroGrupo>> = emptyMap(),
     ultimoGastoPorGrupo: Map<Int, String> = emptyMap(),
-    idUsuarioActual: Int? = null
+    usuarioUuidActual: String = ""
 ) {
     LazyColumn(
         modifier = Modifier
@@ -173,7 +173,7 @@ fun MyGroupScreen(
                 onClick = { onNavigateToDetail(grupo.id) },
                 saldo = saldosPorGrupo[grupo.id] ?: 0.0,
                 miembros = miembrosPorGrupo[grupo.id].orEmpty(),
-                idUsuarioActual = idUsuarioActual,
+                usuarioUuidActual = usuarioUuidActual,
                 ultimoGasto = ultimoGastoPorGrupo[grupo.id]
             )
         }

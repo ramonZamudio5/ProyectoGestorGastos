@@ -9,9 +9,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import zamudio.ramon.proyectogestorgastos.model.data.database.AppDatabase
+import zamudio.ramon.proyectogestorgastos.model.data.local.SessionDataStore
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 import zamudio.ramon.proyectogestorgastos.navigation.Myapp
 import zamudio.ramon.proyectogestorgastos.ui.theme.ProyectoGestorGastosTheme
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,7 +30,7 @@ class MainActivity : ComponentActivity() {
             liquidacionDao = database.liquidacionDao()
         )
 
-        val sesion = SesionGuardada(applicationContext)
+        val sesion = SessionDataStore(applicationContext)
 
         setContent {
             ProyectoGestorGastosTheme {

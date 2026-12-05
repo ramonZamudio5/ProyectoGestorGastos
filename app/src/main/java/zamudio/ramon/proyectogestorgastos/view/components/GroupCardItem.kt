@@ -1,6 +1,6 @@
 package zamudio.ramon.proyectogestorgastos.view.components
 
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MiembroGrupo
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -44,8 +44,8 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 fun GroupCardItemInfo(
     grupo: Grupo,
     modifier: Modifier = Modifier,
-    miembros: List<Usuario> = emptyList(),
-    idUsuarioActual: Int? = null,
+    miembros: List<MiembroGrupo> = emptyList(),
+    usuarioUuidActual: String = "",
     ultimoGasto: String? = null
 ) {
     Card(
@@ -126,7 +126,7 @@ fun GroupCardItemInfo(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                AvatarStack(miembros = miembros, idUsuarioActual = idUsuarioActual)
+                AvatarStack(miembros = miembros, usuarioUuidActual = usuarioUuidActual)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(style = GroupTextStyles.LabelDefault, text = stringResource(R.string.group_last_expense_label), color = GroupTextSecondary)
                     Text(
@@ -148,8 +148,8 @@ fun GroupCardItem(
     modifier: Modifier = Modifier,
     // Tu saldo en el grupo: positivo = te deben, negativo = debes
     saldo: Double = 0.0,
-    miembros: List<Usuario> = emptyList(),
-    idUsuarioActual: Int? = null,
+    miembros: List<MiembroGrupo> = emptyList(),
+    usuarioUuidActual: String = "",
     ultimoGasto: String? = null
 ) {
     Card(
@@ -231,7 +231,7 @@ fun GroupCardItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                AvatarStack(miembros = miembros, idUsuarioActual = idUsuarioActual)
+                AvatarStack(miembros = miembros, usuarioUuidActual = usuarioUuidActual)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(style = GroupTextStyles.LabelDefault, text = stringResource(R.string.group_last_expense_label), color = GroupTextSecondary)
                     Text(

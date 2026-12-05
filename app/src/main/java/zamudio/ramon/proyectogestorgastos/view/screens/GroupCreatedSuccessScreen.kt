@@ -12,10 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.view.preview.grupo
-import zamudio.ramon.proyectogestorgastos.view.preview.usuarios
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MiembroGrupo
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.GroupCreatedTopBar
 import zamudio.ramon.proyectogestorgastos.view.components.GroupCreatedHeaderCard
@@ -25,10 +23,13 @@ import zamudio.ramon.proyectogestorgastos.view.components.GroupMemberListCard
 @Composable
 fun GroupCreatedSuccessScreen(
     group: Grupo,
-    miembros: List<Usuario>,
+    miembros: List<MiembroGrupo>,
     onClose: () -> Unit = {},
     onNavigateToDashboard: () -> Unit = {}
 ) {
+    val nombreCreador = miembros.firstOrNull { it.usuarioUuid == group.creadorUsuarioUuid }?.nombreMostrar ?: "Creador"
+    val codigoInvitacion = group.inviteCode.orEmpty()
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize().background(MaterialTheme.colorScheme.background)
@@ -45,22 +46,24 @@ fun GroupCreatedSuccessScreen(
             GroupCreatedHeaderCard(
                 groupName = group.nombre,
                 categoryTag = group.descripcion,
-                creatorName = group.nombreCreador
+                creatorName = nombreCreador
             )
         }
 
         // 3. Tarjeta con el código de invitación único
-        item {
-            GroupInviteCodeCard(
-                code = group.inviteCode
-            )
+        if (codigoInvitacion.isNotBlank()) {
+            item {
+                GroupInviteCodeCard(
+                    code = codigoInvitacion
+                )
+            }
         }
 
         // 4. Lista de miembros actuales y estado de espera
         item {
             GroupMemberListCard(
                 members = miembros,
-                inviteCode = group.inviteCode
+                inviteCode = codigoInvitacion
             )
         }
         // 5. Botón principal: Ir al panel del grupo
@@ -74,7 +77,10 @@ fun GroupCreatedSuccessScreen(
 @Preview
 @Composable
 fun GroupCreatedSuccessScreenPreview() {
-    GroupCreatedSuccessScreen(grupo, usuarios)
+    GroupCreatedSuccessScreen(
+        group = Grupo(id = 1, creadorUsuarioUuid = "u1", nombre = "Viaje", descripcion = "Escapada"),
+        miembros = listOf(zamudio.ramon.proyectogestorgastos.model.data.database.entity.MiembroGrupo(id = 1, idGrupo = 1, nombreMostrar = "Alex"))
+    )
 }
 
 

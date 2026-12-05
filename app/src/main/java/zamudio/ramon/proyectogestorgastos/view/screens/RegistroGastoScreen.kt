@@ -78,11 +78,7 @@ fun RegistroGastoScreen(
     var descripcion by remember(gastoInicial) { mutableStateOf(gastoInicial?.nombre ?: "") }
     var categoria by remember(gastoInicial) {
         mutableStateOf(
-            when {
-                gastoInicial == null -> ""
-                gastoInicial.esIngreso -> gastoInicial.categoria.orEmpty()
-                else -> CategoriaPresupuesto.fromStoredValue(gastoInicial.categoria).nombre
-            }
+            gastoInicial?.categoriaPresupuesto?.nombre ?: ""
         )
     }
     var tipoPago by remember(gastoInicial) { mutableStateOf(gastoInicial?.tipoPago?.etiqueta ?: "") }
@@ -226,23 +222,21 @@ fun RegistroGastoScreen(
                     Toast.makeText(context, error ?: "Revisa los datos", Toast.LENGTH_SHORT).show()
                     return@BotonPrincipal
                 }
-                val categoriaFija = CategoriaPresupuesto.fromStoredValue(categoria)
+                val categoriaEnum = CategoriaPresupuesto.entries.firstOrNull {
+                    it.nombre.equals(categoria, ignoreCase = true) ||
+                        it.name.equals(categoria, ignoreCase = true)
+                } ?: CategoriaPresupuesto.OTROS
                 val gasto = Gasto(
                     id = gastoInicial?.id ?: 0,
+                    usuarioUuid = gastoInicial?.usuarioUuid.orEmpty(),
                     nombre = descripcion.trim().ifBlank { categoria },
-                    categoriaPresupuesto = when (categoriaFija) {
-                        CategoriaPresupuesto.ALIMENTOS -> CategoriaPresupuesto.COMIDA
-                        CategoriaPresupuesto.TRANSPORTE -> CategoriaPresupuesto.GASOLINA
-                        else -> CategoriaPresupuesto.OTROS
-                    },
+                    categoriaPresupuesto = categoriaEnum,
                     cantidad = cantidad,
                     fecha = LocalDate.parse(fecha, DateTimeFormatter.ofPattern("dd/MM/yyyy")),
-                    imagen = categoriaFija.icono,
                     tipoPago = pagoSeleccionado,
                     idTarjetaPago = if (requiereTarjeta) tarjetaSeleccionada?.id else null,
                     esIngreso = !esGasto,
-                    comprobantePath = reciboPath,
-                    categoria = categoriaFija.name
+                    comprobantePath = reciboPath
                 )
                 onGuardar(gasto, categoria)
             }, R.drawable.ic_anadir)

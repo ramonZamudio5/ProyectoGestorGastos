@@ -26,9 +26,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import zamudio.ramon.proyectogestorgastos.view.preview.usuarios
+import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.DeudaGrupo
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MiembroGrupo
 import androidx.compose.ui.platform.LocalContext
 import android.widget.Toast
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupTextStyles
@@ -37,9 +37,9 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.SecondaryBackgroundColor
 
 @Composable
 fun RemindGroupMembers(
-    miembros: List<Usuario>,
+    miembros: List<MiembroGrupo>,
     deudas: List<DeudaGrupo>,
-    idUsuarioActual: Int? = null,
+    idMiembroActual: Int? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -55,9 +55,9 @@ fun RemindGroupMembers(
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            miembros.forEach { usuario ->
+            miembros.forEach { miembro ->
                 // Suma de las deudas pendientes de este miembro en el grupo
-                val montoPorPersona = deudas.filter { it.idUsuario == usuario.id }.sumOf { it.monto }
+                val montoPorPersona = deudas.filter { it.idMiembroDeudor == miembro.id && !it.saldada }.sumOf { it.monto }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -67,9 +67,9 @@ fun RemindGroupMembers(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     FotoIcono(
-                        path = usuario.fotoPath,
-                        respaldo = usuario.imgRes,
-                        contentDescription = usuario.nombre,
+                        path = null,
+                        respaldo = R.drawable.ic_add_person,
+                        contentDescription = miembro.nombreMostrar,
                         modifier = Modifier
                             .size(44.dp)
                             .clip(CircleShape)
@@ -78,7 +78,7 @@ fun RemindGroupMembers(
                     Column {
                         Text(
                             style = GroupTextStyles.ActionBold,
-                            text = if (usuario.id == idUsuarioActual) "${usuario.nombre} (Tú)" else usuario.nombre,
+                            text = if (miembro.id == idMiembroActual) "${miembro.nombreMostrar} (Tú)" else miembro.nombreMostrar,
                             color = MaterialTheme.colorScheme.onTertiary
                         )
                         Text(
@@ -88,10 +88,10 @@ fun RemindGroupMembers(
                         )
                     }
                     // Solo se puede recordar a otros miembros que deben algo
-                    if (montoPorPersona > 0 && usuario.id != idUsuarioActual) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    if (montoPorPersona > 0 && miembro.id != idMiembroActual) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         Button(
                             onClick = {
-                                Toast.makeText(context, "Recordatorio para ${usuario.nombre}", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Recordatorio para ${miembro.nombreMostrar}", Toast.LENGTH_SHORT).show()
                             },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = SecondaryBackgroundColor,
@@ -110,5 +110,12 @@ fun RemindGroupMembers(
 @Preview
 @Composable
 fun RemindGroupMembersPreview() {
-    RemindGroupMembers(usuarios, listOf(DeudaGrupo(idGrupo = 1, idUsuario = 2, monto = 500.0)), idUsuarioActual = 1)
+    RemindGroupMembers(
+        miembros = listOf(
+            MiembroGrupo(id = 1, idGrupo = 1, nombreMostrar = "Alex", esUsuarioActual = true),
+            MiembroGrupo(id = 2, idGrupo = 1, nombreMostrar = "Sam")
+        ),
+        deudas = listOf(DeudaGrupo(idGasto = 1, idGrupo = 1, idMiembroDeudor = 2, idMiembroAcreedor = 1, monto = 500.0)),
+        idMiembroActual = 1
+    )
 }

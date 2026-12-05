@@ -1,6 +1,5 @@
 package zamudio.ramon.proyectogestorgastos.viewmodel
 
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.MetodoPagoGrupo
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -12,13 +11,13 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import zamudio.ramon.proyectogestorgastos.model.data.local.ImagenesLocales
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.DeudaGrupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.MetodoPagoGrupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.TipoGrupo
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 import zamudio.ramon.proyectogestorgastos.model.data.database.relation.GrupoCompleto
+import zamudio.ramon.proyectogestorgastos.model.data.local.ImagenesLocales
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 
 data class BorradorGrupo(
@@ -82,28 +81,39 @@ class GruposViewModel(private val repository: AppRepository) : ViewModel() {
     fun crearGrupoDesdeBorrador(
         presupuesto: Double?,
         descripcion: String,
-        creador: Usuario,
+        creadorUuid: String,
+        creadorNombre: String,
+        esOnline: Boolean = true,
+        participantesOffline: List<String> = emptyList(),
         onCreado: (idGrupo: Int) -> Unit
     ) {
         val datos = _borrador.value
         val tipo = datos.tipo ?: return
         viewModelScope.launch {
-            val idGrupo = repository.crearGrupo(
-                grupo = Grupo(
-                    nombre = datos.nombre,
-                    descripcion = descripcion.trim().ifBlank { tipo.subtitle },
-                    tipoGrupo = tipo,
-                    imagen = tipo.iconRes,
-                    numMiembros = 1,
-                    tipo = tipo.title,
-                    totalGasto = 0.0,
-                    nombreCreador = creador.nombre,
-                    inviteCode = generarCodigoUnico(),
-                    fotoPath = datos.fotoPath
-                ),
-                presupuesto = presupuesto,
-                idCreador = creador.id
-            ).toInt()
+            val grupoBase = Grupo(
+                creadorUsuarioUuid = creadorUuid,
+                nombre = datos.nombre,
+                descripcion = descripcion.trim().ifBlank { tipo.subtitle },
+                tipoGrupo = tipo,
+                esOnline = esOnline,
+                presupuestoGrupo = presupuesto,
+                fotoPath = datos.fotoPath
+            )
+            val idGrupo = if (esOnline) {
+                repository.crearGrupoOnline(
+                    grupo = grupoBase,
+                    nombreCreador = creadorNombre,
+                    usuarioUuidCreador = creadorUuid,
+                    inviteCode = generarCodigoUnico()
+                ).toInt()
+            } else {
+                repository.crearGrupoOffline(
+                    grupo = grupoBase,
+                    nombreUsuarioActual = creadorNombre,
+                    usuarioUuidActual = creadorUuid,
+                    nombresParticipantes = participantesOffline
+                ).toInt()
+            }
             _borrador.value = BorradorGrupo()
             _idGrupoActual.value = idGrupo
             onCreado(idGrupo)
@@ -119,13 +129,18 @@ class GruposViewModel(private val repository: AppRepository) : ViewModel() {
         return codigo
     }
 
-    fun unirseConCodigo(codigo: String, idUsuario: Int, onResultado: (String?) -> Unit) {
+    fun unirseConCodigo(
+        codigo: String,
+        nombreUsuario: String,
+        usuarioUuid: String,
+        onResultado: (String?) -> Unit
+    ) {
         if (codigo.isBlank()) {
             onResultado("Ingresa el código de invitación.")
             return
         }
         viewModelScope.launch {
-            val idGrupo = repository.unirseAGrupo(codigo, idUsuario)
+            val idGrupo = repository.unirseAGrupo(codigo, nombreUsuario, usuarioUuid)
             if (idGrupo == null) {
                 onResultado("No existe un grupo con ese código.")
             } else {
@@ -141,19 +156,13 @@ class GruposViewModel(private val repository: AppRepository) : ViewModel() {
         }
     }
 
-    fun crearGrupo(grupo: Grupo, idsMiembrosIniciales: List<Int> = emptyList()) {
-        viewModelScope.launch {
-            repository.crearGrupoConMiembros(grupo, idsMiembrosIniciales)
-        }
-    }
-
     fun actualizarGrupo(grupo: Grupo) {
         viewModelScope.launch {
             repository.updateGrupo(grupo)
         }
     }
 
-    fun actualizarPresupuesto(idGrupo: Int, nuevoLimite: Double) {
+    fun actualizarPresupuesto(idGrupo: Int, nuevoLimite: Double?) {
         viewModelScope.launch { repository.actualizarPresupuestoGrupo(idGrupo, nuevoLimite) }
     }
 
@@ -163,15 +172,15 @@ class GruposViewModel(private val repository: AppRepository) : ViewModel() {
         }
     }
 
-    fun agregarMiembro(idGrupo: Int, idUsuario: Int) {
+    fun agregarMiembroOffline(idGrupo: Int, nombreMostrar: String) {
         viewModelScope.launch {
-            repository.agregarMiembroAGrupo(idGrupo, idUsuario)
+            repository.agregarMiembroOffline(idGrupo, nombreMostrar)
         }
     }
 
-    fun eliminarMiembro(idGrupo: Int, idUsuario: Int) {
+    fun eliminarMiembro(idMiembro: Int) {
         viewModelScope.launch {
-            repository.eliminarMiembroDeGrupo(idGrupo, idUsuario)
+            repository.eliminarMiembroDeGrupo(idMiembro)
         }
     }
 
@@ -205,5 +214,4 @@ class GruposViewModel(private val repository: AppRepository) : ViewModel() {
             repository.deleteDeuda(deuda)
         }
     }
-
 }

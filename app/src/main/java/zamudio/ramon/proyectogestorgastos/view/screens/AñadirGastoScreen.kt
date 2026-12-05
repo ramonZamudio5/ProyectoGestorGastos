@@ -38,8 +38,8 @@ import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.local.ImagenesLocales
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MiembroGrupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.TipoPago
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 import zamudio.ramon.proyectogestorgastos.ui.theme.*
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.ItemMiembroPagador
@@ -52,8 +52,8 @@ import java.util.Locale
 @Composable
 fun AñadirGastoScreen(
     nombreGrupo: String = "",
-    miembros: List<Usuario> = emptyList(),
-    idUsuarioActual: Int? = null,
+    miembros: List<MiembroGrupo> = emptyList(),
+    idMiembroActual: Int? = null,
     onAñadirGasto: (gasto: Gasto, idPagador: Int) -> Unit = { _, _ -> },
     onCancelar: () -> Unit = {}
 ) {
@@ -66,8 +66,8 @@ fun AñadirGastoScreen(
     var concepto by remember { mutableStateOf("") }
     var categoriaSeleccionadaNombre by remember(categorias) { mutableStateOf(categorias.firstOrNull()?.nombre ?: "") }
     // Por defecto pagó el usuario con sesión
-    var pagadorSeleccionadoId by remember(miembros, idUsuarioActual) {
-        mutableStateOf(miembros.firstOrNull { it.id == idUsuarioActual }?.id ?: miembros.firstOrNull()?.id)
+    var pagadorSeleccionadoId by remember(miembros, idMiembroActual) {
+        mutableStateOf(miembros.firstOrNull { it.id == idMiembroActual }?.id ?: miembros.firstOrNull()?.id)
     }
 
     var fechaSeleccionada by remember { mutableStateOf(LocalDate.now()) }
@@ -352,7 +352,7 @@ fun AñadirGastoScreen(
                                 miembro = miembro,
                                 esSeleccionado = miembro.id == pagadorSeleccionadoId,
                                 onClick = { pagadorSeleccionadoId = miembro.id },
-                                esUsuarioActual = miembro.id == idUsuarioActual
+                                esUsuarioActual = miembro.id == idMiembroActual
                             )
                         }
                     }
@@ -409,8 +409,8 @@ fun AñadirGastoScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     FotoIcono(
-                                        path = usuario.fotoPath,
-                                        respaldo = usuario.imgRes,
+                                        path = null,
+                                        respaldo = R.drawable.ic_add_person,
                                         contentDescription = null,
                                         modifier = Modifier
                                             .fillMaxSize()
@@ -419,7 +419,7 @@ fun AñadirGastoScreen(
                                 }
                                 Column {
                                     Text(
-                                        text = if (usuario.id == idUsuarioActual) "${usuario.nombre} (Tú)" else usuario.nombre,
+                                        text = if (usuario.id == idMiembroActual) "${usuario.nombreMostrar} (Tú)" else usuario.nombreMostrar,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onTertiary
@@ -588,21 +588,20 @@ fun AñadirGastoScreen(
                         Toast.makeText(context, error ?: "Revisa los datos", Toast.LENGTH_SHORT).show()
                         return@BotonPrincipal
                     }
-                    val categoriaFija = CategoriaPresupuesto.fromStoredValue(categoriaSeleccionadaNombre)
+                    val categoriaEnum = CategoriaPresupuesto.entries.firstOrNull {
+                        it.nombre.equals(categoriaSeleccionadaNombre, ignoreCase = true) ||
+                            it.name.equals(categoriaSeleccionadaNombre, ignoreCase = true)
+                    } ?: CategoriaPresupuesto.OTROS
+                    val pagadorUuid = miembros.firstOrNull { it.id == pagador }?.usuarioUuid.orEmpty()
                     onAñadirGasto(
                         Gasto(
+                            usuarioUuid = pagadorUuid,
                             nombre = concepto.trim(),
-                            categoriaPresupuesto = when (categoriaFija) {
-                                CategoriaPresupuesto.ALIMENTOS -> CategoriaPresupuesto.COMIDA
-                                CategoriaPresupuesto.TRANSPORTE -> CategoriaPresupuesto.GASOLINA
-                                else -> CategoriaPresupuesto.OTROS
-                            },
+                            categoriaPresupuesto = categoriaEnum,
                             cantidad = cantidad,
                             fecha = fechaSeleccionada,
-                            imagen = categoriaFija.icono,
                             tipoPago = tipoPagoSeleccionado,
-                            comprobantePath = ticketPath,
-                            categoria = categoriaFija.name
+                            comprobantePath = ticketPath
                         ),
                         pagador
                     )

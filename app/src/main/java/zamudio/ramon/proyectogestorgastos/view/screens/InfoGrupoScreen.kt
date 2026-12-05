@@ -49,7 +49,7 @@ import zamudio.ramon.proyectogestorgastos.view.components.TarjetaCategoriaPresup
 fun InfoGrupoScreen(
     detalle: GrupoCompleto,
     gastos: List<Gasto>,
-    idUsuarioActual: Int?,
+    idMiembroActual: Int?,
     modifier: Modifier,
     onAñadirGasto: () -> Unit = {},
     onLiquidarCuentas: () -> Unit = {},
@@ -59,10 +59,11 @@ fun InfoGrupoScreen(
     onActualizarPresupuesto: (Double) -> Unit = {}
 ){
     val grupo = detalle.grupo
+    val usuarioUuidActual = detalle.miembros.firstOrNull { it.id == idMiembroActual }?.usuarioUuid.orEmpty()
     var filtroActual by remember { mutableStateOf("todo") }
     var mostrarOpciones by remember { mutableStateOf(false) }
     var editandoPresupuesto by remember { mutableStateOf(false) }
-    val miDeuda = detalle.deudas.filter { it.idUsuario == idUsuarioActual }.sumOf { it.monto }
+    val miDeuda = detalle.deudas.filter { it.idMiembroDeudor == idMiembroActual && !it.saldada }.sumOf { it.monto }
     // Mi parte de cada gasto: se reparte entre los miembros actuales
     val miConsumo = if (detalle.miembros.isNotEmpty()) gastos.sumOf { it.cantidad } / detalle.miembros.size else 0.0
     LazyColumn(
@@ -76,7 +77,7 @@ fun InfoGrupoScreen(
             GroupCardItemInfo(
                 grupo, modifier,
                 miembros = detalle.miembros,
-                idUsuarioActual = idUsuarioActual,
+                usuarioUuidActual = usuarioUuidActual,
                 ultimoGasto = gastos.firstOrNull()?.nombre
             )
         }
@@ -91,15 +92,15 @@ fun InfoGrupoScreen(
             }
         }
         // Solo si el grupo tiene presupuesto asignado
-        detalle.presupuesto?.let { presupuestoGrupo ->
+        grupo.presupuestoGrupo?.let { presupuestoGrupo ->
             item {
                 androidx.compose.material3.Card(onClick = { editandoPresupuesto = true }) {
-                    Text("Presupuesto del grupo: $${presupuestoGrupo.limite}", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurface)
+                    Text("Presupuesto del grupo: $$presupuestoGrupo", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurface)
                 }
             }
         }
         item{
-            RemindGroupMembers(detalle.miembros, detalle.deudas, idUsuarioActual)
+            RemindGroupMembers(detalle.miembros, detalle.deudas, idMiembroActual)
         }
         item {
             Row(Modifier.fillMaxWidth().padding(5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -120,7 +121,9 @@ fun InfoGrupoScreen(
     }
 
     if (mostrarOpciones) {
-        val tieneCuentasPendientes = detalle.deudas.any { it.idUsuario == idUsuarioActual || it.idAcreedor == idUsuarioActual }
+        val tieneCuentasPendientes = detalle.deudas.any {
+            !it.saldada && (it.idMiembroDeudor == idMiembroActual || it.idMiembroAcreedor == idMiembroActual)
+        }
         OpcionesGrupoDialog(
             grupo = grupo,
             motivoNoSalir = when {
@@ -144,10 +147,10 @@ fun InfoGrupoScreen(
         )
     }
 
-    val presupuestoGrupo = detalle.presupuesto
+    val presupuestoGrupo = grupo.presupuestoGrupo
     if (editandoPresupuesto && presupuestoGrupo != null) {
         PresupuestoGrupoDialog(
-            limiteActual = presupuestoGrupo.limite,
+            limiteActual = presupuestoGrupo,
             onDismiss = { editandoPresupuesto = false },
             onGuardar = { nuevoLimite ->
                 onActualizarPresupuesto(nuevoLimite)
@@ -263,9 +266,15 @@ private fun PresupuestoGrupoDialog(
 @Composable
 fun InfoGrupoScreenPreview(){
     InfoGrupoScreen(
-        detalle = GrupoCompleto(grupo, presupuesto, usuarios, emptyList(), emptyList()),
+        detalle = GrupoCompleto(
+            grupo = grupo,
+            miembros = emptyList(),
+            gastos = emptyList(),
+            deudas = emptyList(),
+            liquidaciones = emptyList()
+        ),
         gastos = gastosMock,
-        idUsuarioActual = 1,
+        idMiembroActual = 1,
         modifier = Modifier
     )
 }
