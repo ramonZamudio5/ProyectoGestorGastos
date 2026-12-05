@@ -23,7 +23,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.data.ImagenesLocales
+import zamudio.ramon.proyectogestorgastos.model.data.local.ImagenesLocales
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.TipoGrupo
 import zamudio.ramon.proyectogestorgastos.view.components.BarraProgreso
 import zamudio.ramon.proyectogestorgastos.view.components.GroupFormActions

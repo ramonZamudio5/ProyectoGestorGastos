@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import zamudio.ramon.proyectogestorgastos.model.data.ImagenesLocales
+import zamudio.ramon.proyectogestorgastos.model.data.local.ImagenesLocales
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.DeudaGrupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
