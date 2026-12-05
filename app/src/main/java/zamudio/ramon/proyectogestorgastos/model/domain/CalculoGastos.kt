@@ -1,8 +1,9 @@
-package zamudio.ramon.proyectogestorgastos.model.data
+package zamudio.ramon.proyectogestorgastos.model.domain
 import androidx.compose.runtime.Composable
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import java.time.LocalDate
+import kotlin.math.round
 
 /**
  * Aplica los filtros de RowDeFiltros:
@@ -24,24 +25,20 @@ fun buscarGastos(gastos: List<Gasto>, texto: String): List<Gasto> {
     if (busqueda.isEmpty()) return gastos
     return gastos.filter {
         it.nombre.contains(busqueda, ignoreCase = true) ||
-            it.categoriaPresupuesto.name.contains(busqueda, ignoreCase = true) ||
-            it.tipoPago.etiqueta.contains(busqueda, ignoreCase = true)
+                it.categoriaPresupuesto.nombre.contains(busqueda, ignoreCase = true) ||
+                it.tipoPago.etiqueta.contains(busqueda, ignoreCase = true)
     }
 }
-
-@Composable
-fun getTiposInGastos(gastos: List<Gasto>): List<CategoriaPresupuesto>{
+fun getTiposInGastos(gastos: List<Gasto>): List<CategoriaPresupuesto> {
     return gastos.map { it.categoriaPresupuesto }.distinct()
 }
 
-@Composable
 fun getPorcentajeTipo(gastosTipo: Double, gastosTotales: Double): Double {
-    if (gastosTotales == 0.0) return 0.0
-    val porcentaje = gastosTipo / gastosTotales * 100
-    return "%.2f".format(porcentaje).toDouble()
+    if (gastosTotales <= 0.0) return 0.0
+    val porcentaje = (gastosTipo / gastosTotales) * 100.0
+    return round(porcentaje * 100.0) / 100.0
 }
-@Composable
-fun getGastosTotales(gastos: List<Gasto>): Double{
+fun getGastosTotales(gastos: List<Gasto>): Double {
     val total = gastos.sumOf { it.cantidad }
-    return "%.2f".format(total).toDouble()
+    return round(total * 100.0) / 100.0
 }

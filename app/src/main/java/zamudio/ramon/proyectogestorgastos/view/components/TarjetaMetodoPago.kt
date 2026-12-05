@@ -30,7 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoTarjeta
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.TipoTarjeta
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 
 @Composable
