@@ -2,29 +2,28 @@ package zamudio.ramon.proyectogestorgastos.model.data.database.relation
 
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import androidx.room.Embedded
-import androidx.room.Junction
 import androidx.room.Relation
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.LimitePresupuesto
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.DeudaGrupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.GrupoUsuario
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Liquidacion
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MiembroGrupo
 
 data class GrupoCompleto(
-    @Embedded val grupo: Grupo,
+    @Embedded
+    val grupo: Grupo,
 
+    //relacion 1 a n a miembrosgrupo
     @Relation(
-        parentColumn = "idPresupuesto",
-        entityColumn = "idCategoria"
+        parentColumn = "idGrupo",
+        entityColumn = "idGrupo"
     )
-    val presupuesto: LimitePresupuesto?,
+    val miembros: List<MiembroGrupo>,
 
     @Relation(
         parentColumn = "idGrupo",
-        entityColumn = "idUsuario",
-        associateBy = Junction(GrupoUsuario::class)
+        entityColumn = "idGrupo"
     )
-    val miembros: List<Usuario>,
+    val gastos: List<Gasto>,
 
     @Relation(
         parentColumn = "idGrupo",
@@ -32,9 +31,10 @@ data class GrupoCompleto(
     )
     val deudas: List<DeudaGrupo>,
 
+    // para mostrar el historial de pagos
     @Relation(
         parentColumn = "idGrupo",
         entityColumn = "idGrupo"
     )
-    val gastos: List<Gasto>
+    val liquidaciones: List<Liquidacion>
 )
