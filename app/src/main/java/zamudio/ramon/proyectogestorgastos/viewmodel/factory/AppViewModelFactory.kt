@@ -1,6 +1,5 @@
 package zamudio.ramon.proyectogestorgastos.viewmodel.factory
 
-import zamudio.ramon.proyectogestorgastos.model.data.SesionGuardada
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository

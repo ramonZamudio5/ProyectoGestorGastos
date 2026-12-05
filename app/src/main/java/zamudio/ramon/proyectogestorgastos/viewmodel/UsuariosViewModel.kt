@@ -1,8 +1,6 @@
 package zamudio.ramon.proyectogestorgastos.viewmodel
 
-import kotlinx.coroutines.flow.combine
 import zamudio.ramon.proyectogestorgastos.model.data.erroresPassword
-import zamudio.ramon.proyectogestorgastos.model.data.SesionGuardada
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -15,10 +13,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
-import zamudio.ramon.proyectogestorgastos.model.data.hashPassword
 import zamudio.ramon.proyectogestorgastos.model.data.local.SesionUsuario
 import zamudio.ramon.proyectogestorgastos.model.data.local.SessionDataStore
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
