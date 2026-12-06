@@ -138,7 +138,7 @@ fun PerfilScreen(
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                Text(usuario.nombre.ifBlank { "Sin sesión" }, style = Typography.titleLarge, color = MaterialTheme.colorScheme.onSecondary)
+                Text(usuario.nombre.ifBlank { "Sin sesión" }, style = Typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
             }
             Spacer(Modifier.height(16.dp))
 
@@ -153,7 +153,7 @@ fun PerfilScreen(
                 Spacer(Modifier.width(12.dp))
                 Text("Métodos de pago", Modifier.weight(1f), style = Typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSecondary)
-                Icon(painterResource(R.drawable.ic_arrow_right), contentDescription = "Abrir métodos de pago", tint = GrayText)
+                Icon(painterResource(R.drawable.ic_arrow_right), contentDescription = "Abrir métodos de pago", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.height(16.dp))
             TarjetaSeguridad(
@@ -335,15 +335,15 @@ fun CampoDatoPersonal(titulo: String, valor: String, esProtegido: Boolean = fals
             }
         }
         Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GrayForm).padding(horizontal = 16.dp, vertical = 14.dp),horizontalArrangement = Arrangement.SpaceBetween,
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 16.dp, vertical = 14.dp),horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
-            Text(valor, fontSize = 16.sp, color = GrayText)
+            Text(valor, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (textoAyuda != null) {
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.width(6.dp))
-                Text(textoAyuda, color = GrayText, fontSize = 13.sp)
+                Text(textoAyuda, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             }
         }
     }

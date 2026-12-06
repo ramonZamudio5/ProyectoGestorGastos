@@ -2,7 +2,6 @@ package zamudio.ramon.proyectogestorgastos.navigation
 
 import zamudio.ramon.proyectogestorgastos.view.screens.BloqueoHuellaScreen
 import androidx.compose.runtime.saveable.rememberSaveable
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,8 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import zamudio.ramon.proyectogestorgastos.view.screens.GraficosScreen
-import zamudio.ramon.proyectogestorgastos.view.screens.HistorialScreen
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
@@ -29,7 +26,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.local.SessionDataStore
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 import zamudio.ramon.proyectogestorgastos.view.components.Header
@@ -38,23 +34,26 @@ import zamudio.ramon.proyectogestorgastos.view.components.UnirseGrupoDialog
 import zamudio.ramon.proyectogestorgastos.view.screens.AñadirGastoScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.CompleteGroupDataScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.CreateEditGroupScreen
+import zamudio.ramon.proyectogestorgastos.view.screens.GraficosScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.GroupCreatedSuccessScreen
+import zamudio.ramon.proyectogestorgastos.view.screens.HistorialScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.InfoGrupoScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.LoginScreen
+import zamudio.ramon.proyectogestorgastos.view.screens.MetodosPagoScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.PerfilScreen
-import zamudio.ramon.proyectogestorgastos.view.screens.PrincipalScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.RegisterPasswordScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.RegisterPerfilScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.RegisterScreen
-import zamudio.ramon.proyectogestorgastos.view.screens.PresupuestoScreen
-import zamudio.ramon.proyectogestorgastos.view.screens.MetodosPagoScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.MyGroupScreen
+import zamudio.ramon.proyectogestorgastos.view.screens.PresupuestoScreen
+import zamudio.ramon.proyectogestorgastos.view.screens.PrincipalScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.RegistrarTarjetaScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.RegistroGastoScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.SettleGroupAccountsScreen
 import zamudio.ramon.proyectogestorgastos.viewmodel.GastosViewModel
 import zamudio.ramon.proyectogestorgastos.viewmodel.GruposViewModel
 import zamudio.ramon.proyectogestorgastos.viewmodel.PresupuestosViewModel
+import zamudio.ramon.proyectogestorgastos.viewmodel.PrincipalUiState
 import zamudio.ramon.proyectogestorgastos.viewmodel.UsuariosViewModel
 import zamudio.ramon.proyectogestorgastos.viewmodel.factory.AppViewModelFactory
 
@@ -87,11 +86,8 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
     val gruposViewModel: GruposViewModel = viewModel(factory = factory)
     val perfilViewModel: UsuariosViewModel = viewModel(factory = factory)
 
-    val gastos by gastosViewModel.gastos.collectAsStateWithLifecycle()
-    val totalIngresos by gastosViewModel.totalIngresos.collectAsStateWithLifecycle()
-    val tarjetasPago by perfilViewModel.tarjetas.collectAsStateWithLifecycle()
-    val gruposCompletos by gruposViewModel.gruposCompletos.collectAsStateWithLifecycle()
-    val grupoDetalleActual by gruposViewModel.grupoDetalleActual.collectAsStateWithLifecycle()
+    val misGruposUiState by gruposViewModel.misGrupos.collectAsStateWithLifecycle()
+    val grupoUiState by gruposViewModel.pantallaGrupo.collectAsStateWithLifecycle()
     val sesionActual by perfilViewModel.sesionActual.collectAsStateWithLifecycle()
     val usuarioUuidActual by perfilViewModel.usuarioUuidActual.collectAsStateWithLifecycle()
     val biometriaActiva by perfilViewModel.biometriaActiva.collectAsStateWithLifecycle()
@@ -104,12 +100,14 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
     LaunchedEffect(usuarioUuidActual) {
         gastosViewModel.establecerUsuario(usuarioUuidActual)
         presupuestosViewModel.establecerUsuario(usuarioUuidActual)
+        gruposViewModel.establecerUsuario(usuarioUuidActual)
         if (usuarioUuidActual.isBlank() && topLevelRoutes.any { navController.currentDestination?.hasRoute(it::class) == true }) {
             navController.navigate(Login) {
                 popUpTo(navController.graph.id) { inclusive = true }
             }
         }
     }
+
     var bloqueada by rememberSaveable {
         mutableStateOf(perfilViewModel.sesionActual.value.estaAutenticado && perfilViewModel.biometriaActiva.value)
     }
@@ -123,16 +121,13 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
         )
         return
     }
+
     val pantallaInicial: Any = remember { if (perfilViewModel.sesionActual.value.estaAutenticado) Inicio else Login }
     val borradorRegistro by perfilViewModel.borrador.collectAsStateWithLifecycle()
     val borradorGrupo by gruposViewModel.borrador.collectAsStateWithLifecycle()
     val tiposGrupo by gruposViewModel.tiposGrupo.collectAsStateWithLifecycle()
-    val gastosGrupoActual by gruposViewModel.gastosGrupoActual.collectAsStateWithLifecycle()
     val gastoEditando by gastosViewModel.gastoSeleccionado.collectAsStateWithLifecycle()
     var tarjetaEditando by remember { mutableStateOf<TarjetaPago?>(null) }
-    val categoriasPresupuesto by presupuestosViewModel.categorias.collectAsStateWithLifecycle()
-    val configuracionPresupuesto by presupuestosViewModel.configuracion.collectAsStateWithLifecycle()
-    val nombresCategoriasGasto = CategoriaPresupuesto.entries.map { it.nombre }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
@@ -269,29 +264,29 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
                 )
             }
             composable<Inicio> {
+                val uiState by gastosViewModel.pantallaPrincipal.collectAsStateWithLifecycle()
                 PrincipalScreen(
-                    gastos = gastos,
-                    totalIngresos = totalIngresos,
+                    uiState = uiState,
                     onNavigateToRegistroGasto = navigateToRegistroMovimiento,
                     onNavigateToHistorial = navigateToHistorial
                 )
             }
             composable<Presupuesto> {
+                val uiState by presupuestosViewModel.pantallaPresupuesto.collectAsStateWithLifecycle()
                 PresupuestoScreen(
-                    innerPadding = PaddingValues(),
-                    categorias = categoriasPresupuesto,
-                    configuracion = configuracionPresupuesto,
+                    uiState = uiState,
                     onGuardarConfiguracion = presupuestosViewModel::guardarConfiguracion,
-                    onActualizarLimite = presupuestosViewModel::actualizarLimite,
+                    onActualizarLimite = presupuestosViewModel::actualizarLimite
                 )
             }
             composable<MetodosPago> {
+                val tarjetas by perfilViewModel.tarjetas.collectAsStateWithLifecycle()
                 MetodosPagoScreen(
+                    tarjetas = tarjetas,
                     onRegistrarTarjeta = {
                         tarjetaEditando = null
                         navController.navigate(RegistrarTarjeta)
                     },
-                    tarjetas = tarjetasPago,
                     onEditarTarjeta = { tarjeta ->
                         tarjetaEditando = tarjeta
                         navController.navigate(RegistrarTarjeta)
@@ -320,10 +315,11 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
                 )
             }
             composable<RegistrarMovimiento> {
+                val tarjetas by perfilViewModel.tarjetas.collectAsStateWithLifecycle()
                 RegistroGastoScreen(
                     innerPadding = PaddingValues(),
-                    tarjetasDisponibles = tarjetasPago,
-                    categoriasDeGasto = nombresCategoriasGasto,
+                    tarjetasDisponibles = tarjetas,
+                    gastoInicial = null,
                     onGuardar = { gasto, categoria ->
                         gastosViewModel.registrarMovimiento(gasto, categoria)
                         navController.popBackStack()
@@ -331,8 +327,14 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
                 )
             }
             composable<Historial> {
+                val uiState by gastosViewModel.pantallaHistorial.collectAsStateWithLifecycle()
                 HistorialScreen(
-                    innerPadding, gastos, navigateToPerfil, navigateToGraficos,
+                    innerPadding = PaddingValues(),
+                    uiState = uiState,
+                    onBusquedaChange = gastosViewModel::actualizarBusquedaHistorial,
+                    onFiltroChange = gastosViewModel::actualizarFiltroHistorial,
+                    onNavigateToPerfil = navigateToPerfil,
+                    onNavigateToGraficos = navigateToGraficos,
                     onEditarGasto = { gasto ->
                         gastosViewModel.seleccionarGasto(gasto)
                         navController.navigate(EditarMovimiento)
@@ -341,11 +343,11 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
                 )
             }
             composable<EditarMovimiento> {
+                val tarjetas by perfilViewModel.tarjetas.collectAsStateWithLifecycle()
                 gastoEditando?.let { gasto ->
                     RegistroGastoScreen(
                         innerPadding = PaddingValues(),
-                        tarjetasDisponibles = tarjetasPago,
-                        categoriasDeGasto = nombresCategoriasGasto,
+                        tarjetasDisponibles = tarjetas,
                         gastoInicial = gasto,
                         onGuardar = { gastoEditado, _ ->
                             gastosViewModel.actualizarGasto(gastoEditado)
@@ -355,43 +357,20 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
                 }
             }
             composable<Graficos> {
-                GraficosScreen(innerPadding, gastos, navigateToPerfil, navigateToGraficos, categoriasPresupuesto)
+                val uiState by gastosViewModel.pantallaGraficos.collectAsStateWithLifecycle()
+                GraficosScreen(
+                    innerPadding = PaddingValues(),
+                    uiState = uiState,
+                    onFiltroChange = gastosViewModel::actualizarFiltroGraficos,
+                    onNavigateToPerfil = navigateToPerfil,
+                    onNavigateToGraficos = navigateToGraficos
+                )
             }
             composable<MyGroups> {
                 var mostrarUnirse by remember { mutableStateOf(false) }
                 var errorUnirse by remember { mutableStateOf<String?>(null) }
-                val misGrupos = gruposCompletos.filter { grupo ->
-                    grupo.miembros.any { it.usuarioUuid == usuarioUuidActual || it.esUsuarioActual }
-                }
-                val miMiembroIdPorGrupo = misGrupos.associate { g ->
-                    g.grupo.id to g.miembros.firstOrNull {
-                        it.usuarioUuid == usuarioUuidActual || it.esUsuarioActual
-                    }?.id
-                }
-                val saldosPorGrupo = misGrupos.associate { g ->
-                    val miId = miMiembroIdPorGrupo[g.grupo.id]
-                    val meDeben = g.deudas.filter { it.idMiembroAcreedor == miId && !it.saldada }.sumOf { it.monto }
-                    val debo = g.deudas.filter { it.idMiembroDeudor == miId && !it.saldada }.sumOf { it.monto }
-                    g.grupo.id to (meDeben - debo)
-                }
-                val totalTeDeben = misGrupos.sumOf { g ->
-                    val miId = miMiembroIdPorGrupo[g.grupo.id]
-                    g.deudas.filter { it.idMiembroAcreedor == miId && !it.saldada }.sumOf { it.monto }
-                }
-                val totalDebes = misGrupos.sumOf { g ->
-                    val miId = miMiembroIdPorGrupo[g.grupo.id]
-                    g.deudas.filter { it.idMiembroDeudor == miId && !it.saldada }.sumOf { it.monto }
-                }
                 MyGroupScreen(
-                    grupos = misGrupos.map { it.grupo },
-                    totalTeDeben = totalTeDeben,
-                    totalDebes = totalDebes,
-                    saldosPorGrupo = saldosPorGrupo,
-                    miembrosPorGrupo = misGrupos.associate { g -> g.grupo.id to g.miembros },
-                    ultimoGastoPorGrupo = misGrupos.mapNotNull { g ->
-                        g.gastos.maxWithOrNull(compareBy<Gasto>({ it.fecha }, { it.id }))?.let { g.grupo.id to it.nombre }
-                    }.toMap(),
-                    usuarioUuidActual = usuarioUuidActual,
+                    uiState = misGruposUiState,
                     onCreateGroupClick = {
                         navController.navigate(CreateEditGroup)
                     },
@@ -429,14 +408,17 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
                 }
             }
             composable<InfoGrupo> {
-                grupoDetalleActual?.let { detalle ->
-                    val miMiembroId = detalle.miembros.firstOrNull {
-                        it.usuarioUuid == usuarioUuidActual || it.esUsuarioActual
-                    }?.id
+                grupoUiState.detalle?.let { detalle ->
                     InfoGrupoScreen(
                         detalle = detalle,
-                        gastos = gastosGrupoActual,
-                        idMiembroActual = miMiembroId,
+                        gastos = grupoUiState.gastos,
+                        idMiembroActual = grupoUiState.idMiembroActual,
+                        usuarioUuidActual = grupoUiState.usuarioUuidActual,
+                        deudaPendiente = grupoUiState.deudaPendiente,
+                        consumoPorMiembro = grupoUiState.consumoPorMiembro,
+                        totalGastado = grupoUiState.totalGastado,
+                        ultimoGasto = grupoUiState.ultimoGasto,
+                        categoriasDisponibles = grupoUiState.categoriasDisponibles,
                         modifier = Modifier,
                         onAñadirGasto = { navController.navigate(AñadirGasto) },
                         onLiquidarCuentas = { navController.navigate(SettleGroupAccounts) },
@@ -444,7 +426,7 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
                             gruposViewModel.actualizarGrupo(detalle.grupo.copy(nombre = nombre, descripcion = descripcion))
                         },
                         onSalirGrupo = {
-                            miMiembroId?.let { gruposViewModel.eliminarMiembro(it) }
+                            grupoUiState.idMiembroActual?.let { gruposViewModel.eliminarMiembro(it) }
                             navController.popBackStack()
                         },
                         onEliminarGrupo = {
@@ -500,7 +482,7 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
                 )
             }
             composable<GroupCreatedSuccess> {
-                grupoDetalleActual?.let { grupoCreado ->
+                grupoUiState.detalle?.let { grupoCreado ->
                     GroupCreatedSuccessScreen(
                         group = grupoCreado.grupo,
                         miembros = grupoCreado.miembros,
@@ -516,14 +498,11 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
                 }
             }
             composable<AñadirGasto> {
-                grupoDetalleActual?.let { detalle ->
-                    val miMiembroId = detalle.miembros.firstOrNull {
-                        it.usuarioUuid == usuarioUuidActual || it.esUsuarioActual
-                    }?.id
+                grupoUiState.detalle?.let { detalle ->
                     AñadirGastoScreen(
                         nombreGrupo = detalle.grupo.nombre,
                         miembros = detalle.miembros,
-                        idMiembroActual = miMiembroId,
+                        idMiembroActual = grupoUiState.idMiembroActual,
                         onAñadirGasto = { gasto, idPagador ->
                             gruposViewModel.registrarGastoDeGrupo(
                                 gasto = gasto,
@@ -538,16 +517,13 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
                 }
             }
             composable<SettleGroupAccounts> {
-                grupoDetalleActual?.let { detalle ->
-                    val miMiembroId = detalle.miembros.firstOrNull {
-                        it.usuarioUuid == usuarioUuidActual || it.esUsuarioActual
-                    }?.id
+                grupoUiState.detalle?.let { detalle ->
                     SettleGroupAccountsScreen(
                         innerPadding = PaddingValues(),
                         nombreGrupo = detalle.grupo.nombre,
                         miembros = detalle.miembros,
                         deudas = detalle.deudas,
-                        idMiembroActual = miMiembroId,
+                        idMiembroActual = grupoUiState.idMiembroActual,
                         onConfirmarLiquidacion = { idQuienSalda, idQuienRecibe, monto, metodo, comprobantePath ->
                             gruposViewModel.liquidarDeuda(detalle.grupo.id, idQuienSalda, idQuienRecibe, monto, metodo, comprobantePath)
                             navController.popBackStack()

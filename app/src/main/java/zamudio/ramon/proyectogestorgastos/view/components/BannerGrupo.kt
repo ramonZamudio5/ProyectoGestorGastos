@@ -39,7 +39,7 @@ fun BannerGrupo(grupo: Grupo){
         .background(MaterialTheme.colorScheme.secondary), verticalAlignment = Alignment.CenterVertically){
         Box(modifier = Modifier.padding(10.dp), contentAlignment = Alignment.Center){
             Box(Modifier.background(color= Purple80, shape = CircleShape).size(60.dp))
-            Image(painterResource(grupo.imagen), contentDescription = "${grupo.nombre} imagen", Modifier.size(50.dp))
+            Image(painterResource(grupo.fotoUrl?.toInt() ?: 0), contentDescription = "${grupo.nombre} imagen", Modifier.size(50.dp))
         }
         Column(Modifier.padding(5.dp)) {
             Text(grupo.nombre, style= Typography.titleLarge)

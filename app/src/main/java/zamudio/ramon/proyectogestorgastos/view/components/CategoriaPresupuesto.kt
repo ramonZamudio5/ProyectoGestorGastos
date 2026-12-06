@@ -22,11 +22,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.domain.CategoriaPresupuestoUsuario
 
 @Composable
 fun TarjetaCategoriaPresupuesto(
-    categoria: CategoriaPresupuesto,
+    categoria: CategoriaPresupuestoUsuario,
     onClick: () -> Unit
 ) {
     val porcentaje = if (categoria.limite <= 0) 0 else (categoria.gastado / categoria.limite * 100).toInt()

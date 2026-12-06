@@ -86,7 +86,7 @@ fun PasswordInputField(
                         id = if (isVisible) R.drawable.ic_ojo_abierto else R.drawable.ic_ojo_cerrado
                     ),
                     contentDescription = if (isVisible) "Ocultar" else "Mostrar",
-                    tint = Color(0xFF4B5563),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.clickable { onToggleVisibility() }
                 )
             },

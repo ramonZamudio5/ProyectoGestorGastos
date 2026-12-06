@@ -8,12 +8,21 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.ConfiguracionPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 import zamudio.ramon.proyectogestorgastos.model.domain.CategoriaPresupuestoUsuario
+
+data class PresupuestoUiState(
+    val categorias: List<CategoriaPresupuestoUsuario> = emptyList(),
+    val configuracion: ConfiguracionPresupuesto = ConfiguracionPresupuesto(usuarioUuid = ""),
+    val gastosObligados: Double = 0.0,
+    val disponibleMensual: Double = 0.0,
+    val categoriasEnAlerta: List<CategoriaPresupuestoUsuario> = emptyList()
+)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PresupuestosViewModel(private val repository: AppRepository) : ViewModel() {
@@ -39,6 +48,24 @@ class PresupuestosViewModel(private val repository: AppRepository) : ViewModel()
             else flowOf(ConfiguracionPresupuesto(usuarioUuid = ""))
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ConfiguracionPresupuesto(usuarioUuid = ""))
+
+    val pantallaPresupuesto: StateFlow<PresupuestoUiState> = combine(categorias, configuracion) { categorias, configuracion ->
+        val gastado = categorias.sumOf { it.gastado }
+        val alertas = if (configuracion.alertaActiva) {
+            categorias.filter {
+                it.limite > 0.0 && it.gastado / it.limite * 100.0 >= configuracion.porcentajeAlerta
+            }
+        } else {
+            emptyList()
+        }
+        PresupuestoUiState(
+            categorias = categorias,
+            configuracion = configuracion,
+            gastosObligados = gastado,
+            disponibleMensual = (configuracion.ingresoMensual - gastado).coerceAtLeast(0.0),
+            categoriasEnAlerta = alertas
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PresupuestoUiState())
 
     fun guardarConfiguracion(configuracion: ConfiguracionPresupuesto) {
         val uuid = _usuarioUuid.value

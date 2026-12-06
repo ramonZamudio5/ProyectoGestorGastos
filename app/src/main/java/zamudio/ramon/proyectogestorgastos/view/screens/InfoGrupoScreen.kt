@@ -33,6 +33,7 @@ import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.view.preview.gastosMock
 import zamudio.ramon.proyectogestorgastos.view.preview.grupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.relation.GrupoCompleto
 import zamudio.ramon.proyectogestorgastos.view.preview.presupuesto
 import zamudio.ramon.proyectogestorgastos.view.preview.usuarios
@@ -50,7 +51,13 @@ fun InfoGrupoScreen(
     detalle: GrupoCompleto,
     gastos: List<Gasto>,
     idMiembroActual: Int?,
-    modifier: Modifier,
+    usuarioUuidActual: String = "",
+    deudaPendiente: Double = 0.0,
+    consumoPorMiembro: Double = 0.0,
+    totalGastado: Double = 0.0,
+    ultimoGasto: String? = null,
+    categoriasDisponibles: List<CategoriaPresupuesto> = emptyList(),
+    modifier: Modifier = Modifier,
     onAñadirGasto: () -> Unit = {},
     onLiquidarCuentas: () -> Unit = {},
     onEditarGrupo: (nombre: String, descripcion: String) -> Unit = { _, _ -> },
@@ -59,13 +66,9 @@ fun InfoGrupoScreen(
     onActualizarPresupuesto: (Double) -> Unit = {}
 ){
     val grupo = detalle.grupo
-    val usuarioUuidActual = detalle.miembros.firstOrNull { it.id == idMiembroActual }?.usuarioUuid.orEmpty()
     var filtroActual by remember { mutableStateOf("todo") }
     var mostrarOpciones by remember { mutableStateOf(false) }
     var editandoPresupuesto by remember { mutableStateOf(false) }
-    val miDeuda = detalle.deudas.filter { it.idMiembroDeudor == idMiembroActual && !it.saldada }.sumOf { it.monto }
-    // Mi parte de cada gasto: se reparte entre los miembros actuales
-    val miConsumo = if (detalle.miembros.isNotEmpty()) gastos.sumOf { it.cantidad } / detalle.miembros.size else 0.0
     LazyColumn(
         modifier = Modifier
             .fillMaxSize().background(MaterialTheme.colorScheme.background)
@@ -78,11 +81,12 @@ fun InfoGrupoScreen(
                 grupo, modifier,
                 miembros = detalle.miembros,
                 usuarioUuidActual = usuarioUuidActual,
-                ultimoGasto = gastos.firstOrNull()?.nombre
+                ultimoGasto = ultimoGasto,
+                totalGastado = totalGastado
             )
         }
         item {
-            PosicionDeudaGrupo(deudaPendiente = miDeuda, consumoReal = miConsumo)
+            PosicionDeudaGrupo(deudaPendiente = deudaPendiente, consumoReal = consumoPorMiembro)
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -108,7 +112,7 @@ fun InfoGrupoScreen(
                 // Quita el filtro para ver todos los gastos del grupo
                 Row(Modifier.clickable { filtroActual = "todo" }) {Text("Ver todos", style = Typography.labelMedium, color = MaterialTheme.colorScheme.onSurface) }
             }
-            RowDeFiltros(gastos, filtroActual, onFiltroSelected = { nuevoFiltro -> filtroActual = nuevoFiltro})
+            RowDeFiltros(categoriasDisponibles, filtroActual, onFiltroSelected = { nuevoFiltro -> filtroActual = nuevoFiltro})
             Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondary, shape = RoundedCornerShape(10.dp))) {
                 if (gastos.isEmpty()) {
                     Text("Aún no hay gastos en este grupo.", Modifier.padding(16.dp),

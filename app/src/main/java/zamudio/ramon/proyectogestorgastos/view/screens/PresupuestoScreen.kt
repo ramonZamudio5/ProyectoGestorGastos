@@ -54,6 +54,7 @@ import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.domain.CategoriaPresupuestoUsuario
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.ConfiguracionPresupuesto
+import zamudio.ramon.proyectogestorgastos.viewmodel.PresupuestoUiState
 import zamudio.ramon.proyectogestorgastos.ui.theme.OffBlack
 import zamudio.ramon.proyectogestorgastos.view.components.AlertaPresupuesto
 import zamudio.ramon.proyectogestorgastos.view.components.TarjetaCategoriaPresupuesto
@@ -63,11 +64,12 @@ import zamudio.ramon.proyectogestorgastos.view.components.formatoDinero
 @Composable
 fun PresupuestoScreen(
     innerPadding: PaddingValues = PaddingValues(0.dp),
-    categorias: List<CategoriaPresupuestoUsuario> = emptyList(),
-    configuracion: ConfiguracionPresupuesto = ConfiguracionPresupuesto(),
+    uiState: PresupuestoUiState = PresupuestoUiState(),
     onGuardarConfiguracion: (ConfiguracionPresupuesto) -> Unit = {},
     onActualizarLimite: (categoria: CategoriaPresupuesto, nuevoLimite: Double) -> Unit = { _, _ -> }
 ) {
+    val categorias = uiState.categorias
+    val configuracion = uiState.configuracion
     var categoriaEditando by remember { mutableStateOf<CategoriaPresupuestoUsuario?>(null) }
     var mostrarEditorIngreso by remember { mutableStateOf(false) }
     // Todo lo que se ajusta en pantalla se guarda en Room
@@ -75,9 +77,8 @@ fun PresupuestoScreen(
     val porcentajeAlerta = configuracion.porcentajeAlerta
     val cantidadFija = configuracion.modoCantidadFija
     val ingresoMensual = configuracion.ingresoMensual
-    // Gastos obligados = lo que ya se gastó en las categorías del presupuesto
-    val gastosObligados = categorias.sumOf { it.gastado }
-    val disponibleMensual = (ingresoMensual - gastosObligados).coerceAtLeast(0.0)
+    val gastosObligados = uiState.gastosObligados
+    val disponibleMensual = uiState.disponibleMensual
 
     Column(Modifier.fillMaxSize().padding(20.dp)
         .background(MaterialTheme.colorScheme.background)) {
@@ -116,9 +117,8 @@ fun PresupuestoScreen(
                 onActivaChange = { onGuardarConfiguracion(configuracion.copy(alertaActiva = it)) },
                 onPorcentajeChange = { onGuardarConfiguracion(configuracion.copy(porcentajeAlerta = it)) }
             )
-            // Avisa qué categorías ya pasaron el porcentaje configurado en la alerta
             if (alertaActiva) {
-                categorias.filter { it.limite > 0 && it.gastado / it.limite * 100 >= porcentajeAlerta }.forEach {
+                uiState.categoriasEnAlerta.forEach {
                     Text(
                         "⚠ ${it.nombre} ya usó el ${(it.gastado / it.limite * 100).toInt()}% de su presupuesto",
                         style = Typography.labelSmall, color = MaterialTheme.colorScheme.error
@@ -300,7 +300,14 @@ private fun EditorCategoriaBottomSheet(
 @Preview(showBackground = true)
 @Composable
 private fun PresupuestoPreview() {
-    PresupuestoScreen(PaddingValues(), CategoriaPresupuesto.entries.map { CategoriaPresupuestoUsuario(it, it.limitePredeterminado, 0.0) }, ConfiguracionPresupuesto(ingresoMensual = 35000.0))
+    PresupuestoScreen(
+        innerPadding = PaddingValues(),
+        uiState = PresupuestoUiState(
+            categorias = CategoriaPresupuesto.entries.map { CategoriaPresupuestoUsuario(it, 0.0, 0.0) },
+            configuracion = ConfiguracionPresupuesto(usuarioUuid = "", ingresoMensual = 35000.0),
+            disponibleMensual = 35000.0
+        )
+    )
 }
 
 
