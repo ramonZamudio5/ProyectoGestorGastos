@@ -4,4 +4,6 @@
     <color name="primary_dark">#FF8455EF</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="fondo_claro">#FFEFE8F9</color>
+    <color name="fondo_oscuro">#FF281C3B</color>
 </resources>

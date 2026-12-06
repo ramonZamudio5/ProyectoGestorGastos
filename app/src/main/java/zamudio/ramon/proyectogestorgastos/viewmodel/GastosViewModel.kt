@@ -120,7 +120,7 @@ class GastosViewModel(private val repository: AppRepository) : ViewModel() {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PrincipalUiState())
 
     val pantallaHistorial: StateFlow<HistorialUiState> = combine(
-        gastos,
+        movimientos,
         _filtroHistorial,
         _busquedaHistorial
     ) { movimientos, filtro, busqueda ->

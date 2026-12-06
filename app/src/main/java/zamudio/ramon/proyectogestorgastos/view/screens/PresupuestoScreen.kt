@@ -55,7 +55,6 @@ import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.Categ
 import zamudio.ramon.proyectogestorgastos.model.domain.CategoriaPresupuestoUsuario
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.ConfiguracionPresupuesto
 import zamudio.ramon.proyectogestorgastos.viewmodel.PresupuestoUiState
-import zamudio.ramon.proyectogestorgastos.ui.theme.OffBlack
 import zamudio.ramon.proyectogestorgastos.view.components.AlertaPresupuesto
 import zamudio.ramon.proyectogestorgastos.view.components.TarjetaCategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.view.components.EstadisticasPresupuesto
@@ -100,7 +99,7 @@ fun PresupuestoScreen(
                 }
                 Text("${categorias.count { it.limite > 0 }} de ${categorias.size} activas", style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
             }
-            Row(Modifier.fillMaxWidth().background(Color(0xFFE8E7FA), RoundedCornerShape(10.dp)).padding(3.dp)) {
+            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.tertiary, RoundedCornerShape(10.dp)).padding(3.dp)) {
                 SelectorAsignacion("＄ Por Cantidad", cantidadFija, Modifier.weight(1f)) {
                     onGuardarConfiguracion(configuracion.copy(modoCantidadFija = true))
                 }
@@ -193,8 +192,8 @@ private fun SelectorAsignacion(texto: String, seleccionado: Boolean, modifier: M
     Button(
         onClick = onClick, modifier = modifier.height(34.dp),
         shape = RoundedCornerShape(8.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = if (seleccionado) MaterialTheme.colorScheme.tertiary else Color.Transparent,
-            contentColor = if (seleccionado) MaterialTheme.colorScheme.onTertiary else OffBlack),
+        colors = ButtonDefaults.buttonColors(containerColor = if (seleccionado) MaterialTheme.colorScheme.secondary else Color.Transparent,
+            contentColor = if (seleccionado) PurpleButton else MaterialTheme.colorScheme.onSurfaceVariant),
         contentPadding = PaddingValues(horizontal = 4.dp)
     ) { Text(texto, style = Typography.labelSmall) }
 }
@@ -224,7 +223,10 @@ private fun EditorCategoriaBottomSheet(
             Card(
                 Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
-                colors = CardDefaults.cardColors(containerColor = OffWhite)
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary
+                )
             ) {
                 Column(
                     Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 12.dp),
@@ -239,11 +241,11 @@ private fun EditorCategoriaBottomSheet(
                         )
                         Column(Modifier.weight(1f).padding(start = 9.dp)) {
                             Text("Modificar Asignación", style = Typography.titleSmall, fontWeight = FontWeight.Bold)
-                            Text("Categoría: ${categoria.nombre}", style = Typography.labelSmall, color = Color.DarkGray)
+                            Text("Categoría: ${categoria.nombre}", style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Text("×", Modifier.clickable(onClick = onDismiss).padding(8.dp), color = Color.Gray)
+                        Text("×", Modifier.clickable(onClick = onDismiss).padding(8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Row(Modifier.fillMaxWidth().background(Color(0xFFE9E9FA), RoundedCornerShape(10.dp)).padding(3.dp)) {
+                    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.tertiary, RoundedCornerShape(10.dp)).padding(3.dp)) {
                         SelectorAsignacion("＄ Monto Fijo", modoFijo, Modifier.weight(1f)) {
                             if (!modoFijo) cantidadTexto = (presupuestoDisponible * valor / 100.0).toLong().toString()
                             modoFijo = true
@@ -268,7 +270,7 @@ private fun EditorCategoriaBottomSheet(
                         modifier = Modifier.fillMaxWidth(), style = Typography.headlineSmall,
                         color = PurpleButton, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
                     )
-                    Text("De un fondo disponible de \$${presupuestoDisponible.formatoDinero()} MXN", modifier = Modifier.fillMaxWidth(), style = Typography.labelSmall, textAlign = TextAlign.Center, color = Color.DarkGray)
+                    Text("De un fondo disponible de \$${presupuestoDisponible.formatoDinero()} MXN", modifier = Modifier.fillMaxWidth(), style = Typography.labelSmall, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(-500, 500, 1000, 2000).forEach { ajuste ->
                             Button(
@@ -282,7 +284,7 @@ private fun EditorCategoriaBottomSheet(
                             ) { Text(if (modoFijo) if (ajuste < 0) "-\$${-ajuste}" else "+\$${ajuste}" else "${if (ajuste < 0) "-" else "+"}${kotlin.math.abs(ajuste) / 100}%", style = Typography.labelSmall) }
                         }
                     }
-                    Column(Modifier.fillMaxWidth().background(Color(0xFFF1F0FF), RoundedCornerShape(12.dp)).padding(11.dp)) {
+                    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.tertiary, RoundedCornerShape(12.dp)).padding(11.dp)) {
                         Text("◉  Impacto en saldo restante: te quedarán", style = Typography.labelSmall)
                         Text("\$${quedaLibre.formatoDinero()} MXN libres para tus otras categorías.", style = Typography.labelSmall, color = PurpleButton)
                     }

@@ -16,11 +16,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import zamudio.ramon.proyectogestorgastos.ui.theme.LightOrange
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 import zamudio.ramon.proyectogestorgastos.model.domain.CategoriaPresupuestoUsuario
 
@@ -48,15 +48,15 @@ fun TarjetaCategoriaPresupuesto(
             Column(Modifier.weight(1f).padding(start = 9.dp)) {
                 Text(categoria.nombre, style = Typography.titleSmall, fontWeight = FontWeight.Bold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSecondary)
-                Text(categoria.descripcion, style = Typography.labelSmall, color = Color.DarkGray, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(categoria.descripcion, style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text("\$${categoria.gastado.formatoDinero()}", style = Typography.labelLarge,
                     fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondary)
-                Text("de \$${categoria.limite.formatoDinero()}", style = Typography.labelSmall, color = Color.DarkGray)
+                Text("de \$${categoria.limite.formatoDinero()}", style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Box(Modifier.fillMaxWidth().height(7.dp).background(Color(0xFFE8E8F2), RoundedCornerShape(8.dp))) {
+        Box(Modifier.fillMaxWidth().height(7.dp).background(MaterialTheme.colorScheme.tertiary, RoundedCornerShape(8.dp))) {
             Box(Modifier.fillMaxWidth(categoria.progreso).height(7.dp).background(categoria.color, RoundedCornerShape(8.dp)))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -67,7 +67,7 @@ fun TarjetaCategoriaPresupuesto(
                 color = categoria.color
             )
             estado?.let {
-                Text("  $it", style = Typography.labelSmall, color = if (porcentaje >= 95) Color(0xFFB91C1C) else Color(0xFF8B7200))
+                Text("  $it", style = Typography.labelSmall, color = if (porcentaje >= 95) MaterialTheme.colorScheme.error else LightOrange)
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                 Text("Restan \$${(categoria.limite - categoria.gastado).coerceAtLeast(0.0).formatoDinero()}",

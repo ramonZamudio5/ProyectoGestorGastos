@@ -3,7 +3,7 @@ package zamudio.ramon.proyectogestorgastos.navigation
 import zamudio.ramon.proyectogestorgastos.view.screens.BloqueoHuellaScreen
 import androidx.compose.runtime.saveable.rememberSaveable
 import android.app.Activity
-import androidx.compose.foundation.isSystemInDarkTheme
+import zamudio.ramon.proyectogestorgastos.ui.theme.LocalTemaOscuro
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
@@ -135,7 +135,7 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
         currentDestination?.hasRoute(route::class) == true
     }
 
-    val darkTheme = isSystemInDarkTheme()
+    val darkTheme = LocalTemaOscuro.current
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
@@ -216,7 +216,8 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
                     onGuardarDatos = perfilViewModel::actualizarDatosPersonales,
                     onCambiarPassword = perfilViewModel::cambiarPassword,
                     biometriaActiva = biometriaActiva,
-                    onCambiarBiometria = perfilViewModel::cambiarBiometria
+                    onCambiarBiometria = perfilViewModel::cambiarBiometria,
+                    onCambiarTemaOscuro = perfilViewModel::cambiarTemaOscuro
                 )
             }
             composable<Register> {
@@ -320,6 +321,10 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
                     innerPadding = PaddingValues(),
                     tarjetasDisponibles = tarjetas,
                     gastoInicial = null,
+                    onAgregarTarjeta = {
+                        tarjetaEditando = null
+                        navController.navigate(RegistrarTarjeta)
+                    },
                     onGuardar = { gasto, categoria ->
                         gastosViewModel.registrarMovimiento(gasto, categoria)
                         navController.popBackStack()
@@ -349,6 +354,10 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
                         innerPadding = PaddingValues(),
                         tarjetasDisponibles = tarjetas,
                         gastoInicial = gasto,
+                        onAgregarTarjeta = {
+                            tarjetaEditando = null
+                            navController.navigate(RegistrarTarjeta)
+                        },
                         onGuardar = { gastoEditado, _ ->
                             gastosViewModel.actualizarGasto(gastoEditado)
                             navController.popBackStack()

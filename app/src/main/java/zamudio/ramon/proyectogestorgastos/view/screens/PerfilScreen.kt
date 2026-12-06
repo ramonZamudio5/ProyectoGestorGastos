@@ -69,6 +69,8 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.GrayText
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 import zamudio.ramon.proyectogestorgastos.ui.theme.RedlogOut
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
+import zamudio.ramon.proyectogestorgastos.ui.theme.LocalTemaOscuro
+import zamudio.ramon.proyectogestorgastos.ui.theme.estiloCalendarioSegunTema
 import zamudio.ramon.proyectogestorgastos.view.components.FotoIcono
 
 @Composable
@@ -80,7 +82,8 @@ fun PerfilScreen(
     onGuardarDatos: (nombre: String, genero: String, fechaNacimiento: LocalDate?) -> Unit = { _, _, _ -> },
     onCambiarPassword: (actual: String, nueva: String, onResultado: (String?) -> Unit) -> Unit = { _, _, _ -> },
     biometriaActiva: Boolean = false,
-    onCambiarBiometria: (Boolean) -> Unit = {}
+    onCambiarBiometria: (Boolean) -> Unit = {},
+    onCambiarTemaOscuro: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -165,6 +168,11 @@ fun PerfilScreen(
                 onCambiarBiometria = onCambiarBiometria,
                 onCambiarPassword = { cambiandoPassword = true }
             )
+            Spacer(Modifier.height(16.dp))
+            TarjetaApariencia(
+                temaOscuroActivo = LocalTemaOscuro.current,
+                onCambiarTemaOscuro = onCambiarTemaOscuro
+            )
             Spacer(modifier = Modifier.height(24.dp))
             BotonCerrarSesion(onCerrarSesion)
             Spacer(modifier = Modifier.height(16.dp))
@@ -201,6 +209,7 @@ private fun EditarDatosDialog(
     onGuardar: (nombre: String, genero: String, fechaNacimiento: LocalDate?) -> Unit
 ) {
     val context = LocalContext.current
+    val estiloCalendario = estiloCalendarioSegunTema()
     // Mismas opciones que en el registro
     val opcionesGenero = listOf("Femenino", "Masculino", "No binario", "Prefiero no decirlo")
     var nombre by remember { mutableStateOf(usuario.nombre) }
@@ -230,6 +239,7 @@ private fun EditarDatosDialog(
                     val base = fecha ?: LocalDate.now().minusYears(18)
                     DatePickerDialog(
                         context,
+                        estiloCalendario,
                         { _, year, month, day -> fecha = LocalDate.of(year, month + 1, day) },
                         base.year, base.monthValue - 1, base.dayOfMonth
                     ).apply { datePicker.maxDate = System.currentTimeMillis() }.show()
@@ -415,6 +425,38 @@ fun TarjetaSeguridad(
                 Text("Toca para cambiarla", style = Typography.bodySmall, color = MaterialTheme.colorScheme.onSecondary)
             }
         }
+    }
+}
+
+@Composable
+fun TarjetaApariencia(
+    temaOscuroActivo: Boolean,
+    onCambiarTemaOscuro: (Boolean) -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.secondary).padding(18.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.tertiary), contentAlignment = Alignment.Center) {
+            Icon(painter = painterResource(id = R.drawable.ic_tune), contentDescription = null,
+                tint = PurpleButton, modifier = Modifier.size(20.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Modo oscuro", style = Typography.bodyLarge, fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSecondary)
+            Text("Cambia los colores de la aplicación a tonos oscuros.", style = Typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(8.dp))
+        Switch(
+            checked = temaOscuroActivo,
+            onCheckedChange = onCambiarTemaOscuro,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = MaterialTheme.colorScheme.primary
+            )
+        )
     }
 }
 

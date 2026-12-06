@@ -4,9 +4,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import zamudio.ramon.proyectogestorgastos.model.data.database.AppDatabase
 import zamudio.ramon.proyectogestorgastos.model.data.local.SessionDataStore
@@ -33,7 +36,8 @@ class MainActivity : ComponentActivity() {
         val sesion = SessionDataStore(applicationContext)
 
         setContent {
-            ProyectoGestorGastosTheme {
+            val temaOscuroElegido by sesion.temaOscuroElegidoFlow.collectAsState(initial = null)
+            ProyectoGestorGastosTheme(darkTheme = temaOscuroElegido ?: isSystemInDarkTheme()) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background

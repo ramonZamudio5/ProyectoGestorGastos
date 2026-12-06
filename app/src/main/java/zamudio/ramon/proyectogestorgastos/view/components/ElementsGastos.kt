@@ -65,8 +65,12 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 import zamudio.ramon.proyectogestorgastos.ui.theme.Purple80
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
+import zamudio.ramon.proyectogestorgastos.ui.theme.colorMontoIngreso
 import java.time.format.TextStyle
 import java.util.Locale
+
+private fun formatearMontoConSigno(gasto: Gasto): String =
+    "${if (gasto.esIngreso) "+" else "-"}$${gasto.cantidad.formatoDinero()}"
 
 @Composable
 fun ColumnaGastos(gastos: List<Gasto>) {
@@ -88,7 +92,7 @@ fun ColumnaGastosPorFiltro(
     val filtroLower = filtro.lowercase()
 
     val gastosAgrupados = when (filtroLower) {
-        "todo" -> gastos.groupBy { "Todos tus gastos" }
+        "todo" -> gastos.groupBy { if (gastos.any { gasto -> gasto.esIngreso }) "Todos tus movimientos" else "Todos tus gastos" }
         "dia" -> gastos.groupBy { "${it.fecha.dayOfMonth} ${it.fecha.month.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("es-MX"))
             .replaceFirstChar { c -> c.uppercase() }} ${it.fecha.year}" }
         "mes" -> gastos.groupBy {
@@ -227,7 +231,7 @@ fun BannerGasto(gasto: Gasto, onEditar: (() -> Unit)? = null, onEliminar: (() ->
             Text(gasto.nombre.lowercase()
                 .replaceFirstChar { it.titlecase() }, style = Typography.titleMedium, color = MaterialTheme.colorScheme.onSecondary)
             Text(
-                "${gasto.categoriaPresupuesto.nombre} • ${gasto.fecha.dayOfMonth}/${gasto.fecha.month}",
+                "${if (gasto.esIngreso) "Ingreso" else gasto.categoriaPresupuesto.nombre} • ${gasto.fecha.dayOfMonth}/${gasto.fecha.month}",
                 style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSecondary
             )
         }
@@ -236,7 +240,11 @@ fun BannerGasto(gasto: Gasto, onEditar: (() -> Unit)? = null, onEliminar: (() ->
                 modifier = Modifier.size(20.dp).clickable { verTicket = true })
         }
         Column(Modifier.padding(end = 10.dp), horizontalAlignment = Alignment.End) {
-            Text("$${gasto.cantidad}", style = Typography.titleMedium, color = MaterialTheme.colorScheme.onSecondary)
+            Text(
+                formatearMontoConSigno(gasto),
+                style = Typography.titleMedium,
+                color = if (gasto.esIngreso) colorMontoIngreso() else MaterialTheme.colorScheme.onSecondary
+            )
             Text(gasto.tipoPago.toString().lowercase()
                 .replaceFirstChar { it.titlecase() }, style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSecondary)
             DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {

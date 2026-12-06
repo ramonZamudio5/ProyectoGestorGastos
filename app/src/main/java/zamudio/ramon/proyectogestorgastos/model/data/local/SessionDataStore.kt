@@ -66,6 +66,13 @@ class SessionDataStore(private val context: Context){
 
     val temaOscuroFlow: Flow<Boolean> = sesionFlow.map { it.temaOscuro }
 
+    val temaOscuroElegidoFlow: Flow<Boolean?> = context.dataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences())
+            else throw exception
+        }
+        .map { prefs -> prefs[Keys.TEMA_OSCURO] }
+
     val usuarioUuidFlow: Flow<String> = sesionFlow.map { it.usuarioUuid }
 
     //Guarda los datos después del login o registro a la api

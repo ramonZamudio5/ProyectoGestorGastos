@@ -45,9 +45,20 @@ import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.ItemMiembroPagador
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+private fun convertirFechaAMillisUtc(fecha: LocalDate): Long =
+    fecha.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+@OptIn(ExperimentalMaterial3Api::class)
+private object FechasHastaHoy : SelectableDates {
+    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+        utcTimeMillis <= convertirFechaAMillisUtc(LocalDate.now())
+
+    override fun isSelectableYear(year: Int): Boolean = year <= LocalDate.now().year
+}
 
 @Composable
 fun AñadirGastoScreen(
@@ -82,8 +93,30 @@ fun AñadirGastoScreen(
         }
     }
 
-    val datePickerState = rememberDatePickerState()
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = convertirFechaAMillisUtc(fechaSeleccionada),
+        selectableDates = FechasHastaHoy
+    )
     val formatoFecha = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.getDefault()) }
+    val coloresCalendario = DatePickerDefaults.colors(
+        containerColor = MaterialTheme.colorScheme.secondary,
+        titleContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        headlineContentColor = MaterialTheme.colorScheme.onSecondary,
+        weekdayContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        subheadContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        navigationContentColor = MaterialTheme.colorScheme.onSecondary,
+        yearContentColor = MaterialTheme.colorScheme.onSecondary,
+        currentYearContentColor = PurpleButton,
+        selectedYearContentColor = OffWhite,
+        selectedYearContainerColor = PurpleButton,
+        dayContentColor = MaterialTheme.colorScheme.onSecondary,
+        disabledDayContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
+        selectedDayContentColor = OffWhite,
+        selectedDayContainerColor = PurpleButton,
+        todayContentColor = PurpleButton,
+        todayDateBorderColor = PurpleButton,
+        dividerColor = MaterialTheme.colorScheme.tertiary
+    )
 
     if (mostrarDatePicker) {
         DatePickerDialog(
@@ -92,7 +125,7 @@ fun AñadirGastoScreen(
                 TextButton(onClick = {
                     datePickerState.selectedDateMillis?.let { millis ->
                         fechaSeleccionada = Instant.ofEpochMilli(millis)
-                            .atZone(ZoneId.systemDefault())
+                            .atZone(ZoneOffset.UTC)
                             .toLocalDate()
                     }
                     mostrarDatePicker = false
@@ -102,11 +135,12 @@ fun AñadirGastoScreen(
             },
             dismissButton = {
                 TextButton(onClick = { mostrarDatePicker = false }) {
-                    Text("Cancelar", color = GroupTextSecondary)
+                    Text("Cancelar", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-            }
+            },
+            colors = coloresCalendario
         ) {
-            DatePicker(state = datePickerState)
+            DatePicker(state = datePickerState, colors = coloresCalendario)
         }
     }
 
@@ -199,7 +233,7 @@ fun AñadirGastoScreen(
 
                         Text(
                             text = "MXN",
-                            color = GrayText,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium
                         )
