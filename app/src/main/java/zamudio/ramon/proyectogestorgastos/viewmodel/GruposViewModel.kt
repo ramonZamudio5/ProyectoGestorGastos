@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -14,8 +15,10 @@ import kotlinx.coroutines.launch
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.DeudaGrupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MiembroGrupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.MetodoPagoGrupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.TipoGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.relation.GrupoCompleto
 import zamudio.ramon.proyectogestorgastos.model.data.local.ImagenesLocales
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
@@ -26,8 +29,37 @@ data class BorradorGrupo(
     val fotoPath: String? = null
 )
 
+data class MisGruposUiState(
+    val grupos: List<Grupo> = emptyList(),
+    val totalTeDeben: Double = 0.0,
+    val totalDebes: Double = 0.0,
+    val saldosPorGrupo: Map<Int, Double> = emptyMap(),
+    val miembrosPorGrupo: Map<Int, List<MiembroGrupo>> = emptyMap(),
+    val ultimoGastoPorGrupo: Map<Int, String> = emptyMap(),
+    val gastosTotalesPorGrupo: Map<Int, Double> = emptyMap(),
+    val usuarioUuidActual: String = ""
+)
+
+data class GrupoDetalleUiState(
+    val detalle: GrupoCompleto? = null,
+    val gastos: List<Gasto> = emptyList(),
+    val idMiembroActual: Int? = null,
+    val totalGastado: Double = 0.0,
+    val deudaPendiente: Double = 0.0,
+    val consumoPorMiembro: Double = 0.0,
+    val ultimoGasto: String? = null,
+    val usuarioUuidActual: String = "",
+    val categoriasDisponibles: List<CategoriaPresupuesto> = emptyList()
+)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class GruposViewModel(private val repository: AppRepository) : ViewModel() {
+
+    private val _usuarioUuidActual = MutableStateFlow("")
+
+    fun establecerUsuario(usuarioUuid: String) {
+        _usuarioUuidActual.value = usuarioUuid
+    }
 
     val gruposCompletos: StateFlow<List<GrupoCompleto>> = repository.allGruposCompletos
         .stateIn(
@@ -35,6 +67,50 @@ class GruposViewModel(private val repository: AppRepository) : ViewModel() {
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
         )
+
+    val misGrupos: StateFlow<MisGruposUiState> = combine(
+        gruposCompletos,
+        _usuarioUuidActual
+    ) { grupos, usuarioUuid ->
+        val propios = grupos.filter { grupo ->
+            grupo.miembros.any { it.usuarioUuid == usuarioUuid || (usuarioUuid.isNotBlank() && it.esUsuarioActual) }
+        }
+        val miembroActualPorGrupo = propios.associate { grupo ->
+            grupo.grupo.id to grupo.miembros.firstOrNull {
+                it.usuarioUuid == usuarioUuid || (usuarioUuid.isNotBlank() && it.esUsuarioActual)
+            }?.id
+        }
+        val meDebenPorGrupo = propios.associate { grupo ->
+            val miembroId = miembroActualPorGrupo[grupo.grupo.id]
+            grupo.grupo.id to grupo.deudas
+                .filter { it.idMiembroAcreedor == miembroId && !it.saldada && !it.eliminado }
+                .sumOf { it.monto }
+        }
+        val deboPorGrupo = propios.associate { grupo ->
+            val miembroId = miembroActualPorGrupo[grupo.grupo.id]
+            grupo.grupo.id to grupo.deudas
+                .filter { it.idMiembroDeudor == miembroId && !it.saldada && !it.eliminado }
+                .sumOf { it.monto }
+        }
+        MisGruposUiState(
+            grupos = propios.map { it.grupo },
+            totalTeDeben = meDebenPorGrupo.values.sum(),
+            totalDebes = deboPorGrupo.values.sum(),
+            saldosPorGrupo = propios.associate { it.grupo.id to (
+                (meDebenPorGrupo[it.grupo.id] ?: 0.0) - (deboPorGrupo[it.grupo.id] ?: 0.0)
+            ) },
+            miembrosPorGrupo = propios.associate { it.grupo.id to it.miembros },
+            gastosTotalesPorGrupo = propios.associate { grupo ->
+                grupo.grupo.id to grupo.gastos.filterNot { it.eliminado || it.esIngreso }.sumOf { it.cantidad }
+            },
+            ultimoGastoPorGrupo = propios.mapNotNull { grupo ->
+                grupo.gastos.filterNot { it.eliminado }
+                    .maxWithOrNull(compareBy<Gasto>({ it.fecha }, { it.id }))
+                    ?.let { grupo.grupo.id to it.nombre }
+            }.toMap(),
+            usuarioUuidActual = usuarioUuid
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), MisGruposUiState())
 
     val tiposGrupo: StateFlow<List<TipoGrupo>> = repository.allTiposGrupo
         .stateIn(
@@ -59,15 +135,39 @@ class GruposViewModel(private val repository: AppRepository) : ViewModel() {
         _idGrupoActual.value = idGrupo
     }
 
-    /** Gastos compartidos del grupo abierto en InfoGrupo. */
     val gastosGrupoActual: StateFlow<List<Gasto>> = _idGrupoActual
         .flatMapLatest { id -> if (id != null) repository.getGastosByGrupo(id) else flowOf(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val pantallaGrupo: StateFlow<GrupoDetalleUiState> = combine(
+        grupoDetalleActual,
+        gastosGrupoActual,
+        _usuarioUuidActual
+    ) { detalle, gastos, usuarioUuid ->
+        val miembroActual = detalle?.miembros?.firstOrNull {
+            it.usuarioUuid == usuarioUuid || (usuarioUuid.isNotBlank() && it.esUsuarioActual)
+        }?.id
+        val cantidadMiembros = detalle?.miembros?.size ?: 0
+        GrupoDetalleUiState(
+            detalle = detalle,
+            gastos = gastos,
+            idMiembroActual = miembroActual,
+            totalGastado = gastos.filterNot { it.eliminado || it.esIngreso }.sumOf { it.cantidad },
+            deudaPendiente = detalle?.deudas.orEmpty()
+                .filter { it.idMiembroDeudor == miembroActual && !it.saldada && !it.eliminado }
+                .sumOf { it.monto },
+            consumoPorMiembro = if (cantidadMiembros > 0) {
+                gastos.filterNot { it.eliminado || it.esIngreso }.sumOf { it.cantidad } / cantidadMiembros
+            } else 0.0,
+            ultimoGasto = gastos.maxByOrNull { it.fecha }?.nombre,
+            usuarioUuidActual = usuarioUuid,
+            categoriasDisponibles = gastos.map { it.categoriaPresupuesto }.distinct()
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), GrupoDetalleUiState())
+
     private val _borrador = MutableStateFlow(BorradorGrupo())
     val borrador: StateFlow<BorradorGrupo> = _borrador.asStateFlow()
 
-    /** Paso 1: CreateEditGroupScreen */
     fun guardarNombreYTipo(nombre: String, tipo: TipoGrupo) {
         _borrador.value = _borrador.value.copy(nombre = nombre.trim(), tipo = tipo)
     }

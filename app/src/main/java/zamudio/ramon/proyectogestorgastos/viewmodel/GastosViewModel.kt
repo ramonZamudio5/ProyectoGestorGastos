@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -16,11 +17,56 @@ import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.relation.GastoDetalle
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
+import zamudio.ramon.proyectogestorgastos.model.domain.buscarGastos
+import zamudio.ramon.proyectogestorgastos.model.domain.filtrarGastos
+
+data class PrincipalUiState(
+    val ultimosGastos: List<Gasto> = emptyList(),
+    val totalIngresos: Double = 0.0,
+    val totalGastos: Double = 0.0,
+    val distribucion: List<CategoriaGastoUiState> = emptyList(),
+    val categoriasDisponibles: List<CategoriaPresupuesto> = emptyList()
+)
+
+data class CategoriaGastoUiState(
+    val categoria: CategoriaPresupuesto,
+    val total: Double = 0.0,
+    val porcentajeDelTotal: Double = 0.0,
+    val limite: Double = 0.0,
+    val porcentajeDelLimite: Float = 0f,
+    val excedeLimite: Boolean = false
+)
+
+data class HistorialUiState(
+    val movimientos: List<Gasto> = emptyList(),
+    val movimientosFiltrados: List<Gasto> = emptyList(),
+    val textoBusqueda: String = "",
+    val filtro: String = "todo",
+    val categoriasDisponibles: List<CategoriaPresupuesto> = emptyList()
+)
+
+data class GraficosUiState(
+    val gastos: List<Gasto> = emptyList(),
+    val gastosFiltrados: List<Gasto> = emptyList(),
+    val filtro: String = "todo",
+    val totalGastos: Double = 0.0,
+    val presupuestoAsignado: Double = 0.0,
+    val promedioDiario: Double = 0.0,
+    val categorias: List<CategoriaGastoUiState> = emptyList(),
+    val categoriasDisponibles: List<CategoriaPresupuesto> = emptyList()
+)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GastosViewModel(private val repository: AppRepository) : ViewModel() {
 
     private val _usuarioUuid = MutableStateFlow("")
+    private val _filtroHistorial = MutableStateFlow("todo")
+    private val _busquedaHistorial = MutableStateFlow("")
+    private val _filtroGraficos = MutableStateFlow("todo")
+
+    private val categoriasPresupuesto = _usuarioUuid.flatMapLatest { uuid ->
+        if (uuid.isBlank()) flowOf(emptyList()) else repository.getCategoriasDeUsuario(uuid)
+    }
 
     fun establecerUsuario(usuarioUuid: String) {
         _usuarioUuid.value = usuarioUuid
@@ -48,12 +94,94 @@ class GastosViewModel(private val repository: AppRepository) : ViewModel() {
         )
 
     val totalIngresos: StateFlow<Double> = movimientos
-        .map { lista -> lista.filter { it.esIngreso }.sumOf { it.cantidad } }
+        .map { lista ->
+            val hoy = java.time.LocalDate.now()
+            lista.filter { it.esIngreso && it.fecha.year == hoy.year && it.fecha.month == hoy.month }
+                .sumOf { it.cantidad }
+        }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = 0.0
         )
+
+    val pantallaPrincipal: StateFlow<PrincipalUiState> = combine(gastos, totalIngresos, categoriasPresupuesto) { movimientos, ingresos, categorias ->
+        val hoy = java.time.LocalDate.now()
+        val movimientosDelMes = movimientos.filter { it.fecha.year == hoy.year && it.fecha.month == hoy.month }
+        val gastosDelMes = movimientosDelMes.filterNot { it.esIngreso }
+        val totalGastos = gastosDelMes.sumOf { it.cantidad }
+        PrincipalUiState(
+            ultimosGastos = movimientos.filterNot { it.esIngreso }.sortedByDescending { it.fecha }.take(3),
+            totalIngresos = ingresos,
+            totalGastos = totalGastos,
+            distribucion = crearEstadisticasCategoria(gastosDelMes, categorias),
+            categoriasDisponibles = movimientos.map { it.categoriaPresupuesto }.distinct()
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PrincipalUiState())
+
+    val pantallaHistorial: StateFlow<HistorialUiState> = combine(
+        gastos,
+        _filtroHistorial,
+        _busquedaHistorial
+    ) { movimientos, filtro, busqueda ->
+        val porBusqueda = buscarGastos(movimientos, busqueda)
+        HistorialUiState(
+            movimientos = movimientos,
+            movimientosFiltrados = filtrarGastos(porBusqueda, filtro),
+            textoBusqueda = busqueda,
+            filtro = filtro,
+            categoriasDisponibles = movimientos.map { it.categoriaPresupuesto }.distinct()
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HistorialUiState())
+
+    val pantallaGraficos: StateFlow<GraficosUiState> = combine(gastos, _filtroGraficos, categoriasPresupuesto) { movimientos, filtro, categorias ->
+        val filtrados = filtrarGastos(movimientos, filtro)
+        val fechaActual = java.time.LocalDate.now()
+        val gastoMes = filtrados.filter { it.fecha.year == fechaActual.year && it.fecha.month == fechaActual.month }
+        GraficosUiState(
+            gastos = movimientos,
+            gastosFiltrados = filtrados,
+            filtro = filtro,
+            totalGastos = filtrados.sumOf { it.cantidad },
+            presupuestoAsignado = categorias.sumOf { it.limite },
+            promedioDiario = gastoMes.sumOf { it.cantidad } / fechaActual.lengthOfMonth(),
+            categorias = crearEstadisticasCategoria(filtrados, categorias),
+            categoriasDisponibles = movimientos.map { it.categoriaPresupuesto }.distinct()
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), GraficosUiState())
+
+    private fun crearEstadisticasCategoria(
+        movimientos: List<Gasto>,
+        categoriasPresupuesto: List<zamudio.ramon.proyectogestorgastos.model.domain.CategoriaPresupuestoUsuario>
+    ): List<CategoriaGastoUiState> {
+        val total = movimientos.sumOf { it.cantidad }
+        val limites = categoriasPresupuesto.associate { it.categoria to it.limite }
+        val categoriasPresentes = movimientos.map { it.categoriaPresupuesto }.toSet() + limites.keys
+        return CategoriaPresupuesto.entries.filter { it in categoriasPresentes }.map { categoria ->
+            val gastado = movimientos.filter { it.categoriaPresupuesto == categoria }.sumOf { it.cantidad }
+            val limite = limites[categoria] ?: 0.0
+            CategoriaGastoUiState(
+                categoria = categoria,
+                total = gastado,
+                porcentajeDelTotal = if (total > 0.0) gastado / total * 100.0 else 0.0,
+                limite = limite,
+                porcentajeDelLimite = if (limite > 0.0) (gastado / limite).coerceIn(0.0, 1.0).toFloat() else 0f,
+                excedeLimite = limite > 0.0 && gastado > limite
+            )
+        }
+    }
+
+    fun actualizarBusquedaHistorial(texto: String) {
+        _busquedaHistorial.value = texto
+    }
+
+    fun actualizarFiltroHistorial(filtro: String) {
+        _filtroHistorial.value = filtro
+    }
+
+    fun actualizarFiltroGraficos(filtro: String) {
+        _filtroGraficos.value = filtro
+    }
 
     private val _gastoSeleccionado = MutableStateFlow<Gasto?>(null)
     val gastoSeleccionado: StateFlow<Gasto?> = _gastoSeleccionado.asStateFlow()
