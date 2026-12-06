@@ -116,7 +116,7 @@ fun RegisterScreen(
         TextField(
             value = nombre,
             onValueChange = { nombre = it },
-            placeholder = { Text("ej. Juan Carlos", color = GrayText) },
+            placeholder = { Text("ej. Juan Carlos", color = MaterialTheme.colorScheme.onSurfaceVariant) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
             shape = RoundedCornerShape(12.dp),
             singleLine = true,
@@ -159,7 +159,7 @@ fun RegisterScreen(
                 TextField(
                     value = primerApellido,
                     onValueChange = { primerApellido = it },
-                    placeholder = { Text("ej: Pérez", color = GrayText) },
+                    placeholder = { Text("ej: Pérez", color = MaterialTheme.colorScheme.onSurfaceVariant) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                     colors = customTextFieldColors,
                     shape = RoundedCornerShape(12.dp),
@@ -197,7 +197,7 @@ fun RegisterScreen(
                 TextField(
                     value = segundoApellido,
                     onValueChange = { segundoApellido = it },
-                    placeholder = { Text("ej: Gómez", color = GrayText) },
+                    placeholder = { Text("ej: Gómez", color = MaterialTheme.colorScheme.onSurfaceVariant) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                     colors = customTextFieldColors,
                     shape = RoundedCornerShape(12.dp),

@@ -39,7 +39,7 @@ fun PasswordRequirementsCard() {
         Text(
             text = "REQUISITOS DE SEGURIDAD",
             style = Typography.labelLarge.copy(fontSize = 10.sp),
-            color = Color(0xFF4B5563)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(12.dp))
         Row(
@@ -76,14 +76,14 @@ private fun RequisitoItem(
         Icon(
             painter = painterResource(R.drawable.ic_circle_empty),
             contentDescription = null,
-            tint = if (isMet) MaterialTheme.colorScheme.primary else Color(0xFF9CA3AF),
+            tint = if (isMet) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(16.dp)
         )
         Spacer(Modifier.width(6.dp))
         Text(
             text = text,
             style = Typography.bodyMedium.copy(fontSize = 12.sp),
-            color = if (isMet) MaterialTheme.colorScheme.onTertiary else Color(0xFF4B5563)
+            color = if (isMet) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

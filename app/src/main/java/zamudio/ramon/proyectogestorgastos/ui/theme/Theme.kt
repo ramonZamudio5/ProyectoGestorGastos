@@ -22,6 +22,8 @@ private val DarkColorScheme = darkColorScheme(
     onBackground = PurpleButton,
     surface = ScreenDarkBackground,
     onSurface = OffWhite,
+    surfaceVariant = TextFieldsDark,
+    onSurfaceVariant = TextSecondaryDark,
     tertiary = TextFieldsDark,
     onTertiary = OffWhite
 
@@ -43,6 +45,8 @@ private val LightColorScheme = lightColorScheme(
     surface = ScreenBackground,
     //color para el texto de las pantallas que no esta dentro de las cards tipo en el login el texto debajo del titulo
     onSurface = OffBlack,
+    surfaceVariant = GrayForm,
+    onSurfaceVariant = GrayText,
 
     tertiary = BackGroundPurple,
     onTertiary = OffBlack

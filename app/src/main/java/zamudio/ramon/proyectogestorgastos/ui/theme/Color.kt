@@ -11,6 +11,7 @@ val SecondaryDark = Color(0xFF514760)
 val DarkGray = Color(0xFF28262A)
 
 val TextFieldsDark = Color(0xFF251B35)
+val TextSecondaryDark = Color(0xFFC4BBD1)
 
 val BadgeBackground = Color(0xFFE9DFFF)
 
