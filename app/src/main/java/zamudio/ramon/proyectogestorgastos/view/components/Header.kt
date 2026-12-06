@@ -20,6 +20,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -88,11 +89,14 @@ fun Header(navControl: NavController, fotoPath: String? = null){
             }
             FotoIcono(
                 path = fotoPath,
-                respaldo = R.drawable.profile_picture,
+                respaldo = R.drawable.ic_avatar_default,
                 contentDescription = "Foto de perfil",
                 modifier = Modifier
                     .padding(end = 12.dp)
                     .size(40.dp)
+                    // Aro morado con un espacio entre el aro y la foto
+                    .border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                    .padding(3.dp)
                     .clip(CircleShape)
                     .clickable { navControl.navigate(Perfil) }
             )

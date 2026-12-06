@@ -16,6 +16,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -106,9 +107,12 @@ fun PerfilScreen(
                 Box(contentAlignment = Alignment.BottomEnd) {
                    FotoIcono(
                        path = usuario.fotoUrl,
-                       respaldo = R.drawable.profile_picture,
+                       respaldo = R.drawable.ic_avatar_default,
                        contentDescription = "foto de perfil",
-                       modifier = Modifier.size(100.dp).padding(4.dp).clip(CircleShape)
+                       modifier = Modifier.size(100.dp)
+                           .border(2.5.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                           .padding(5.dp)
+                           .clip(CircleShape)
                    )
                     Box{
                         IconButton(
