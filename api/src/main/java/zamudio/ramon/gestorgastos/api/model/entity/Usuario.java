@@ -4,6 +4,7 @@ package zamudio.ramon.gestorgastos.api.model.entity;
 import jakarta.persistence.*;
 import lombok.Data;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 
 import java.time.Instant;
@@ -36,7 +37,7 @@ public class Usuario {
     @Column(name = "fecha_nacimiento", nullable = false)
     private LocalDate fechaNacimiento;
 
-    @Column(name = "genero", length = 10, nullable = false)
+    @Column(name = "genero", length = 20, nullable = false)
     private String genero;
 
     @Column(name = "foto_url", length = 500)
@@ -46,7 +47,7 @@ public class Usuario {
     @Column(name = "creado_en", nullable = false, updatable = false)
     private Instant creadoEn;
 
-    @CreationTimestamp
+    @UpdateTimestamp
     @Column(name = "actualizado_en")
     private Instant actualizadoEn;
 

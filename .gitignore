@@ -18,3 +18,4 @@ local.properties
 api/target/
 api/uploads/
 api/src/main/resources/application-local.properties
+/.idea/httpRequests/
