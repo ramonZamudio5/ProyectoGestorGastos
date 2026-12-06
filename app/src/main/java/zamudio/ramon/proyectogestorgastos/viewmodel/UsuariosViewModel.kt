@@ -17,6 +17,7 @@ import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
 import zamudio.ramon.proyectogestorgastos.model.data.local.SesionUsuario
 import zamudio.ramon.proyectogestorgastos.model.data.local.SessionDataStore
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
+import zamudio.ramon.proyectogestorgastos.model.data.repository.AuthRepository
 import java.time.LocalDate
 
 /** Datos que se van juntando en los 3 pasos del registro antes de crear la cuenta. */
@@ -38,7 +39,8 @@ data class BorradorRegistro(
 @OptIn(ExperimentalCoroutinesApi::class)
 class UsuariosViewModel(
     private val repository: AppRepository,
-    private val sessionDataStore: SessionDataStore
+    private val sessionDataStore: SessionDataStore,
+    private val authRepository: AuthRepository
 ) : ViewModel() {
 
     // ==========================================
@@ -71,20 +73,18 @@ class UsuariosViewModel(
             return
         }
         viewModelScope.launch {
-            //todo: CONECTAR con retrofit -> authRepository.login(correoLimpio, password)
-            //cuando Spring responda con (token, uuid, nombre, correo, fotoUrl):
-            /*
+            val r = authRepository.login(correoLimpio, password)
+                .getOrElse { onResultado(it.message); return@launch }
+
             sessionDataStore.guardarSesion(
-                token = response.token,
-                usuarioUuid = response.uuid,
-                nombre = response.nombre,
-                correo = response.correo,
-                fotoUrl = response.fotoUrl
+                token = r.token,
+                usuarioUuid = r.usuarioId,
+                nombre = r.nombre,
+                correo = r.correo,
+                fotoUrl = r.fotoUrl
             )
-            repository.prepararDatosDeUsuario(response.uuid)
+            repository.prepararDatosDeUsuario(r.usuarioId)
             onResultado(null)
-            */
-            onResultado("Conecta el endpoint de login en Spring Boot.")
         }
     }
 
@@ -181,20 +181,26 @@ class UsuariosViewModel(
         }
 
         viewModelScope.launch {
-            //todo: conectar con Retrofit -> authRepository.registrar(datos, password)
-            // Al recibir éxito de Spring:
-            /*
+            val r = authRepository.registrar(
+                nombre = datos.nombre.trim(),
+                apellidoPaterno = datos.primerApellido.trim(),
+                apellidoMaterno = datos.segundoApellido.trim().ifBlank { null },
+                correo = datos.correo.trim().lowercase(),
+                password = password,
+                fechaNacimiento = datos.fechaNacimiento,
+                genero = datos.genero
+            ).getOrElse { onResultado(it.message); return@launch }
+
             sessionDataStore.guardarSesion(
-                token = response.token,
-                usuarioUuid = response.uuid,
-                nombre = response.nombre,
-                correo = response.correo
+                token = r.token,
+                usuarioUuid = r.usuarioId,
+                nombre = r.nombre,
+                correo = r.correo,
+                fotoUrl = r.fotoUrl
             )
-            repository.prepararDatosDeUsuario(response.uuid)
+            repository.prepararDatosDeUsuario(r.usuarioId)
             _borrador.value = BorradorRegistro()
             onResultado(null)
-            */
-            onResultado("Conecta el endpoint de registro en Spring Boot.")
         }
     }
 
