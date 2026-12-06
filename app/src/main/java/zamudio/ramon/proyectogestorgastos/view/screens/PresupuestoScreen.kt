@@ -50,9 +50,12 @@ import androidx.compose.ui.window.DialogProperties
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
+import zamudio.ramon.proyectogestorgastos.ui.theme.colorMontoIngreso
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.domain.CategoriaPresupuestoUsuario
+import zamudio.ramon.proyectogestorgastos.model.domain.MONTO_MAXIMO_PERMITIDO
+import zamudio.ramon.proyectogestorgastos.model.domain.esTextoMontoValido
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.ConfiguracionPresupuesto
 import zamudio.ramon.proyectogestorgastos.viewmodel.PresupuestoUiState
 import zamudio.ramon.proyectogestorgastos.view.components.AlertaPresupuesto
@@ -70,12 +73,12 @@ fun PresupuestoScreen(
     val categorias = uiState.categorias
     val configuracion = uiState.configuracion
     var categoriaEditando by remember { mutableStateOf<CategoriaPresupuestoUsuario?>(null) }
-    var mostrarEditorIngreso by remember { mutableStateOf(false) }
+    var mostrarEditorPresupuestoMensual by remember { mutableStateOf(false) }
     // Todo lo que se ajusta en pantalla se guarda en Room
     val alertaActiva = configuracion.alertaActiva
     val porcentajeAlerta = configuracion.porcentajeAlerta
     val cantidadFija = configuracion.modoCantidadFija
-    val ingresoMensual = configuracion.ingresoMensual
+    val presupuestoMensual = configuracion.ingresoMensual
     val gastosObligados = uiState.gastosObligados
     val disponibleMensual = uiState.disponibleMensual
 
@@ -86,11 +89,10 @@ fun PresupuestoScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             EstadisticasPresupuesto(
-                ingresos = ingresoMensual,
-                gastosObligados = gastosObligados,
-                disponible = disponibleMensual,
-                onAjustarPresupuesto = { categoriaEditando = categorias.firstOrNull() },
-                onEditarIngresos = { mostrarEditorIngreso = true }
+                presupuestoMensual = presupuestoMensual,
+                asignadoCategorias = gastosObligados,
+                sinAsignar = disponibleMensual,
+                onEditarPresupuestoMensual = { mostrarEditorPresupuestoMensual = true }
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
@@ -99,6 +101,7 @@ fun PresupuestoScreen(
                 }
                 Text("${categorias.count { it.limite > 0 }} de ${categorias.size} activas", style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
             }
+            EstadoAsignacionPresupuesto(presupuestoMensual, gastosObligados)
             Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.tertiary, RoundedCornerShape(10.dp)).padding(3.dp)) {
                 SelectorAsignacion("＄ Por Cantidad", cantidadFija, Modifier.weight(1f)) {
                     onGuardarConfiguracion(configuracion.copy(modoCantidadFija = true))
@@ -132,7 +135,8 @@ fun PresupuestoScreen(
         EditorCategoriaBottomSheet(
             categoria = categoria,
             modoCantidadFija = cantidadFija,
-            presupuestoDisponible = disponibleMensual,
+            presupuestoMensual = presupuestoMensual,
+            asignadoOtrasCategorias = (gastosObligados - categoria.limite).coerceAtLeast(0.0),
             onDismiss = { categoriaEditando = null },
             onConfirmar = { nuevoLimite ->
                 onActualizarLimite(categoria.categoria, nuevoLimite)
@@ -141,45 +145,70 @@ fun PresupuestoScreen(
         )
     }
 
-    if (mostrarEditorIngreso) {
-        EditorIngresoMensualDialog(
-            ingresoActual = ingresoMensual,
-            onDismiss = { mostrarEditorIngreso = false },
-            onGuardar = { nuevoIngreso ->
-                onGuardarConfiguracion(configuracion.copy(ingresoMensual = nuevoIngreso))
-                mostrarEditorIngreso = false
+    if (mostrarEditorPresupuestoMensual) {
+        EditorPresupuestoMensualDialog(
+            presupuestoActual = presupuestoMensual,
+            totalAsignadoCategorias = gastosObligados,
+            onDismiss = { mostrarEditorPresupuestoMensual = false },
+            onGuardar = { nuevoPresupuesto ->
+                onGuardarConfiguracion(configuracion.copy(ingresoMensual = nuevoPresupuesto))
+                mostrarEditorPresupuestoMensual = false
             }
         )
     }
 }
 
 @Composable
-private fun EditorIngresoMensualDialog(
-    ingresoActual: Double,
+private fun EstadoAsignacionPresupuesto(presupuestoMensual: Double, totalAsignado: Double) {
+    val faltaPorAsignar = presupuestoMensual - totalAsignado
+    val (mensaje, color) = when {
+        presupuestoMensual <= 0.0 -> "Define tu presupuesto mensual para asignarlo a tus categorías." to MaterialTheme.colorScheme.error
+        faltaPorAsignar < 0.0 -> "⚠ Las categorías superan tu presupuesto por \$${(-faltaPorAsignar).formatoDinero()} MXN." to MaterialTheme.colorScheme.error
+        faltaPorAsignar == 0.0 -> "✓ Todo tu presupuesto mensual está asignado." to colorMontoIngreso()
+        else -> "✓ Asignaciones dentro del presupuesto. Quedan \$${faltaPorAsignar.formatoDinero()} MXN por asignar." to colorMontoIngreso()
+    }
+    Text(mensaje, style = Typography.labelSmall, color = color, fontWeight = FontWeight.SemiBold)
+}
+
+@Composable
+private fun EditorPresupuestoMensualDialog(
+    presupuestoActual: Double,
+    totalAsignadoCategorias: Double,
     onDismiss: () -> Unit,
     onGuardar: (Double) -> Unit
 ) {
-    var montoTexto by remember(ingresoActual) { mutableStateOf(ingresoActual.toLong().toString()) }
-    val monto = montoTexto.toDoubleOrNull()
+    var montoTexto by remember(presupuestoActual) {
+        mutableStateOf(if (presupuestoActual > 0) presupuestoActual.toLong().toString() else "")
+    }
+    val monto = montoTexto.replace(",", ".").toDoubleOrNull()
+    val error = when {
+        montoTexto.isBlank() -> null
+        monto == null || monto <= 0.0 -> "Ingresa un monto mayor a 0."
+        monto > MONTO_MAXIMO_PERMITIDO -> "El monto no puede ser mayor a \$${MONTO_MAXIMO_PERMITIDO.formatoDinero()}."
+        monto < totalAsignadoCategorias -> "No puede ser menor a lo asignado en tus categorías (\$${totalAsignadoCategorias.formatoDinero()})."
+        else -> null
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Editar ingreso mensual", style = Typography.titleMedium, fontWeight = FontWeight.Bold) },
+        title = { Text("Editar presupuesto mensual", style = Typography.titleMedium, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Actualiza el ingreso mensual para recalcular el disponible del presupuesto.", style = Typography.bodyMedium)
+                Text("Este monto es la base para repartir tu dinero entre las categorías.", style = Typography.bodyMedium)
                 OutlinedTextField(
                     value = montoTexto,
-                    onValueChange = { nuevo -> if (nuevo.all { it.isDigit() || it == '.' }) montoTexto = nuevo },
+                    onValueChange = { nuevo -> if (esTextoMontoValido(nuevo)) montoTexto = nuevo },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Ingreso mensual") },
+                    label = { Text("Presupuesto mensual") },
                     suffix = { Text("MXN") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true
+                    singleLine = true,
+                    isError = error != null,
+                    supportingText = error?.let { { Text(it) } }
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = { monto?.let(onGuardar) }, enabled = monto != null && monto > 0) {
+            TextButton(onClick = { monto?.let(onGuardar) }, enabled = monto != null && error == null) {
                 Text("Guardar", color = PurpleButton)
             }
         },
@@ -202,21 +231,27 @@ private fun SelectorAsignacion(texto: String, seleccionado: Boolean, modifier: M
 private fun EditorCategoriaBottomSheet(
     categoria: CategoriaPresupuestoUsuario,
     modoCantidadFija: Boolean,
-    presupuestoDisponible: Double,
+    presupuestoMensual: Double,
+    asignadoOtrasCategorias: Double,
     onDismiss: () -> Unit,
     onConfirmar: (Double) -> Unit
 ) {
+    val maximoAsignable = (presupuestoMensual - asignadoOtrasCategorias).coerceAtLeast(0.0)
     var modoFijo by remember(categoria.nombre, modoCantidadFija) { mutableStateOf(modoCantidadFija) }
     var cantidadTexto by remember(categoria.nombre, modoCantidadFija) {
         mutableStateOf(
             if (modoCantidadFija) categoria.limite.toLong().toString()
-            else (categoria.limite / presupuestoDisponible * 100.0).toInt().toString()
+            else calcularPorcentajeDelPresupuesto(categoria.limite, presupuestoMensual).toInt().toString()
         )
     }
-    val valor by remember(cantidadTexto) { mutableDoubleStateOf(cantidadTexto.toDoubleOrNull() ?: 0.0) }
-    val porcentaje = if (presupuestoDisponible == 0.0) 0.0 else valor / presupuestoDisponible * 100.0
-    val montoAsignado = if (modoFijo) valor else presupuestoDisponible * (valor / 100.0)
-    val quedaLibre = (presupuestoDisponible - montoAsignado).coerceAtLeast(0.0)
+    val valor by remember(cantidadTexto) { mutableDoubleStateOf(cantidadTexto.replace(",", ".").toDoubleOrNull() ?: 0.0) }
+    val montoAsignado = if (modoFijo) valor else presupuestoMensual * (valor / 100.0)
+    val quedaLibre = (maximoAsignable - montoAsignado).coerceAtLeast(0.0)
+    val errorAsignacion = when {
+        presupuestoMensual <= 0.0 -> "Primero define tu presupuesto mensual."
+        montoAsignado > maximoAsignable -> "Solo puedes asignar hasta \$${maximoAsignable.formatoDinero()} MXN a esta categoría."
+        else -> null
+    }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -247,30 +282,32 @@ private fun EditorCategoriaBottomSheet(
                     }
                     Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.tertiary, RoundedCornerShape(10.dp)).padding(3.dp)) {
                         SelectorAsignacion("＄ Monto Fijo", modoFijo, Modifier.weight(1f)) {
-                            if (!modoFijo) cantidadTexto = (presupuestoDisponible * valor / 100.0).toLong().toString()
+                            if (!modoFijo) cantidadTexto = (presupuestoMensual * valor / 100.0).toLong().toString()
                             modoFijo = true
                         }
                         SelectorAsignacion("% Porcentaje", !modoFijo, Modifier.weight(1f)) {
-                            if (modoFijo) cantidadTexto = (valor / presupuestoDisponible * 100.0).toInt().toString()
+                            if (modoFijo) cantidadTexto = calcularPorcentajeDelPresupuesto(valor, presupuestoMensual).toInt().toString()
                             modoFijo = false
                         }
                     }
                     OutlinedTextField(
                         value = cantidadTexto,
-                        onValueChange = { value -> if (value.all { it.isDigit() || it == '.' }) cantidadTexto = value },
+                        onValueChange = { value -> if (esTextoMontoValido(value)) cantidadTexto = value },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text(if (modoFijo) "Monto fijo (MXN)" else "Porcentaje del presupuesto") },
                         suffix = { Text(if (modoFijo) "MXN" else "%") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(12.dp),
+                        isError = errorAsignacion != null,
+                        supportingText = errorAsignacion?.let { { Text(it) } }
                     )
                     Text(
                         if (modoFijo) "\$${valor.formatoDinero()} MXN" else "\$${montoAsignado.formatoDinero()} MXN (${valor.formatoDinero()}%)",
                         modifier = Modifier.fillMaxWidth(), style = Typography.headlineSmall,
                         color = PurpleButton, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
                     )
-                    Text("De un fondo disponible de \$${presupuestoDisponible.formatoDinero()} MXN", modifier = Modifier.fillMaxWidth(), style = Typography.labelSmall, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("De un presupuesto mensual de \$${presupuestoMensual.formatoDinero()} MXN", modifier = Modifier.fillMaxWidth(), style = Typography.labelSmall, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(-500, 500, 1000, 2000).forEach { ajuste ->
                             Button(
@@ -291,13 +328,16 @@ private fun EditorCategoriaBottomSheet(
                     Button(
                         onClick = { onConfirmar(montoAsignado) }, modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(11.dp), colors = ButtonDefaults.buttonColors(containerColor = PurpleButton),
-                        enabled = montoAsignado > 0
+                        enabled = errorAsignacion == null && cantidadTexto.isNotBlank()
                     ) { Text("✓  Confirmar y Aplicar (\$${montoAsignado.formatoDinero()} MXN)", color = OffWhite, style = Typography.labelLarge) }
                 }
             }
         }
     }
 }
+
+private fun calcularPorcentajeDelPresupuesto(monto: Double, presupuestoMensual: Double): Double =
+    if (presupuestoMensual <= 0.0) 0.0 else monto / presupuestoMensual * 100.0
 
 @Preview(showBackground = true)
 @Composable

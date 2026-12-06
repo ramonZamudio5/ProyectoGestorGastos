@@ -97,7 +97,7 @@ fun RegisterPasswordScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            PasswordRequirementsCard()
+            PasswordRequirementsCard(password)
 
             Spacer(Modifier.height(24.dp))
 

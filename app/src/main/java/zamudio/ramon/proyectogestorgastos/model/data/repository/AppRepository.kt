@@ -76,9 +76,10 @@ class AppRepository(
             limitePresupuestoDao.observarDeUsuario(usuarioUuid),
             gastoDao.getMovimientosDetalleDeUsuario(usuarioUuid)
         ) { limites, movimientosDetalle ->
+            val mesActual = java.time.YearMonth.now()
             val gastadoPorCategoria = movimientosDetalle.asSequence()
                 .map { it.gasto }
-                .filter { !it.esIngreso && it.idGrupo == null }
+                .filter { !it.esIngreso && it.idGrupo == null && java.time.YearMonth.from(it.fecha) == mesActual }
                 .groupBy { it.categoriaPresupuesto }
                 .mapValues { (_, gastos) -> gastos.sumOf { it.cantidad } }
 

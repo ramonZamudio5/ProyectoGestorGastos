@@ -55,12 +55,12 @@ fun HistorialScreen(
                 unfocusedBorderColor = Color.Transparent, disabledBorderColor = Color.Transparent,
                 errorBorderColor = Color.Transparent), shape = RoundedCornerShape(10.dp))
             Spacer(Modifier.size(10.dp))
-            RowDeFiltros(uiState.categoriasDisponibles, uiState.filtro, onFiltroSelected = onFiltroChange)
+            RowDeFiltros(uiState.categoriasDisponibles, uiState.filtro, mostrarFiltroIngresos = true, onFiltroSelected = onFiltroChange)
             Spacer(Modifier.size(10.dp))
             Column(modifier = Modifier.background(color= MaterialTheme.colorScheme.secondary, shape= RoundedCornerShape(10.dp)).padding(10.dp)) {
                 if (uiState.movimientosFiltrados.isEmpty()) {
                     Text(
-                        if (uiState.movimientos.isEmpty()) "Aún no registras gastos." else "No hay movimientos que coincidan con \"${uiState.textoBusqueda}\".",
+                        obtenerMensajeHistorialVacio(uiState),
                         Modifier.padding(6.dp), color = MaterialTheme.colorScheme.onSecondary
                     )
                 } else {
@@ -69,6 +69,15 @@ fun HistorialScreen(
             }
         }
     }
+}
+
+private fun obtenerMensajeHistorialVacio(uiState: HistorialUiState): String = when {
+    uiState.movimientos.isEmpty() -> "Aún no registras movimientos."
+    uiState.textoBusqueda.isNotBlank() -> "No hay movimientos que coincidan con \"${uiState.textoBusqueda}\"."
+    uiState.filtro.equals("dia", ignoreCase = true) -> "No tienes movimientos registrados hoy."
+    uiState.filtro.equals("mes", ignoreCase = true) -> "No tienes movimientos registrados este mes."
+    uiState.filtro.equals("ingresos", ignoreCase = true) -> "Aún no registras ingresos."
+    else -> "No tienes gastos en esta categoría."
 }
 
 @Preview(showBackground = true)

@@ -102,8 +102,9 @@ fun ColumnaGastosPorFiltro(
 
             "$nombreMes ${it.fecha.year}"
         }
+        "ingresos" -> gastos.groupBy { "Tus ingresos" }
         else -> {
-            gastos.filter { it.categoriaPresupuesto.name.equals(filtro, ignoreCase = true) }
+            gastos.filter { !it.esIngreso && it.categoriaPresupuesto.name.equals(filtro, ignoreCase = true) }
                 .groupBy { it.categoriaPresupuesto.nombre }
         }
     }
@@ -134,6 +135,7 @@ fun ColumnaGastosPorFiltro(
 fun RowDeFiltros(
     categorias: List<CategoriaPresupuesto>,
     filtroSeleccionado: String,
+    mostrarFiltroIngresos: Boolean = false,
     onFiltroSelected: (String) -> Unit
 ) {
     LazyRow(
@@ -160,6 +162,15 @@ fun RowDeFiltros(
                 seleccionado = filtroSeleccionado.equals("mes", ignoreCase = true),
                 onClick = { onFiltroSelected("mes") }
             )
+        }
+        if (mostrarFiltroIngresos) {
+            item {
+                FiltroChip(
+                    texto = "Ingresos",
+                    seleccionado = filtroSeleccionado.equals("ingresos", ignoreCase = true),
+                    onClick = { onFiltroSelected("ingresos") }
+                )
+            }
         }
         items(categorias) { tipo ->
             val esSeleccionado = filtroSeleccionado.equals(tipo.name, ignoreCase = true)
@@ -231,7 +242,7 @@ fun BannerGasto(gasto: Gasto, onEditar: (() -> Unit)? = null, onEliminar: (() ->
             Text(gasto.nombre.lowercase()
                 .replaceFirstChar { it.titlecase() }, style = Typography.titleMedium, color = MaterialTheme.colorScheme.onSecondary)
             Text(
-                "${if (gasto.esIngreso) "Ingreso" else gasto.categoriaPresupuesto.nombre} • ${gasto.fecha.dayOfMonth}/${gasto.fecha.month}",
+                "${if (gasto.esIngreso) "Ingreso" else gasto.categoriaPresupuesto.nombre} • ${gasto.fecha.dayOfMonth} ${gasto.fecha.month.getDisplayName(TextStyle.SHORT, Locale("es", "MX")).replaceFirstChar { it.titlecase() }}",
                 style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSecondary
             )
         }
@@ -285,7 +296,44 @@ fun BannerGasto(gasto: Gasto, onEditar: (() -> Unit)? = null, onEliminar: (() ->
 }
 
 @Composable
-fun BannerBalance(gastos: Double, ingresos: Double) {
+fun BannerPresupuestoDelMes(gastadoDelMes: Double, presupuestoMensual: Double, ingresosDelMes: Double) {
+    Column(
+        Modifier
+            .background(color = MaterialTheme.colorScheme.secondary, shape = RoundedCornerShape(10.dp))
+            .fillMaxWidth()
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text("TU PRESUPUESTO DEL MES", style = Typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (presupuestoMensual <= 0.0) {
+            Text("Aún no defines tu presupuesto del mes. Hazlo en la sección Presupuesto.",
+                style = Typography.bodySmall, color = MaterialTheme.colorScheme.onSecondary)
+            return@Column
+        }
+        val proporcionGastada = (gastadoDelMes / presupuestoMensual).coerceIn(0.0, 1.0).toFloat()
+        val colorBarra = if (gastadoDelMes > presupuestoMensual * 0.9) MaterialTheme.colorScheme.error else PurpleButton
+        Text(
+            "Llevas $${gastadoDelMes.formatoDinero()} de tus $${presupuestoMensual.formatoDinero()} presupuestados",
+            style = Typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondary
+        )
+        Box(Modifier.fillMaxWidth().height(8.dp).background(MaterialTheme.colorScheme.tertiary, RoundedCornerShape(8.dp))) {
+            Box(Modifier.fillMaxWidth(proporcionGastada).height(8.dp).background(colorBarra, RoundedCornerShape(8.dp)))
+        }
+        Text(
+            "Te quedan $${(presupuestoMensual - gastadoDelMes).coerceAtLeast(0.0).formatoDinero()} por gastar este mes",
+            style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (presupuestoMensual > ingresosDelMes) {
+            Text(
+                "⚠ Tu presupuesto supera tus ingresos de este mes ($${ingresosDelMes.formatoDinero()} MXN).",
+                style = Typography.labelSmall, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+}
+
+@Composable
+fun BannerBalance(balanceTotal: Double, gastosDelMes: Double, ingresosDelMes: Double) {
     var oculto by remember { mutableStateOf(false) }
     Column(
         Modifier
@@ -305,8 +353,7 @@ fun BannerBalance(gastos: Double, ingresos: Double) {
         }
         Spacer(Modifier.size(5.dp))
         Row(verticalAlignment = Alignment.Bottom) {
-            val balance = ingresos - gastos
-            Text(if (oculto) "$ ••••" else "$${"%.2f".format(balance)}", style = Typography.headlineLarge, color = MaterialTheme.colorScheme.onSecondary)
+            Text(if (oculto) "$ ••••" else "${if (balanceTotal < 0) "-" else ""}$${kotlin.math.abs(balanceTotal).formatoDinero()}", style = Typography.headlineLarge, color = MaterialTheme.colorScheme.onSecondary)
             Spacer(Modifier.width(4.dp))
             Text("MXN", style = Typography.bodySmall, color = MaterialTheme.colorScheme.onSecondary)
         }
@@ -328,7 +375,7 @@ fun BannerBalance(gastos: Double, ingresos: Double) {
                         tint = DarkGray, modifier = Modifier.rotate(180f))
                     Text("Ingresos del mes", style = Typography.labelMedium, color = DarkGray)
                 }
-                Text(if (oculto) "+$ ••••" else "+$${ingresos}", style = Typography.titleMedium, color = DarkGray)
+                Text(if (oculto) "+$ ••••" else "+$${ingresosDelMes.formatoDinero()}", style = Typography.titleMedium, color = DarkGray)
             }
             Column(
                 Modifier
@@ -340,7 +387,7 @@ fun BannerBalance(gastos: Double, ingresos: Double) {
                         tint = DarkGray)
                     Text("Gastos del mes", style = Typography.labelMedium, color = DarkGray)
                 }
-                Text(if (oculto) "-$ ••••" else "-$${gastos}", style = Typography.titleMedium, color = DarkGray)
+                Text(if (oculto) "-$ ••••" else "-$${gastosDelMes.formatoDinero()}", style = Typography.titleMedium, color = DarkGray)
             }
         }
     }
@@ -355,7 +402,7 @@ fun BannerDistribucion(distribucion: List<CategoriaGastoUiState>) {
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("Distribución de Gastos", style = Typography.titleMedium,
+        Text("¿En qué se fue tu dinero este mes?", style = Typography.titleMedium,
             color = MaterialTheme.colorScheme.onSecondary)
 
         Row(
@@ -580,5 +627,5 @@ fun ColumnaGastosVSEstimado(categorias: List<CategoriaGastoUiState>) {
 @Preview(showBackground = true)
 @Composable
 fun BannerGastoPreview() {
-    BannerBalance(getGastosTotales(emptyList()), 40000.0)
+    BannerBalance(40000.0, getGastosTotales(emptyList()), 40000.0)
 }

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "sesion_usuario_prefs")
 
@@ -23,7 +24,9 @@ data class SesionUsuario(
     val correo: String = "",
     val fotoUrl: String? = null,
     val biometriaActiva: Boolean = false,
-    val temaOscuro: Boolean = false
+    val temaOscuro: Boolean = false,
+    val genero: String = "",
+    val fechaNacimiento: LocalDate? = null
 ){
     val estaAutenticado: Boolean
         get() = token.isNotBlank() && usuarioUuid.isNotBlank()
@@ -53,16 +56,31 @@ class SessionDataStore(private val context: Context){
             else throw exception
         }
         .map { prefs ->
+            val uuid = prefs[Keys.USUARIO_UUID].orEmpty()
             SesionUsuario(
                 token = prefs[Keys.TOKEN].orEmpty(),
-                usuarioUuid = prefs[Keys.USUARIO_UUID].orEmpty(),
+                usuarioUuid = uuid,
                 nombre = prefs[Keys.NOMBRE].orEmpty(),
                 correo = prefs[Keys.CORREO].orEmpty(),
                 fotoUrl = prefs[Keys.FOTO_URL],
                 biometriaActiva = prefs[Keys.BIOMETRIA_ACTIVA] ?: false,
-                temaOscuro = prefs[Keys.TEMA_OSCURO] ?: false
+                temaOscuro = prefs[Keys.TEMA_OSCURO] ?: false,
+                genero = prefs[claveGenero(uuid)].orEmpty(),
+                fechaNacimiento = prefs[claveFechaNacimiento(uuid)]?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
             )
         }
+
+    private fun claveGenero(usuarioUuid: String) = stringPreferencesKey("genero_$usuarioUuid")
+
+    private fun claveFechaNacimiento(usuarioUuid: String) = stringPreferencesKey("fecha_nacimiento_$usuarioUuid")
+
+    suspend fun guardarGeneroYFechaNacimiento(usuarioUuid: String, genero: String, fechaNacimiento: LocalDate?) {
+        if (usuarioUuid.isBlank()) return
+        context.dataStore.edit { prefs ->
+            if (genero.isNotBlank()) prefs[claveGenero(usuarioUuid)] = genero
+            if (fechaNacimiento != null) prefs[claveFechaNacimiento(usuarioUuid)] = fechaNacimiento.toString()
+        }
+    }
 
     val temaOscuroFlow: Flow<Boolean> = sesionFlow.map { it.temaOscuro }
 

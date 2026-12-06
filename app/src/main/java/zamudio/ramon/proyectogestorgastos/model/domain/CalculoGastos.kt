@@ -15,7 +15,8 @@ fun filtrarGastos(gastos: List<Gasto>, filtro: String): List<Gasto> {
         "todo" -> gastos
         "dia" -> gastos.filter { it.fecha == hoy }
         "mes" -> gastos.filter { it.fecha.year == hoy.year && it.fecha.month == hoy.month }
-        else -> gastos.filter { it.categoriaPresupuesto.name.equals(filtro, ignoreCase = true) }
+        "ingresos" -> gastos.filter { it.esIngreso }
+        else -> gastos.filter { !it.esIngreso && it.categoriaPresupuesto.name.equals(filtro, ignoreCase = true) }
     }
 }
 

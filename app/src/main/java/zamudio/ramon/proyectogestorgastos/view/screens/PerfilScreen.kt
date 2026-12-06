@@ -213,8 +213,8 @@ private fun EditarDatosDialog(
     // Mismas opciones que en el registro
     val opcionesGenero = listOf("Femenino", "Masculino", "No binario", "Prefiero no decirlo")
     var nombre by remember { mutableStateOf(usuario.nombre) }
-    var genero by remember { mutableStateOf("") }
-    var fecha by remember { mutableStateOf<LocalDate?>(null) }
+    var genero by remember { mutableStateOf(usuario.genero) }
+    var fecha by remember { mutableStateOf(usuario.fechaNacimiento) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -329,8 +329,8 @@ fun TarjetaDatosPersonales(usuario: SesionUsuario, onEditar: () -> Unit = {}) {
         }
 
         CampoDatoPersonal("Nombre completo", usuario.nombre.ifBlank { "—" })
-        CampoDatoPersonal("Género", "—")
-        CampoDatoPersonal("Fecha de nacimiento", "—")
+        CampoDatoPersonal("Género", usuario.genero.ifBlank { "—" })
+        CampoDatoPersonal("Fecha de nacimiento", usuario.fechaNacimiento?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) ?: "—")
         CampoDatoPersonal("Correo electrónico", usuario.correo.ifBlank { "—" },
             true,"El correo electrónico no puede ser modificado por seguridad.")
     }

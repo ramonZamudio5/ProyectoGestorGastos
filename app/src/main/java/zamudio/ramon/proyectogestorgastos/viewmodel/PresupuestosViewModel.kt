@@ -50,7 +50,7 @@ class PresupuestosViewModel(private val repository: AppRepository) : ViewModel()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ConfiguracionPresupuesto(usuarioUuid = ""))
 
     val pantallaPresupuesto: StateFlow<PresupuestoUiState> = combine(categorias, configuracion) { categorias, configuracion ->
-        val gastado = categorias.sumOf { it.gastado }
+        val asignado = categorias.sumOf { it.limite }
         val alertas = if (configuracion.alertaActiva) {
             categorias.filter {
                 it.limite > 0.0 && it.gastado / it.limite * 100.0 >= configuracion.porcentajeAlerta
@@ -61,8 +61,8 @@ class PresupuestosViewModel(private val repository: AppRepository) : ViewModel()
         PresupuestoUiState(
             categorias = categorias,
             configuracion = configuracion,
-            gastosObligados = gastado,
-            disponibleMensual = (configuracion.ingresoMensual - gastado).coerceAtLeast(0.0),
+            gastosObligados = asignado,
+            disponibleMensual = (configuracion.ingresoMensual - asignado).coerceAtLeast(0.0),
             categoriasEnAlerta = alertas
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PresupuestoUiState())

@@ -66,6 +66,11 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 import zamudio.ramon.proyectogestorgastos.ui.theme.estiloCalendarioSegunTema
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import java.time.LocalDate
+import java.time.YearMonth
+import zamudio.ramon.proyectogestorgastos.view.components.formatoDinero
+import zamudio.ramon.proyectogestorgastos.model.domain.MONTO_MAXIMO_PERMITIDO
+import zamudio.ramon.proyectogestorgastos.model.domain.calcularGastadoEnElMes
+import zamudio.ramon.proyectogestorgastos.model.domain.esTextoMontoValido
 import java.time.format.DateTimeFormatter
 
 @Composable
@@ -74,6 +79,8 @@ fun RegistroGastoScreen(
     tarjetasDisponibles: List<TarjetaPago> = emptyList(),
     categoriasDeGasto: List<String> = CategoriaPresupuesto.entries.map { it.nombre },
     gastoInicial: Gasto? = null,
+    presupuestoMensual: Double = 0.0,
+    gastosRegistrados: List<Gasto> = emptyList(),
     onAgregarTarjeta: () -> Unit = {},
     onGuardar: (gasto: Gasto, categoria: String) -> Unit = { _, _ -> }
 ) {
@@ -135,7 +142,7 @@ fun RegistroGastoScreen(
             )
             CampoRegistro(
                 if (esGasto) "Monto del gasto" else "Monto del ingreso",
-                monto, { monto = it }, "0.00", KeyboardType.Decimal
+                monto, { if (esTextoMontoValido(it)) monto = it }, "0.00", KeyboardType.Decimal
             )
             CampoRegistro(
                 if (esGasto) "Descripción del gasto" else "Descripción del ingreso",
@@ -223,11 +230,18 @@ fun RegistroGastoScreen(
                 val fechaElegida = convertirTextoAFecha(fecha)
                 val error = when {
                     cantidad == null || cantidad <= 0 -> "Ingresa un monto mayor a 0"
+                    cantidad > MONTO_MAXIMO_PERMITIDO -> "El monto no puede ser mayor a \$${MONTO_MAXIMO_PERMITIDO.formatoDinero()}"
                     categoria.isBlank() -> "Selecciona una categoría"
                     pagoSeleccionado == null -> if (esGasto) "Selecciona el tipo de pago" else "Selecciona el método de recepción"
                     requiereTarjeta && tarjetaSeleccionada == null -> "Selecciona la tarjeta con la que pagaste"
                     fechaElegida == null -> "Selecciona la fecha"
                     fechaElegida.isAfter(LocalDate.now()) -> "La fecha no puede ser posterior a hoy"
+                    esGasto && presupuestoMensual > 0.0 -> {
+                        val disponible = presupuestoMensual - calcularGastadoEnElMes(gastosRegistrados, YearMonth.from(fechaElegida), gastoInicial?.id)
+                        if (cantidad > disponible) {
+                            "El gasto supera tu presupuesto mensual disponible (\$${disponible.coerceAtLeast(0.0).formatoDinero()} MXN)"
+                        } else null
+                    }
                     else -> null
                 }
                 if (error != null || cantidad == null || pagoSeleccionado == null || fechaElegida == null) {

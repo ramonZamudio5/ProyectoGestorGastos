@@ -198,6 +198,7 @@ class UsuariosViewModel(
                 correo = r.correo,
                 fotoUrl = r.fotoUrl
             )
+            sessionDataStore.guardarGeneroYFechaNacimiento(r.usuarioId, datos.genero, datos.fechaNacimiento)
             repository.prepararDatosDeUsuario(r.usuarioId)
             _borrador.value = BorradorRegistro()
             onResultado(null)
@@ -214,6 +215,7 @@ class UsuariosViewModel(
         viewModelScope.launch {
             // todo: Enviar PUT /api/usuarios/perfil a Spring Boot
             sessionDataStore.actualizarPerfil(nombre = nombre.trim(), fotoUrl = actual.fotoUrl)
+            sessionDataStore.guardarGeneroYFechaNacimiento(actual.usuarioUuid, genero, fechaNacimiento)
         }
     }
 

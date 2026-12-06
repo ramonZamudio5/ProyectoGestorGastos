@@ -127,6 +127,8 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
     val borradorGrupo by gruposViewModel.borrador.collectAsStateWithLifecycle()
     val tiposGrupo by gruposViewModel.tiposGrupo.collectAsStateWithLifecycle()
     val gastoEditando by gastosViewModel.gastoSeleccionado.collectAsStateWithLifecycle()
+    val presupuestoUiState by presupuestosViewModel.pantallaPresupuesto.collectAsStateWithLifecycle()
+    val gastosRegistrados by gastosViewModel.gastos.collectAsStateWithLifecycle()
     var tarjetaEditando by remember { mutableStateOf<TarjetaPago?>(null) }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -268,6 +270,7 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
                 val uiState by gastosViewModel.pantallaPrincipal.collectAsStateWithLifecycle()
                 PrincipalScreen(
                     uiState = uiState,
+                    presupuestoMensual = presupuestoUiState.configuracion.ingresoMensual,
                     onNavigateToRegistroGasto = navigateToRegistroMovimiento,
                     onNavigateToHistorial = navigateToHistorial
                 )
@@ -321,6 +324,8 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
                     innerPadding = PaddingValues(),
                     tarjetasDisponibles = tarjetas,
                     gastoInicial = null,
+                    presupuestoMensual = presupuestoUiState.configuracion.ingresoMensual,
+                    gastosRegistrados = gastosRegistrados,
                     onAgregarTarjeta = {
                         tarjetaEditando = null
                         navController.navigate(RegistrarTarjeta)
@@ -354,6 +359,8 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
                         innerPadding = PaddingValues(),
                         tarjetasDisponibles = tarjetas,
                         gastoInicial = gasto,
+                        presupuestoMensual = presupuestoUiState.configuracion.ingresoMensual,
+                        gastosRegistrados = gastosRegistrados,
                         onAgregarTarjeta = {
                             tarjetaEditando = null
                             navController.navigate(RegistrarTarjeta)

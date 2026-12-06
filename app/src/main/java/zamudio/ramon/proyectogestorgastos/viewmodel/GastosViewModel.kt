@@ -24,6 +24,7 @@ data class PrincipalUiState(
     val ultimosGastos: List<Gasto> = emptyList(),
     val totalIngresos: Double = 0.0,
     val totalGastos: Double = 0.0,
+    val balanceTotal: Double = 0.0,
     val distribucion: List<CategoriaGastoUiState> = emptyList(),
     val categoriasDisponibles: List<CategoriaPresupuesto> = emptyList()
 )
@@ -105,7 +106,7 @@ class GastosViewModel(private val repository: AppRepository) : ViewModel() {
             initialValue = 0.0
         )
 
-    val pantallaPrincipal: StateFlow<PrincipalUiState> = combine(gastos, totalIngresos, categoriasPresupuesto) { movimientos, ingresos, categorias ->
+    val pantallaPrincipal: StateFlow<PrincipalUiState> = combine(gastos, totalIngresos, categoriasPresupuesto, movimientosDetalle) { movimientos, ingresos, categorias, detalles ->
         val hoy = java.time.LocalDate.now()
         val movimientosDelMes = movimientos.filter { it.fecha.year == hoy.year && it.fecha.month == hoy.month }
         val gastosDelMes = movimientosDelMes.filterNot { it.esIngreso }
@@ -114,6 +115,7 @@ class GastosViewModel(private val repository: AppRepository) : ViewModel() {
             ultimosGastos = movimientos.filterNot { it.esIngreso }.sortedByDescending { it.fecha }.take(3),
             totalIngresos = ingresos,
             totalGastos = totalGastos,
+            balanceTotal = calcularBalanceTotal(detalles.map { it.gasto }),
             distribucion = crearEstadisticasCategoria(gastosDelMes, categorias),
             categoriasDisponibles = movimientos.map { it.categoriaPresupuesto }.distinct()
         )
@@ -127,10 +129,10 @@ class GastosViewModel(private val repository: AppRepository) : ViewModel() {
         val porBusqueda = buscarGastos(movimientos, busqueda)
         HistorialUiState(
             movimientos = movimientos,
-            movimientosFiltrados = filtrarGastos(porBusqueda, filtro),
+            movimientosFiltrados = filtrarGastos(porBusqueda, filtro).sortedByDescending { it.fecha },
             textoBusqueda = busqueda,
             filtro = filtro,
-            categoriasDisponibles = movimientos.map { it.categoriaPresupuesto }.distinct()
+            categoriasDisponibles = CategoriaPresupuesto.entries
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HistorialUiState())
 
@@ -149,6 +151,10 @@ class GastosViewModel(private val repository: AppRepository) : ViewModel() {
             categoriasDisponibles = movimientos.map { it.categoriaPresupuesto }.distinct()
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), GraficosUiState())
+
+    private fun calcularBalanceTotal(movimientos: List<Gasto>): Double =
+        movimientos.filter { it.idGrupo == null }
+            .sumOf { if (it.esIngreso) it.cantidad else -it.cantidad }
 
     private fun crearEstadisticasCategoria(
         movimientos: List<Gasto>,

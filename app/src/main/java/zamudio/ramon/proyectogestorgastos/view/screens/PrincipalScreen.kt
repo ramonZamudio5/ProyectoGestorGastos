@@ -22,6 +22,7 @@ import zamudio.ramon.proyectogestorgastos.viewmodel.PrincipalUiState
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 import zamudio.ramon.proyectogestorgastos.view.components.BannerBalance
 import zamudio.ramon.proyectogestorgastos.view.components.BannerDistribucion
+import zamudio.ramon.proyectogestorgastos.view.components.BannerPresupuestoDelMes
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.BotonSecundario
 import zamudio.ramon.proyectogestorgastos.view.components.ColumnaGastos
@@ -29,6 +30,7 @@ import zamudio.ramon.proyectogestorgastos.view.components.ColumnaGastos
 @Composable
 fun PrincipalScreen(
     uiState: PrincipalUiState,
+    presupuestoMensual: Double = 0.0,
     onNavigateToRegistroGasto: () -> Unit,
     onNavigateToHistorial: () -> Unit
 ) {
@@ -36,7 +38,8 @@ fun PrincipalScreen(
         .background(MaterialTheme.colorScheme.background)
         .fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(15.dp)) {
-            BannerBalance(uiState.totalGastos, uiState.totalIngresos)
+            BannerBalance(uiState.balanceTotal, uiState.totalGastos, uiState.totalIngresos)
+            BannerPresupuestoDelMes(uiState.totalGastos, presupuestoMensual, uiState.totalIngresos)
             BotonPrincipal("Agregar Gasto/Ingreso", onNavigateToRegistroGasto, R.drawable.ic_anadir)
             BannerDistribucion(uiState.distribucion)
             Column(modifier = Modifier.background(color= MaterialTheme.colorScheme.secondary, shape= RoundedCornerShape(10.dp)).padding(10.dp)) {
@@ -51,7 +54,7 @@ fun PrincipalScreen(
 @Preview(showBackground = true)
 @Composable
 fun PreviewPrincipalScreen(){
-    PrincipalScreen(PrincipalUiState(gastosMock, 3000.0), {}, {})
+    PrincipalScreen(PrincipalUiState(gastosMock, 3000.0), 10000.0, {}, {})
 }
 
 
