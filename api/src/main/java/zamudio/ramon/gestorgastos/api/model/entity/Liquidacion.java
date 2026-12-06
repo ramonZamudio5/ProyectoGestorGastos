@@ -7,6 +7,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import zamudio.ramon.gestorgastos.api.model.enums.TipoPago;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 
@@ -30,7 +31,7 @@ public class Liquidacion {
     private String miembroAcredorId;
 
     @Column(name = "monto", precision = 19, scale = 2, nullable = false)
-    private String monto;
+    private BigDecimal monto;
 
     @Column(name = "metodo_pago", length = 20, nullable = false)
     @Enumerated(EnumType.STRING)

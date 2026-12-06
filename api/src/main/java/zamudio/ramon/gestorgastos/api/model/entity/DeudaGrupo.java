@@ -3,6 +3,8 @@ package zamudio.ramon.gestorgastos.api.model.entity;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -42,9 +44,11 @@ public class DeudaGrupo {
     @Column(name = "eliminado", nullable = false)
     private boolean eliminado = false;
 
+    @CreationTimestamp
     @Column(name = "creado_en", nullable = false, updatable = false)
     private Instant creadoEn;
 
+    @UpdateTimestamp
     @Column(name = "actualizado_en")
     private Instant actualizadoEn;
 }

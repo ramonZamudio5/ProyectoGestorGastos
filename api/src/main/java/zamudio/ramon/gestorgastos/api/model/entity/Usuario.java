@@ -7,6 +7,7 @@ import org.hibernate.annotations.CreationTimestamp;
 
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Data
@@ -23,7 +24,7 @@ public class Usuario {
     @Column(name = "apellido_paterno", length = 50, nullable = false)
     private String apellidoPaterno;
 
-    @Column(name = "apellido_materno", length = 50, nullable = false)
+    @Column(name = "apellido_materno", length = 50)
     private String apellidoMaterno;
 
     @Column(name = "correo", length = 100, nullable = false, unique = true)
@@ -33,7 +34,7 @@ public class Usuario {
     private String contrasena;
 
     @Column(name = "fecha_nacimiento", nullable = false)
-    private LocalDateTime fechaNacimiento;
+    private LocalDate fechaNacimiento;
 
     @Column(name = "genero", length = 10, nullable = false)
     private String genero;
