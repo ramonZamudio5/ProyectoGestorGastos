@@ -54,7 +54,6 @@ fun PaymentMethodSelector(
                 val iconRes = when (metodo) {
                     MetodoPagoGrupo.SPEI -> R.drawable.ic_spei
                     MetodoPagoGrupo.EFECTIVO -> R.drawable.ic_efectivo
-                    MetodoPagoGrupo.MERCADO_PAGO -> R.drawable.ic_mercado_pago
                 }
                 Surface(
                     modifier = Modifier
@@ -91,7 +90,6 @@ fun PaymentMethodSelector(
 @Preview
 @Composable
 fun PaymentMethodSelectorScreen(){
-    PaymentMethodSelector(MetodoPagoGrupo.MERCADO_PAGO)
     PaymentMethodSelector(MetodoPagoGrupo.EFECTIVO)
     PaymentMethodSelector(MetodoPagoGrupo.SPEI)
 

@@ -2,7 +2,7 @@ package zamudio.ramon.proyectogestorgastos.view.components
 
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.domain.CategoriaPresupuestoUsuario
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -53,12 +53,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Tipo
-import zamudio.ramon.proyectogestorgastos.model.data.gastosMock
-import zamudio.ramon.proyectogestorgastos.model.data.getGastosByTipo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.domain.getGastosTotales
-import zamudio.ramon.proyectogestorgastos.model.domain.getPorcentajeTipo
-import zamudio.ramon.proyectogestorgastos.model.domain.getTiposInGastos
+import zamudio.ramon.proyectogestorgastos.viewmodel.CategoriaGastoUiState
+import zamudio.ramon.proyectogestorgastos.viewmodel.GraficosUiState
 import zamudio.ramon.proyectogestorgastos.ui.theme.BackgroundRed
 import zamudio.ramon.proyectogestorgastos.ui.theme.DarkGray
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupFieldBackground
@@ -67,7 +65,6 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 import zamudio.ramon.proyectogestorgastos.ui.theme.Purple80
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
-import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -77,12 +74,7 @@ fun ColumnaGastos(gastos: List<Gasto>) {
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        gastos
-            .sortedByDescending { it.fecha }
-            .take(3)
-            .forEach { gasto ->
-                BannerGasto(gasto)
-            }
+        gastos.forEach { gasto -> BannerGasto(gasto) }
     }
 }
 
@@ -107,8 +99,8 @@ fun ColumnaGastosPorFiltro(
             "$nombreMes ${it.fecha.year}"
         }
         else -> {
-            val gastosFiltrados = gastos.filter { it.tipo.toString().equals(filtro, ignoreCase = true) }
-            gastosFiltrados.groupBy { it.tipo.toString().lowercase().replaceFirstChar { c -> c.uppercase() }}
+            gastos.filter { it.categoriaPresupuesto.name.equals(filtro, ignoreCase = true) }
+                .groupBy { it.categoriaPresupuesto.nombre }
         }
     }
     Column(Modifier.heightIn(max= 800.dp)) {
@@ -136,12 +128,10 @@ fun ColumnaGastosPorFiltro(
 
 @Composable
 fun RowDeFiltros(
-    gastos: List<Gasto>,
+    categorias: List<CategoriaPresupuesto>,
     filtroSeleccionado: String,
     onFiltroSelected: (String) -> Unit
 ) {
-    val tipos = getTiposInGastos(gastos)
-
     LazyRow(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -167,13 +157,13 @@ fun RowDeFiltros(
                 onClick = { onFiltroSelected("mes") }
             )
         }
-        items(tipos) { tipo ->
-            val esSeleccionado = filtroSeleccionado.equals(tipo.toString(), ignoreCase = true)
+        items(categorias) { tipo ->
+            val esSeleccionado = filtroSeleccionado.equals(tipo.name, ignoreCase = true)
             FiltroChip(
-                texto = tipo.toString(),
+                texto = tipo.nombre,
                 seleccionado = esSeleccionado,
                 colorActivo = tipo.color,
-                onClick = { onFiltroSelected(tipo.toString()) }
+                onClick = { onFiltroSelected(tipo.name) }
             )
         }
     }
@@ -228,7 +218,7 @@ fun BannerGasto(gasto: Gasto, onEditar: (() -> Unit)? = null, onEliminar: (() ->
                     .size(30.dp)
             )
             Image(
-                painter = painterResource(gasto.imagen),
+                painter = painterResource(gasto.categoriaPresupuesto.icono),
                 contentDescription = "${gasto.nombre} imagen",
                 modifier = Modifier.size(20.dp)
             )
@@ -237,8 +227,7 @@ fun BannerGasto(gasto: Gasto, onEditar: (() -> Unit)? = null, onEliminar: (() ->
             Text(gasto.nombre.lowercase()
                 .replaceFirstChar { it.titlecase() }, style = Typography.titleMedium, color = MaterialTheme.colorScheme.onSecondary)
             Text(
-                "${gasto.tipo.toString().lowercase()
-                    .replaceFirstChar { it.titlecase() }} • ${gasto.fecha.dayOfMonth}/${gasto.fecha.month}",
+                "${gasto.categoriaPresupuesto.nombre} • ${gasto.fecha.dayOfMonth}/${gasto.fecha.month}",
                 style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSecondary
             )
         }
@@ -350,7 +339,7 @@ fun BannerBalance(gastos: Double, ingresos: Double) {
 }
 
 @Composable
-fun BannerDistribucion(gastos: List<Gasto>) {
+fun BannerDistribucion(distribucion: List<CategoriaGastoUiState>) {
     Column(
         Modifier
             .background(color = MaterialTheme.colorScheme.secondary, shape = RoundedCornerShape(10.dp))
@@ -358,9 +347,6 @@ fun BannerDistribucion(gastos: List<Gasto>) {
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        val tipos = getTiposInGastos(gastos)
-        val gastosTotales = getGastosTotales(gastos)
-
         Text("Distribución de Gastos", style = Typography.titleMedium,
             color = MaterialTheme.colorScheme.onSecondary)
 
@@ -370,31 +356,29 @@ fun BannerDistribucion(gastos: List<Gasto>) {
                 .height(10.dp)
                 .clip(RoundedCornerShape(10.dp))
         ) {
-            tipos.forEach { tipo ->
-                val fraccion = if (gastosTotales > 0) {
-                    (getGastosTotales(getGastosByTipo(gastos, tipo)) / gastosTotales).toFloat()
-                } else 0f
+            distribucion.forEach { item ->
+                val fraccion = (item.porcentajeDelTotal / 100.0).toFloat()
                 if (fraccion > 0f) {
                     Box(
                         modifier = Modifier
                             .weight(fraccion)
                             .fillMaxHeight()
-                            .background(tipo.color)
+                            .background(item.categoria.color)
                     )
                 }
             }
         }
 
-        val celdasPorFila = tipos.chunked(2)
+        val celdasPorFila = distribucion.chunked(2)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             celdasPorFila.forEach { fila ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    fila.forEach { tipo ->
+                    fila.forEach { item ->
                         Box(modifier = Modifier.weight(1f)) {
-                            CeldaTipoGasto(tipo, gastos)
+                            CeldaTipoGasto(item)
                         }
                     }
                     if (fila.size == 1) {
@@ -407,7 +391,7 @@ fun BannerDistribucion(gastos: List<Gasto>) {
 }
 
 @Composable
-fun CeldaTipoGasto(tipo: Tipo, gastos: List<Gasto>) {
+fun CeldaTipoGasto(item: CategoriaGastoUiState) {
     Column(
         Modifier
             .background(color = MaterialTheme.colorScheme.secondary
@@ -421,35 +405,28 @@ fun CeldaTipoGasto(tipo: Tipo, gastos: List<Gasto>) {
         ) {
             Box(
                 Modifier
-                    .background(color = tipo.color, shape = CircleShape)
+                    .background(color = item.categoria.color, shape = CircleShape)
                     .size(15.dp)
             )
-            Text(tipo.toString().lowercase()
-                .replaceFirstChar { it.titlecase() },
+            Text(item.categoria.nombre,
                 style = Typography.bodyLarge, fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSecondary)
         }
         Spacer(Modifier.height(4.dp))
         Row {
-            val porcentaje = getPorcentajeTipo(
-                getGastosTotales(getGastosByTipo(gastos, tipo)),
-                getGastosTotales(gastos)
-            )
-            Text("$porcentaje%", style = Typography.bodyMedium,
+            Text("${"%.2f".format(item.porcentajeDelTotal)}%", style = Typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondary)
             Text(" • ", style = Typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondary)
-            Text("$${getGastosTotales(getGastosByTipo(gastos, tipo))} MXN", style = Typography.bodyMedium,
+            Text("$${"%.2f".format(item.total)} MXN", style = Typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondary)
         }
     }
 }
 
 @Composable
-fun GraficaGastos(gastos: List<Gasto>, presupuestoAsignado: Double = 0.0) {
+fun GraficaGastos(uiState: GraficosUiState) {
     var posicion = -90f
-    val tipos = getTiposInGastos(gastos)
-    val gastosTotales = getGastosTotales(gastos)
     val strokeWidthPx = with(LocalDensity.current) { 15.dp.toPx() }
     Column(Modifier
         .background(color = MaterialTheme.colorScheme.secondary, shape = RoundedCornerShape(10.dp))
@@ -457,40 +434,37 @@ fun GraficaGastos(gastos: List<Gasto>, presupuestoAsignado: Double = 0.0) {
         .padding(15.dp)) {
         Text("Gastos Totales", style = Typography.labelLarge, color = MaterialTheme.colorScheme.onSecondary)
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("$$gastosTotales", style = Typography.headlineLarge, color = MaterialTheme.colorScheme.onSecondary)
-            Text("Presupuesto asignado: $" + "%.2f".format(presupuestoAsignado) + " MXN", color = MaterialTheme.colorScheme.onSecondary, style = Typography.bodySmall)
+            Text("$${"%.2f".format(uiState.totalGastos)}", style = Typography.headlineLarge, color = MaterialTheme.colorScheme.onSecondary)
+            Text("Presupuesto asignado: $" + "%.2f".format(uiState.presupuestoAsignado) + " MXN", color = MaterialTheme.colorScheme.onSecondary, style = Typography.bodySmall)
             Box(modifier = Modifier.fillMaxWidth().padding(10.dp), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.size(50.dp * 2f)){
                     drawArc(color = OffWhite, posicion, 360f, false,
                         style = Stroke(strokeWidthPx, cap=StrokeCap.Round))
                 }
-                tipos.forEach { tipo->
-                    val fraccion = if (gastosTotales > 0) {
-                        (getGastosTotales(getGastosByTipo(gastos, tipo)) / gastosTotales).toFloat()
-                    } else 0f
+                uiState.categorias.forEach { item ->
+                    val fraccion = (item.porcentajeDelTotal / 100.0).toFloat()
                     Canvas(Modifier.size(50.dp * 2f)){
-                        drawArc(color= tipo.color, posicion, 360f * fraccion, false,
+                        drawArc(color= item.categoria.color, posicion, 360f * fraccion, false,
                             style = Stroke(strokeWidthPx, cap=StrokeCap.Round))
                         posicion += 360f * fraccion
                     }
                 }
             }
-            val celdasPorFila = tipos.chunked(2)
+            val celdasPorFila = uiState.categorias.chunked(2)
             Column(Modifier.background(color = MaterialTheme.colorScheme.tertiary, shape = RoundedCornerShape(10.dp))
                 .fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 celdasPorFila.forEach { fila ->
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        fila.forEach { tipo ->
+                        fila.forEach { item ->
                             Row(verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Box(
-                                    Modifier.background(color = tipo.color, shape = CircleShape)
+                                    Modifier.background(color = item.categoria.color, shape = CircleShape)
                                         .size(15.dp)
                                 )
-                                Text(tipo.toString().lowercase().replaceFirstChar { it.uppercaseChar() } + ": " +
-                                        getPorcentajeTipo(getGastosTotales(getGastosByTipo(gastos, tipo)), gastosTotales)
-                                    + "%", style = Typography.labelMedium, color = MaterialTheme.colorScheme.onTertiary)
+                                Text(item.categoria.nombre + ": " + "%.2f".format(item.porcentajeDelTotal) + "%",
+                                    style = Typography.labelMedium, color = MaterialTheme.colorScheme.onTertiary)
                             }
                         }
                         if (fila.size == 1) {
@@ -504,15 +478,7 @@ fun GraficaGastos(gastos: List<Gasto>, presupuestoAsignado: Double = 0.0) {
 }
 
 @Composable
-fun BannerPromedioDiario(gastos: List<Gasto>) {
-    val fechaActual = LocalDate.now()
-    val gastosMesActual = gastos.filter {
-        it.fecha.month == fechaActual.month && it.fecha.year == fechaActual.year
-    }
-
-    val totalGastadoMes = getGastosTotales(gastosMesActual)
-    val diasDelMes = fechaActual.lengthOfMonth()
-    val promedioDiario = if (diasDelMes > 0) totalGastadoMes / diasDelMes else 0.0
+fun BannerPromedioDiario(promedioDiario: Double) {
     Row(modifier = Modifier
         .background(color = MaterialTheme.colorScheme.secondary, shape = RoundedCornerShape(10.dp))
         .fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically,
@@ -540,7 +506,7 @@ fun BannerPromedioDiario(gastos: List<Gasto>) {
 }
 
 @Composable
-fun ColumnaGastosVSEstimado(gastos: List<Gasto>, categorias: List<CategoriaPresupuesto>) {
+fun ColumnaGastosVSEstimado(categorias: List<CategoriaGastoUiState>) {
     Column(modifier = Modifier.background(color = MaterialTheme.colorScheme.secondary, shape = RoundedCornerShape(10.dp))
         .fillMaxWidth().padding(15.dp)) {
         Text(text = "Gastado VS Presupuesto", style = Typography.titleSmall, color = MaterialTheme.colorScheme.onSecondary)
@@ -554,13 +520,7 @@ fun ColumnaGastosVSEstimado(gastos: List<Gasto>, categorias: List<CategoriaPresu
             }
             // Se compara lo gastado en cada categoría contra el límite que tiene en Presupuesto
             categorias.forEach { categoria ->
-                val gastado = getGastosTotales(gastos.filter { it.categoria.equals(categoria.nombre, ignoreCase = true) })
                 val estimado = categoria.limite
-                val porcentajeBarra = if (estimado > 0) {
-                    (gastado / estimado).coerceIn(0.0, 1.0).toFloat()
-                } else 0f
-
-                val excedePresupuesto = gastado > estimado && estimado > 0
 
                 Column(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -570,16 +530,16 @@ fun ColumnaGastosVSEstimado(gastos: List<Gasto>, categorias: List<CategoriaPresu
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = categoria.nombre,
+                            text = categoria.categoria.nombre,
                             style = Typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSecondary
                         )
                         Row() {
                             Text(
-                                text = "$${"%.2f".format(gastado)}",
+                                text = "$${"%.2f".format(categoria.total)}",
                                 style = Typography.labelMedium,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = if (excedePresupuesto) Color.Red else MaterialTheme.colorScheme.onSecondary
+                                color = if (categoria.excedeLimite) Color.Red else MaterialTheme.colorScheme.onSecondary
                             )
                             Text(text = "/$${"%.2f".format(estimado)}",
                                 style = Typography.labelMedium,
@@ -594,12 +554,12 @@ fun ColumnaGastosVSEstimado(gastos: List<Gasto>, categorias: List<CategoriaPresu
                             .clip(RoundedCornerShape(10.dp))
                             .background(GroupFieldBackground)
                     ) {
-                        if (porcentajeBarra > 0f) {
+                        if (categoria.porcentajeDelLimite > 0f) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxHeight()
-                                    .fillMaxWidth(fraction = porcentajeBarra)
-                                    .background(color = if (excedePresupuesto) Color.Red else categoria.color)
+                                    .fillMaxWidth(fraction = categoria.porcentajeDelLimite)
+                                    .background(color = if (categoria.excedeLimite) Color.Red else categoria.categoria.color)
                             )
                         }
                     }
@@ -612,5 +572,5 @@ fun ColumnaGastosVSEstimado(gastos: List<Gasto>, categorias: List<CategoriaPresu
 @Preview(showBackground = true)
 @Composable
 fun BannerGastoPreview() {
-    BannerBalance(getGastosTotales(gastosMock), 40000.0)
+    BannerBalance(getGastosTotales(emptyList()), 40000.0)
 }

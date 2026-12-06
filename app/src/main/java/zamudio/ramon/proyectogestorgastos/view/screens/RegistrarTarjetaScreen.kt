@@ -105,7 +105,7 @@ fun RegistrarTarjetaScreen(
             Spacer(Modifier.height(4.dp))
             BotonPrincipal("Guardar Tarjeta", {
                 // Al editar se conservan el id y el dueño de la tarjeta
-                val base = tarjetaInicial ?: TarjetaPago(banco = banco, alias = alias, tipoTarjeta = tipoTarjeta, titular = titular.trim(), ultimosCuatroDigitos = ultimosDigitos)
+                val base = tarjetaInicial ?: TarjetaPago(usuarioUuid = "", banco = banco, alias = alias, tipoTarjeta = tipoTarjeta, titular = titular.trim(), ultimosCuatroDigitos = ultimosDigitos)
                 onGuardar(base.copy(banco = banco, alias = alias, tipoTarjeta = tipoTarjeta, titular = titular.trim(), ultimosCuatroDigitos = ultimosDigitos))
             }, R.drawable.ic_arrow_right)
             BotonLink("Cancelar", onCancelar)

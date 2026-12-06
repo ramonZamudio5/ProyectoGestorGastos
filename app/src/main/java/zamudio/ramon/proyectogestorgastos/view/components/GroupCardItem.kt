@@ -36,7 +36,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.view.preview.grupos
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 
@@ -46,7 +45,8 @@ fun GroupCardItemInfo(
     modifier: Modifier = Modifier,
     miembros: List<MiembroGrupo> = emptyList(),
     usuarioUuidActual: String = "",
-    ultimoGasto: String? = null
+    ultimoGasto: String? = null,
+    totalGastado: Double = 0.0
 ) {
     Card(
         modifier = modifier
@@ -74,7 +74,7 @@ fun GroupCardItemInfo(
                 ) {
                     FotoIcono(
                         path = grupo.fotoPath,
-                        respaldo = grupo.imagen,
+                        respaldo = grupo.tipoGrupo.iconRes,
                         contentDescription = grupo.nombre,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -97,7 +97,7 @@ fun GroupCardItemInfo(
                         ) {
                             Text(
                                 style = GroupTextStyles.CaptionBold,
-                                text = grupo.tipo.lowercase().replaceFirstChar { it.uppercase() },
+                                text = grupo.tipoGrupo.title,
                                 color = PurpleButton,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
@@ -108,7 +108,7 @@ fun GroupCardItemInfo(
                     Text(
 
                         style = GroupTextStyles.LabelDefault,
-                        text = stringResource(R.string.group_total, grupo.totalGasto.toString()),
+                        text = stringResource(R.string.group_total, totalGastado.toString()),
                         color = GroupTextSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -150,7 +150,8 @@ fun GroupCardItem(
     saldo: Double = 0.0,
     miembros: List<MiembroGrupo> = emptyList(),
     usuarioUuidActual: String = "",
-    ultimoGasto: String? = null
+    ultimoGasto: String? = null,
+    totalGastado: Double = 0.0
 ) {
     Card(
         modifier = modifier
@@ -179,7 +180,7 @@ fun GroupCardItem(
                 ) {
                     FotoIcono(
                         path = grupo.fotoPath,
-                        respaldo = grupo.imagen,
+                        respaldo = grupo.tipoGrupo.iconRes,
                         contentDescription = grupo.nombre,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -202,7 +203,7 @@ fun GroupCardItem(
                         ) {
                             Text(
                                 style = GroupTextStyles.CaptionBold,
-                                text = grupo.tipo.lowercase().replaceFirstChar { it.uppercase() },
+                                text = grupo.tipoGrupo.title,
                                 color = PurpleButton,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
@@ -213,7 +214,7 @@ fun GroupCardItem(
                     Text(
 
                         style = GroupTextStyles.LabelDefault,
-                        text = stringResource(R.string.group_total, grupo.totalGasto.toString()),
+                        text = stringResource(R.string.group_total, totalGastado.toString()),
                         color = GroupTextSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -284,5 +285,8 @@ fun GroupCardItem(
 @Preview
 @Composable
 fun GroupCardItemPreview() {
-    GroupCardItem(grupos[0], {})
+    GroupCardItem(
+        grupo = Grupo(creadorUsuarioUuid = "preview", nombre = "Viaje", descripcion = "Escapada", tipoGrupo = zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.TipoGrupo.AMIGOS),
+        onClick = {}
+    )
 }

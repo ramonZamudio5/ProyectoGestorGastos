@@ -103,7 +103,8 @@ fun CreateEditGroupScreen(
         // 3. Tarjeta de selección de tipo de grupo encapsulada
         item {
             GroupTypeSelectorCard(
-                initialSelected = tipoSeleccionado,
+                tipos = tiposMostrados,
+                initialSelectedId = tipoSeleccionado.id,
                 onTipoSelected = { tipoSeleccionado = it }
             )
         }

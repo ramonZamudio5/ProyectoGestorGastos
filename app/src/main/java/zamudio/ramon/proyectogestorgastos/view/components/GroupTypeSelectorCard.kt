@@ -42,17 +42,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.data.tiposDisponibles
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.TipoGrupo
 
 @Composable
 fun GroupTypeSelectorCard(
     modifier: Modifier = Modifier,
-    tipos: List<TipoGrupo> = tiposDisponibles,
+    tipos: List<TipoGrupo> = TipoGrupo.entries,
     initialSelectedId: String = "amigos",
     onTipoSelected: (TipoGrupo) -> Unit = {}
 ) {
-    val tiposDisponibles = tipos.ifEmpty { zamudio.ramon.proyectogestorgastos.model.data.tiposDisponibles }
+    val tiposDisponibles = tipos.ifEmpty { TipoGrupo.entries }
 
     var selectedTipo by remember(tiposDisponibles) {
         mutableStateOf(tiposDisponibles.firstOrNull { it.id == initialSelectedId }

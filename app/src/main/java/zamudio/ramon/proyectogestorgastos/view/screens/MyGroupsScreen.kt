@@ -1,6 +1,5 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MiembroGrupo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,24 +35,18 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MiembroGrupo
+import zamudio.ramon.proyectogestorgastos.viewmodel.MisGruposUiState
 import zamudio.ramon.proyectogestorgastos.view.components.GroupBalanceSummaryCard
 import zamudio.ramon.proyectogestorgastos.view.components.GroupCardItem
 
 @Composable
 fun MyGroupScreen(
-    grupos: List<Grupo> = emptyList(),
+    uiState: MisGruposUiState = MisGruposUiState(),
     onNavigateToDetail: (Int) -> Unit = {},
     onCreateGroupClick: () -> Unit = {},
-    onJoinGroupClick: () -> Unit = {},
-    totalTeDeben: Double = 0.0,
-    totalDebes: Double = 0.0,
-    saldosPorGrupo: Map<Int, Double> = emptyMap(),
-    miembrosPorGrupo: Map<Int, List<MiembroGrupo>> = emptyMap(),
-    ultimoGastoPorGrupo: Map<Int, String> = emptyMap(),
-    usuarioUuidActual: String = ""
+    onJoinGroupClick: () -> Unit = {}
 ) {
+    val grupos = uiState.grupos
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -149,7 +142,7 @@ fun MyGroupScreen(
         }
         // 3. TARJETA DE BALANCE TOTAL GRUPAL
         item {
-            GroupBalanceSummaryCard(teDeben = totalTeDeben, debes = totalDebes)
+            GroupBalanceSummaryCard(teDeben = uiState.totalTeDeben, debes = uiState.totalDebes)
         }
         // 4. HEADER DE LA SECCIÓN: GRUPOS EN CURSO
         item {
@@ -171,10 +164,11 @@ fun MyGroupScreen(
             GroupCardItem(
                 grupo = grupo,
                 onClick = { onNavigateToDetail(grupo.id) },
-                saldo = saldosPorGrupo[grupo.id] ?: 0.0,
-                miembros = miembrosPorGrupo[grupo.id].orEmpty(),
-                usuarioUuidActual = usuarioUuidActual,
-                ultimoGasto = ultimoGastoPorGrupo[grupo.id]
+                saldo = uiState.saldosPorGrupo[grupo.id] ?: 0.0,
+                miembros = uiState.miembrosPorGrupo[grupo.id].orEmpty(),
+                usuarioUuidActual = uiState.usuarioUuidActual,
+                ultimoGasto = uiState.ultimoGastoPorGrupo[grupo.id],
+                totalGastado = uiState.gastosTotalesPorGrupo[grupo.id] ?: 0.0
             )
         }
     }
