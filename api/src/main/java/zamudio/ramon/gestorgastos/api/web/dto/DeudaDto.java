@@ -9,7 +9,7 @@ public record DeudaDto(
         @NotBlank String gastoId,
         @NotBlank String miembroDeudorId,
         @NotBlank String miembroAcreedorId,
-        @NotNull @Positive BigDecimal monto,
+        @NotNull @PositiveOrZero BigDecimal monto,
         boolean saldada,
         boolean eliminado,
         Long actualizadoEn

@@ -12,6 +12,8 @@ public interface MiembroGrupoRepository extends JpaRepository<MiembroGrupo, Stri
 
     List<MiembroGrupo> findByGrupoIdAndEliminadoFalseOrderByNombreMostrarAsc(String grupoId);
 
+    List<MiembroGrupo> findByGrupoIdOrderByNombreMostrarAsc(String grupoId);
+
     Optional<MiembroGrupo> findByGrupoIdAndUsuarioIdAndEliminadoFalse(String grupoId, String usuarioId);
 
     boolean existsByGrupoIdAndUsuarioIdAndEliminadoFalse(String grupoId, String usuarioId);

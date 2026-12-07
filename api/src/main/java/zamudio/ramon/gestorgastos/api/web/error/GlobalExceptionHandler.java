@@ -4,8 +4,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -46,6 +48,20 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccesoDenegadoException.class)
     public ResponseEntity<Map<String, String>> accesoDenegado(AccesoDenegadoException e) {
         return respuesta(HttpStatus.FORBIDDEN, e.getMessage());
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, String>> errorConEstado(ResponseStatusException e) {
+        String mensaje = e.getReason() == null ? "La solicitud no pudo completarse" : e.getReason();
+        return ResponseEntity.status(e.getStatusCode()).body(Map.of(
+                "error", mensaje,
+                "mensaje", mensaje
+        ));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, String>> conflictoDeDatos(DataIntegrityViolationException e) {
+        return respuesta(HttpStatus.CONFLICT, "El recurso ya existe o entra en conflicto con los datos guardados");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

@@ -20,6 +20,9 @@ import zamudio.ramon.gestorgastos.api.web.dto.GastoDto;
 import zamudio.ramon.gestorgastos.api.web.dto.LiquidacionDto;
 import zamudio.ramon.gestorgastos.api.web.dto.request.CrearGrupoRequest;
 import zamudio.ramon.gestorgastos.api.web.dto.request.GastoGrupoRequest;
+import zamudio.ramon.gestorgastos.api.web.dto.request.ActualizarGrupoRequest;
+import zamudio.ramon.gestorgastos.api.web.dto.request.RegistrarLiquidacionRequest;
+import zamudio.ramon.gestorgastos.api.web.dto.request.AgregarMiembroRequest;
 import zamudio.ramon.gestorgastos.api.web.dto.request.UnirseGrupoRequest;
 import zamudio.ramon.gestorgastos.api.web.dto.response.GrupoDetalleResponse;
 import zamudio.ramon.gestorgastos.api.web.dto.response.GrupoResponse;
@@ -28,6 +31,8 @@ import zamudio.ramon.gestorgastos.api.web.error.AccesoDenegadoException;
 import zamudio.ramon.gestorgastos.api.web.error.RecursoNoEncontradoException;
 
 import java.security.SecureRandom;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -115,7 +120,7 @@ public class GrupoService implements IGrupoService {
         exigirMembresia(grupoId, usuarioId);
 
         List<MiembroResponse> miembros = miembroGrupoRepository
-                .findByGrupoIdAndEliminadoFalseOrderByNombreMostrarAsc(grupoId).stream()
+                .findByGrupoIdOrderByNombreMostrarAsc(grupoId).stream()
                 .map(m -> new MiembroResponse(m.getId(), m.getUsuarioId(), m.getNombreMostrar(), m.isEliminado()))
                 .toList();
 
@@ -158,7 +163,19 @@ public class GrupoService implements IGrupoService {
         exigirMembresia(grupoId, usuarioId);
 
         GastoDto dto = req.gasto();
-        Gasto gasto = gastoRepository.findById(dto.id()).orElseGet(Gasto::new);
+        if (dto.grupoId() != null && !grupoId.equals(dto.grupoId())) {
+            throw new IllegalArgumentException("El gasto pertenece a otro grupo");
+        }
+        if (dto.miembroPagadorId() == null || dto.miembroPagadorId().isBlank()) {
+            throw new IllegalArgumentException("El gasto debe indicar quién lo pagó");
+        }
+        miembroActivo(grupoId, dto.miembroPagadorId());
+
+        Gasto gastoExistente = gastoRepository.findById(dto.id()).orElse(null);
+        if (gastoExistente != null && !grupoId.equals(gastoExistente.getGrupoId())) {
+            throw new AccesoDenegadoException("No puedes modificar un gasto que no pertenece a este grupo");
+        }
+        Gasto gasto = gastoExistente == null ? new Gasto() : gastoExistente;
         gasto.setId(dto.id());
         gasto.setUsuarioId(usuarioId);
         gasto.setGrupoId(grupoId);
@@ -178,7 +195,25 @@ public class GrupoService implements IGrupoService {
         gastoRepository.save(gasto);
 
         for (DeudaDto deudaDto : req.deudas()) {
-            DeudaGrupo deuda = deudaGrupoRepository.findById(deudaDto.id()).orElseGet(DeudaGrupo::new);
+            if (!dto.id().equals(deudaDto.gastoId())) {
+                throw new IllegalArgumentException("La deuda debe pertenecer al gasto enviado");
+            }
+            MiembroGrupo deudor = miembroActivo(grupoId, deudaDto.miembroDeudorId());
+            MiembroGrupo acreedor = miembroActivo(grupoId, deudaDto.miembroAcreedorId());
+            if (deudor.getId().equals(acreedor.getId())) {
+                throw new IllegalArgumentException("El deudor y el acreedor deben ser distintos");
+            }
+            if (!acreedor.getId().equals(dto.miembroPagadorId())) {
+                throw new IllegalArgumentException("El acreedor de la deuda debe ser quien pagó el gasto");
+            }
+
+            DeudaGrupo deudaExistente = deudaGrupoRepository.findById(deudaDto.id()).orElse(null);
+            if (deudaExistente != null
+                    && (!grupoId.equals(deudaExistente.getGrupoId())
+                    || !dto.id().equals(deudaExistente.getGastoId()))) {
+                throw new AccesoDenegadoException("No puedes modificar una deuda de otro gasto o grupo");
+            }
+            DeudaGrupo deuda = deudaExistente == null ? new DeudaGrupo() : deudaExistente;
             deuda.setId(deudaDto.id());
             deuda.setGastoId(gasto.getId());
             deuda.setGrupoId(grupoId);
@@ -191,6 +226,148 @@ public class GrupoService implements IGrupoService {
         }
 
         return aGastoDto(gasto);
+    }
+
+    @Override
+    @Transactional
+    public GrupoResponse actualizar(String grupoId, ActualizarGrupoRequest req, String usuarioId) {
+        Grupo grupo = grupoActivo(grupoId);
+        exigirMembresia(grupoId, usuarioId);
+        if (!grupo.getUsuarioCreadorId().equals(usuarioId)) {
+            throw new AccesoDenegadoException("Solo quien creó el grupo puede modificar sus datos");
+        }
+
+        grupo.setNombre(req.nombre().trim());
+        grupo.setDescripcion(vacioANull(req.descripcion()));
+        grupo.setTipo(req.tipo());
+        grupo.setPresupuestoGrupo(req.presupuestoGrupo());
+        grupo.setFotoUrl(vacioANull(req.fotoUrl()));
+        return aGrupoResponse(grupoRepository.save(grupo));
+    }
+
+    @Override
+    @Transactional
+    public void eliminar(String grupoId, String usuarioId) {
+        Grupo grupo = grupoActivo(grupoId);
+        exigirMembresia(grupoId, usuarioId);
+        if (!grupo.getUsuarioCreadorId().equals(usuarioId)) {
+            throw new AccesoDenegadoException("Solo quien creó el grupo puede eliminarlo");
+        }
+        grupo.setEliminado(true);
+        grupoRepository.save(grupo);
+    }
+
+    @Override
+    @Transactional
+    public LiquidacionDto registrarLiquidacion(String grupoId,
+                                               RegistrarLiquidacionRequest req,
+                                               String usuarioId) {
+        grupoActivo(grupoId);
+        exigirMembresia(grupoId, usuarioId);
+
+        MiembroGrupo deudor = miembroActivo(grupoId, req.miembroDeudorId());
+        MiembroGrupo acreedor = miembroActivo(grupoId, req.miembroAcreedorId());
+        if (deudor.getId().equals(acreedor.getId())) {
+            throw new IllegalArgumentException("El deudor y el acreedor deben ser distintos");
+        }
+
+        MiembroGrupo miembroActual = miembroGrupoRepository
+                .findByGrupoIdAndUsuarioIdAndEliminadoFalse(grupoId, usuarioId)
+                .orElseThrow(() -> new AccesoDenegadoException("No perteneces a este grupo"));
+        if (!miembroActual.getId().equals(deudor.getId())) {
+            throw new AccesoDenegadoException("Solo puedes registrar liquidaciones de tus propias deudas");
+        }
+
+        Liquidacion existente = liquidacionRepository.findById(req.id()).orElse(null);
+        if (existente != null) {
+            if (esLaMismaLiquidacion(existente, grupoId, req)) {
+                return aLiquidacionDto(existente);
+            }
+            throw new IllegalArgumentException("Ya existe una liquidación diferente con ese id");
+        }
+
+        BigDecimal monto = req.monto().setScale(2, RoundingMode.UNNECESSARY);
+        List<DeudaGrupo> deudas = deudaGrupoRepository
+                .bloquearDeudasPendientes(grupoId, deudor.getId(), acreedor.getId());
+        BigDecimal saldoPendiente = deudas.stream()
+                .map(DeudaGrupo::getMonto)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (saldoPendiente.compareTo(monto) < 0) {
+            throw new IllegalArgumentException("El abono supera la deuda pendiente");
+        }
+
+        BigDecimal restante = monto;
+        for (DeudaGrupo deuda : deudas) {
+            if (restante.signum() <= 0) break;
+            BigDecimal abono = deuda.getMonto().min(restante);
+            BigDecimal saldo = deuda.getMonto().subtract(abono);
+            deuda.setMonto(saldo);
+            deuda.setSaldada(saldo.signum() == 0);
+            restante = restante.subtract(abono);
+        }
+        deudaGrupoRepository.saveAll(deudas);
+
+        Liquidacion liquidacion = new Liquidacion();
+        liquidacion.setId(req.id());
+        liquidacion.setGrupoId(grupoId);
+        liquidacion.setMiembroDeudorId(deudor.getId());
+        liquidacion.setMiembroAcreedorId(acreedor.getId());
+        liquidacion.setMonto(monto);
+        liquidacion.setMetodoPago(req.metodoPago());
+        liquidacion.setFecha(req.fecha());
+        liquidacion.setComprobanteUrl(vacioANull(req.comprobanteUrl()));
+        return aLiquidacionDto(liquidacionRepository.saveAndFlush(liquidacion));
+    }
+
+    @Override
+    @Transactional
+    public MiembroResponse agregarInvitado(String grupoId, AgregarMiembroRequest req, String usuarioId) {
+        Grupo grupo = grupoActivo(grupoId);
+        exigirMembresia(grupoId, usuarioId);
+        exigirCreador(grupo, usuarioId);
+
+        String nombre = req.nombreMostrar().trim();
+        MiembroGrupo existente = miembroGrupoRepository.findById(req.id()).orElse(null);
+        if (existente != null) {
+            if (grupoId.equals(existente.getGrupoId())
+                    && existente.getUsuarioId() == null
+                    && !existente.isEliminado()
+                    && nombre.equals(existente.getNombreMostrar())) {
+                return aMiembroResponse(existente);
+            }
+            throw new IllegalArgumentException("Ya existe un integrante diferente con ese id");
+        }
+
+        MiembroGrupo invitado = new MiembroGrupo();
+        invitado.setId(req.id());
+        invitado.setGrupoId(grupoId);
+        invitado.setNombreMostrar(nombre);
+        return aMiembroResponse(miembroGrupoRepository.saveAndFlush(invitado));
+    }
+
+    @Override
+    @Transactional
+    public void eliminarMiembro(String grupoId, String miembroId, String usuarioId) {
+        Grupo grupo = grupoActivo(grupoId);
+        exigirMembresia(grupoId, usuarioId);
+        MiembroGrupo objetivo = miembroActivo(grupoId, miembroId);
+        if (objetivo.getId().equals(miembroGrupoRepository
+                .findByGrupoIdAndUsuarioIdAndEliminadoFalse(grupoId, grupo.getUsuarioCreadorId())
+                .map(MiembroGrupo::getId)
+                .orElse(null))) {
+            throw new IllegalArgumentException("No se puede retirar a quien creó el grupo");
+        }
+
+        boolean esPropiaCuenta = usuarioId.equals(objetivo.getUsuarioId());
+        if (!esPropiaCuenta && !grupo.getUsuarioCreadorId().equals(usuarioId)) {
+            throw new AccesoDenegadoException("Solo puedes salir del grupo o, si lo creaste, retirar a otro integrante");
+        }
+        if (deudaGrupoRepository.existeDeudaPendienteDelMiembro(grupoId, miembroId)) {
+            throw new IllegalArgumentException("El integrante tiene deudas pendientes en este grupo");
+        }
+
+        objetivo.setEliminado(true);
+        miembroGrupoRepository.save(objetivo);
     }
 
     private Grupo grupoActivo(String grupoId) {
@@ -212,6 +389,58 @@ public class GrupoService implements IGrupoService {
         miembro.setUsuarioId(usuarioId);
         miembro.setNombreMostrar(nombreMostrar);
         miembroGrupoRepository.save(miembro);
+    }
+
+    private MiembroGrupo miembroActivo(String grupoId, String miembroId) {
+        if (miembroId == null || miembroId.isBlank()) {
+            throw new IllegalArgumentException("El identificador del integrante es obligatorio");
+        }
+        return miembroGrupoRepository.findById(miembroId)
+                .filter(m -> grupoId.equals(m.getGrupoId()) && !m.isEliminado())
+                .orElseThrow(() -> new RecursoNoEncontradoException("El integrante no existe en este grupo"));
+    }
+
+    private void exigirCreador(Grupo grupo, String usuarioId) {
+        if (!grupo.getUsuarioCreadorId().equals(usuarioId)) {
+            throw new AccesoDenegadoException("Solo quien creó el grupo puede realizar esta acción");
+        }
+    }
+
+    private MiembroResponse aMiembroResponse(MiembroGrupo miembro) {
+        return new MiembroResponse(
+                miembro.getId(),
+                miembro.getUsuarioId(),
+                miembro.getNombreMostrar(),
+                miembro.isEliminado());
+    }
+
+    private boolean esLaMismaLiquidacion(Liquidacion existente,
+                                         String grupoId,
+                                         RegistrarLiquidacionRequest req) {
+        return grupoId.equals(existente.getGrupoId())
+                && req.miembroDeudorId().equals(existente.getMiembroDeudorId())
+                && req.miembroAcreedorId().equals(existente.getMiembroAcreedorId())
+                && req.monto().compareTo(existente.getMonto()) == 0
+                && req.metodoPago() == existente.getMetodoPago()
+                && req.fecha().equals(existente.getFecha())
+                && java.util.Objects.equals(vacioANull(req.comprobanteUrl()), existente.getComprobanteUrl());
+    }
+
+    private LiquidacionDto aLiquidacionDto(Liquidacion liquidacion) {
+        return new LiquidacionDto(
+                liquidacion.getId(),
+                liquidacion.getMiembroDeudorId(),
+                liquidacion.getMiembroAcreedorId(),
+                liquidacion.getMonto(),
+                liquidacion.getMetodoPago(),
+                liquidacion.getFecha(),
+                liquidacion.getComprobanteUrl(),
+                liquidacion.isEliminado(),
+                aEpoch(liquidacion.getFechaModificacion()));
+    }
+
+    private String vacioANull(String valor) {
+        return valor == null || valor.isBlank() ? null : valor.trim();
     }
 
     private String nombreDe(String usuarioId) {

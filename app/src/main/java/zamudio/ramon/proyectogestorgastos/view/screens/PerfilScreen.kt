@@ -80,8 +80,8 @@ fun PerfilScreen(
     usuario: SesionUsuario,
     onCerrarSesion: () -> Unit,
     navigateToMetodosPago: () -> Unit = {},
-    onFotoElegida: (String?) -> Unit = {},
-    onGuardarDatos: (nombre: String, genero: String, fechaNacimiento: LocalDate?) -> Unit = { _, _, _ -> },
+    onFotoElegida: (String?, (String?) -> Unit) -> Unit = { _, resultado -> resultado(null) },
+    onGuardarDatos: (nombre: String, apellidoPaterno: String, apellidoMaterno: String, genero: String, fechaNacimiento: LocalDate?, onResultado: (String?) -> Unit) -> Unit = { _, _, _, _, _, resultado -> resultado(null) },
     onCambiarPassword: (actual: String, nueva: String, onResultado: (String?) -> Unit) -> Unit = { _, _, _ -> },
     biometriaActiva: Boolean = false,
     onCambiarBiometria: (Boolean) -> Unit = {},
@@ -95,12 +95,20 @@ fun PerfilScreen(
 
     val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()){ uri ->
         if(uri != null) scope.launch {
-            ImagenesLocales.guardarDesdeUri(context, uri)?.let(onFotoElegida)
+            val ruta = ImagenesLocales.guardarDesdeUri(context, uri)
+            if (ruta == null) Toast.makeText(context, "No se pudo procesar la imagen", Toast.LENGTH_SHORT).show()
+            else onFotoElegida(ruta) { error ->
+                Toast.makeText(context, error ?: "Foto actualizada", Toast.LENGTH_SHORT).show()
+            }
         }
     }
     val camara = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
         if(bitmap != null ) scope.launch {
-            ImagenesLocales.guardarDesdeBitmap(context, bitmap)?.let(onFotoElegida)
+            val ruta = ImagenesLocales.guardarDesdeBitmap(context, bitmap)
+            if (ruta == null) Toast.makeText(context, "No se pudo procesar la imagen", Toast.LENGTH_SHORT).show()
+            else onFotoElegida(ruta) { error ->
+                Toast.makeText(context, error ?: "Foto actualizada", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -140,7 +148,9 @@ fun PerfilScreen(
                             if (usuario.fotoUrl != null) {
                                 DropdownMenuItem(text = { Text("Quitar foto") }, onClick = {
                                     mostrarOpcionesFoto = false
-                                    onFotoElegida(null)
+                                    onFotoElegida(null) { error ->
+                                        Toast.makeText(context, error ?: "Foto eliminada", Toast.LENGTH_SHORT).show()
+                                    }
                                 })
                             }
                         }
@@ -185,9 +195,11 @@ fun PerfilScreen(
         EditarDatosDialog(
             usuario = usuario,
             onDismiss = { editandoDatos = false },
-            onGuardar = { nombre, genero, fecha ->
-                onGuardarDatos(nombre, genero, fecha)
-                editandoDatos = false
+            onGuardar = { nombre, apellidoPaterno, apellidoMaterno, genero, fecha ->
+                onGuardarDatos(nombre, apellidoPaterno, apellidoMaterno, genero, fecha) { error ->
+                    if (error == null) editandoDatos = false
+                    else Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
+                }
             }
         )
     }
@@ -208,13 +220,15 @@ fun PerfilScreen(
 private fun EditarDatosDialog(
     usuario: SesionUsuario,
     onDismiss: () -> Unit,
-    onGuardar: (nombre: String, genero: String, fechaNacimiento: LocalDate?) -> Unit
+    onGuardar: (nombre: String, apellidoPaterno: String, apellidoMaterno: String, genero: String, fechaNacimiento: LocalDate?) -> Unit
 ) {
     val context = LocalContext.current
     val estiloCalendario = estiloCalendarioSegunTema()
     // Mismas opciones que en el registro
     val opcionesGenero = listOf("Femenino", "Masculino", "No binario", "Prefiero no decirlo")
-    var nombre by remember { mutableStateOf(usuario.nombre) }
+    var nombre by remember { mutableStateOf(usuario.nombrePila.ifBlank { usuario.nombre }) }
+    var apellidoPaterno by remember { mutableStateOf(usuario.apellidoPaterno) }
+    var apellidoMaterno by remember { mutableStateOf(usuario.apellidoMaterno) }
     var genero by remember { mutableStateOf(usuario.genero) }
     var fecha by remember { mutableStateOf(usuario.fechaNacimiento) }
 
@@ -226,7 +240,21 @@ private fun EditarDatosDialog(
                 OutlinedTextField(
                     value = nombre,
                     onValueChange = { nombre = it },
-                    label = { Text("Nombre completo") },
+                    label = { Text("Nombre(s)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = apellidoPaterno,
+                    onValueChange = { apellidoPaterno = it },
+                    label = { Text("Apellido paterno") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = apellidoMaterno,
+                    onValueChange = { apellidoMaterno = it },
+                    label = { Text("Apellido materno (opcional)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -251,7 +279,7 @@ private fun EditarDatosDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onGuardar(nombre.trim(), genero, fecha) }, enabled = nombre.isNotBlank()) {
+            TextButton(onClick = { onGuardar(nombre.trim(), apellidoPaterno.trim(), apellidoMaterno.trim(), genero, fecha) }, enabled = nombre.isNotBlank() && apellidoPaterno.isNotBlank()) {
                 Text("Guardar", color = PurpleButton)
             }
         },

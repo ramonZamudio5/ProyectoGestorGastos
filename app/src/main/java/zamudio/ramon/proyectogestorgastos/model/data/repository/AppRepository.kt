@@ -231,6 +231,8 @@ class AppRepository(
             idGrupo = null,
             idMiembroPagador = null,
             usuarioUuid = anterior.usuarioUuid,
+            uuid = anterior.uuid,
+            comprobanteUrl = if (nuevo.comprobantePath == anterior.comprobantePath) anterior.comprobanteUrl else null,
             sincronizado = false,
             updatedAt = System.currentTimeMillis()
         )

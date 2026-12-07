@@ -2,6 +2,10 @@ package zamudio.ramon.gestorgastos.api.service.impl;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import zamudio.ramon.gestorgastos.api.model.entity.ConfiguracionPresupuesto;
 import zamudio.ramon.gestorgastos.api.model.entity.Gasto;
 import zamudio.ramon.gestorgastos.api.model.entity.LimitePresupuesto;
@@ -11,12 +15,14 @@ import zamudio.ramon.gestorgastos.api.repository.GastoRepository;
 import zamudio.ramon.gestorgastos.api.repository.LimitePresupuestoRepository;
 import zamudio.ramon.gestorgastos.api.repository.TarjetaPagoRepository;
 import zamudio.ramon.gestorgastos.api.service.ISyncService;
+import zamudio.ramon.gestorgastos.api.service.IArchivoService;
 import zamudio.ramon.gestorgastos.api.web.dto.ConfiguracionDto;
 import zamudio.ramon.gestorgastos.api.web.dto.GastoDto;
 import zamudio.ramon.gestorgastos.api.web.dto.LimiteDto;
 import zamudio.ramon.gestorgastos.api.web.dto.TarjetaDto;
 import zamudio.ramon.gestorgastos.api.web.dto.request.SyncRequest;
 import zamudio.ramon.gestorgastos.api.web.dto.response.SyncResponse;
+import zamudio.ramon.gestorgastos.api.web.error.AccesoDenegadoException;
 
 import java.time.Instant;
 import java.util.List;
@@ -24,19 +30,24 @@ import java.util.List;
 @Service
 public class SyncService implements ISyncService {
 
+    private static final Logger log = LoggerFactory.getLogger(SyncService.class);
+
     private final GastoRepository gastoRepository;
     private final TarjetaPagoRepository tarjetaPagoRepository;
     private final LimitePresupuestoRepository limitePresupuestoRepository;
     private final ConfiguracionPresupuestoRepository configuracionPresupuestoRepository;
+    private final IArchivoService archivoService;
 
     public SyncService(GastoRepository gastoRepository,
                        TarjetaPagoRepository tarjetaPagoRepository,
                        LimitePresupuestoRepository limitePresupuestoRepository,
-                       ConfiguracionPresupuestoRepository configuracionPresupuestoRepository) {
+                       ConfiguracionPresupuestoRepository configuracionPresupuestoRepository,
+                       IArchivoService archivoService) {
         this.gastoRepository = gastoRepository;
         this.tarjetaPagoRepository = tarjetaPagoRepository;
         this.limitePresupuestoRepository = limitePresupuestoRepository;
         this.configuracionPresupuestoRepository = configuracionPresupuestoRepository;
+        this.archivoService = archivoService;
     }
 
     @Override
@@ -117,7 +128,7 @@ public class SyncService implements ISyncService {
         }
         Gasto gasto = gastoRepository.findById(dto.id()).orElseGet(Gasto::new);
         if (gasto.getUsuarioId() != null && !gasto.getUsuarioId().equals(usuarioId)) {
-            return;
+            throw new AccesoDenegadoException("No puedes modificar un gasto de otra cuenta");
         }
         if (esMasViejo(dto.actualizadoEn(), gasto.getFechaModificacion())) {
             return;
@@ -136,15 +147,49 @@ public class SyncService implements ISyncService {
         gasto.setLugarNombre(dto.lugarNombre());
         gasto.setLatitud(dto.latitud());
         gasto.setLongitud(dto.longitud());
-        gasto.setComprobanteUrl(dto.comprobanteUrl());
+        String comprobanteAnterior = gasto.getComprobanteUrl();
+        if (dto.eliminado() || dto.comprobanteUrl() == null || dto.comprobanteUrl().isBlank()) {
+            eliminarComprobanteAlConfirmar(usuarioId, dto.id(), comprobanteAnterior);
+            gasto.setComprobanteUrl(null);
+        } else {
+            String patronRuta = "/api/archivos/comprobantes/" + java.util.regex.Pattern.quote(dto.id()) + "/[a-f0-9]{64}";
+            if (!dto.comprobanteUrl().matches(patronRuta)) {
+                throw new IllegalArgumentException("La ruta del comprobante no coincide con el gasto");
+            }
+            if (!dto.comprobanteUrl().equals(comprobanteAnterior)) {
+                eliminarComprobanteAlConfirmar(usuarioId, dto.id(), comprobanteAnterior);
+            }
+            gasto.setComprobanteUrl(dto.comprobanteUrl());
+        }
         gasto.setEliminado(dto.eliminado());
         gastoRepository.save(gasto);
+    }
+
+    private void eliminarComprobanteAlConfirmar(String usuarioId, String gastoId, String url) {
+        if (url == null || url.isBlank()) return;
+        Runnable eliminar = () -> {
+            try {
+                archivoService.eliminarComprobante(usuarioId, gastoId, url);
+            } catch (RuntimeException e) {
+                log.warn("No se pudo eliminar el comprobante del gasto {}", gastoId, e);
+            }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    eliminar.run();
+                }
+            });
+        } else {
+            eliminar.run();
+        }
     }
 
     private void guardarTarjeta(TarjetaDto dto, String usuarioId) {
         TarjetaPago tarjeta = tarjetaPagoRepository.findById(dto.id()).orElseGet(TarjetaPago::new);
         if (tarjeta.getUsuarioId() != null && !tarjeta.getUsuarioId().equals(usuarioId)) {
-            return;
+            throw new AccesoDenegadoException("No puedes modificar una tarjeta de otra cuenta");
         }
         if (esMasViejo(dto.actualizadoEn(), tarjeta.getFechaModificacion())) {
             return;
@@ -162,7 +207,7 @@ public class SyncService implements ISyncService {
     private void guardarLimite(LimiteDto dto, String usuarioId) {
         LimitePresupuesto limite = limitePresupuestoRepository.findById(dto.id()).orElseGet(LimitePresupuesto::new);
         if (limite.getUsuarioId() != null && !limite.getUsuarioId().equals(usuarioId)) {
-            return;
+            throw new AccesoDenegadoException("No puedes modificar un límite de otra cuenta");
         }
         if (esMasViejo(dto.actualizadoEn(), limite.getFechaModificacion())) {
             return;

@@ -64,7 +64,15 @@ public class AuthService implements IAuthService {
 
     private AuthResponse respuesta(Usuario u) {
         String token = jwtService.generarToken(u.getId(), u.getCorreo());
-        return new AuthResponse(token, u.getId(), nombreCompleto(u), u.getCorreo(), u.getFotoUrl());
+        return new AuthResponse(
+                token,
+                u.getId(),
+                nombreCompleto(u),
+                u.getCorreo(),
+                u.getFotoUrl(),
+                u.getNombre(),
+                u.getApellidoPaterno(),
+                u.getApellidoMaterno());
     }
 
     private String nombreCompleto(Usuario u) {

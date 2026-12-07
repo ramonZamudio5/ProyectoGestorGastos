@@ -18,10 +18,13 @@ interface ConfiguracionPresupuestoDao {
     @Query("SELECT * FROM ConfiguracionPresupuesto WHERE usuarioUuid = :usuarioUuid")
     fun observar(usuarioUuid: String): Flow<ConfiguracionPresupuesto?>
 
+    @Query("SELECT * FROM ConfiguracionPresupuesto WHERE usuarioUuid = :usuarioUuid LIMIT 1")
+    suspend fun obtenerPorUsuario(usuarioUuid: String): ConfiguracionPresupuesto?
+
     //para la sincronización
     @Query("SELECT * FROM ConfiguracionPresupuesto WHERE sincronizado = 0")
     suspend fun getNoSincronizadas(): List<ConfiguracionPresupuesto>
 
-    @Query("UPDATE ConfiguracionPresupuesto SET sincronizado = 1 WHERE uuid = :uuid")
-    suspend fun marcarSincronizada(uuid: String)
+    @Query("UPDATE ConfiguracionPresupuesto SET sincronizado = 1 WHERE usuarioUuid = :usuarioUuid AND updatedAt = :updatedAt")
+    suspend fun marcarSincronizada(usuarioUuid: String, updatedAt: Long)
 }

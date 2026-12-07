@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.ConfiguracionPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
+import zamudio.ramon.proyectogestorgastos.model.data.sync.SyncWorkScheduler
 import zamudio.ramon.proyectogestorgastos.model.domain.CategoriaPresupuestoUsuario
 
 data class PresupuestoUiState(
@@ -25,7 +26,10 @@ data class PresupuestoUiState(
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class PresupuestosViewModel(private val repository: AppRepository) : ViewModel() {
+class PresupuestosViewModel(
+    private val repository: AppRepository,
+    private val syncWorkScheduler: SyncWorkScheduler
+) : ViewModel() {
     private val _usuarioUuid = MutableStateFlow("")
 
     fun establecerUsuario(usuarioUuid: String) {
@@ -74,11 +78,17 @@ class PresupuestosViewModel(private val repository: AppRepository) : ViewModel()
         } else {
             configuracion
         }
-        viewModelScope.launch { repository.guardarConfiguracionPresupuesto(configFinal) }
+        viewModelScope.launch {
+            repository.guardarConfiguracionPresupuesto(configFinal)
+            syncWorkScheduler.programarSincronizacion()
+        }
     }
 
     fun actualizarLimite(categoria: CategoriaPresupuesto, nuevoLimite: Double) {
         val uuid = _usuarioUuid.value.takeIf { it.isNotBlank() } ?: return
-        viewModelScope.launch { repository.actualizarLimiteCategoria(uuid, categoria, nuevoLimite) }
+        viewModelScope.launch {
+            repository.actualizarLimiteCategoria(uuid, categoria, nuevoLimite)
+            syncWorkScheduler.programarSincronizacion()
+        }
     }
 }

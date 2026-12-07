@@ -5,7 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
-import zamudio.ramon.gestorgastos.api.model.enums.TipoPago;
+import zamudio.ramon.gestorgastos.api.model.enums.MetodoLiquidacion;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -35,7 +35,7 @@ public class Liquidacion {
 
     @Column(name = "metodo_pago", length = 20, nullable = false)
     @Enumerated(EnumType.STRING)
-    private TipoPago metodoPago;
+    private MetodoLiquidacion metodoPago;
 
     @Column(name = "fecha", nullable = false)
     private LocalDate fecha;

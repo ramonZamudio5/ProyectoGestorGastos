@@ -5,5 +5,8 @@ public record AuthResponse (
     String usuarioId,
     String nombre,
     String correo,
-    String fotoUrl
+    String fotoUrl,
+    String nombrePila,
+    String apellidoPaterno,
+    String apellidoMaterno
 ){}

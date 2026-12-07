@@ -80,6 +80,9 @@ class GastosViewModel(
 
     fun establecerUsuario(usuarioUuid: String) {
         _usuarioUuid.value = usuarioUuid
+        if (usuarioUuid.isNotBlank()) {
+            syncWorkScheduler.programarSincronizacion()
+        }
     }
 
     val movimientosDetalle: StateFlow<List<GastoDetalle>> = _usuarioUuid
@@ -205,6 +208,7 @@ class GastosViewModel(
         val uuid = _usuarioUuid.value.takeIf { it.isNotBlank() } ?: return
         viewModelScope.launch {
             repository.registrarMovimientoPersonal(gasto, categoria, uuid)
+            syncWorkScheduler.programarSincronizacion()
             sincronizarCambiosPendientes()
         }
     }
@@ -220,6 +224,7 @@ class GastosViewModel(
     fun actualizarGasto(gasto: Gasto) {
         viewModelScope.launch {
             repository.editarMovimientoPersonal(gasto)
+            syncWorkScheduler.programarSincronizacion()
             sincronizarCambiosPendientes()
         }
     }
@@ -227,6 +232,7 @@ class GastosViewModel(
     fun eliminarGasto(gasto: Gasto) {
         viewModelScope.launch {
             repository.eliminarMovimientoPersonal(gasto)
+            syncWorkScheduler.programarSincronizacion()
             sincronizarCambiosPendientes()
         }
     }
@@ -234,10 +240,11 @@ class GastosViewModel(
     private suspend fun sincronizarCambiosPendientes() {
         _mensajeSync.value = when (val resultado = syncRepository.sincronizar()) {
             is ResultadoSync.Fallo -> {
-                if (resultado.reintentable) syncWorkScheduler.programarReintento()
                 "El cambio quedó guardado en este celular; falta sincronizarlo: ${resultado.mensaje}"
             }
-            else -> null
+            ResultadoSync.SinSesion ->
+                "El cambio quedó guardado en este celular; inicia sesión con tu cuenta para sincronizarlo."
+            is ResultadoSync.Exito -> null
         }
     }
 

@@ -51,6 +51,12 @@ object ImagenesLocales {
     suspend fun guardarDesdeBitmap(context: Context, bitmap: Bitmap): String? =
         withContext(Dispatchers.IO) { escribir(context, bitmap) }
 
+    suspend fun guardarDesdeBytes(context: Context, bytes: ByteArray): String? =
+        withContext(Dispatchers.IO) {
+            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@withContext null
+            escribir(context, bitmap)
+        }
+
     suspend fun guardarDesdeUri(context: Context, uri: Uri): String? =
         withContext(Dispatchers.IO) {
             val resolver = context.contentResolver

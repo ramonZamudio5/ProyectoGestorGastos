@@ -87,7 +87,7 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
     val appContext = LocalContext.current.applicationContext
     val syncWorkScheduler = remember(appContext) { SyncWorkScheduler(appContext) }
     val factory = remember(database, repositorio, sesion, syncWorkScheduler) {
-        AppViewModelFactory(database, repositorio, sesion, syncWorkScheduler)
+        AppViewModelFactory(appContext, database, repositorio, sesion, syncWorkScheduler)
     }
 
     val gastosViewModel: GastosViewModel = viewModel(factory = factory)
@@ -234,8 +234,10 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                         }
                     },
                     navigateToMetodosPago = navigateToMetodosPago,
-                    onFotoElegida = perfilViewModel::cambiarFotoPerfil,
-                    onGuardarDatos = perfilViewModel::actualizarDatosPersonales,
+                    onFotoElegida = { ruta, resultado -> perfilViewModel.cambiarFotoPerfil(ruta, resultado) },
+                    onGuardarDatos = { nombre, paterno, materno, genero, fecha, resultado ->
+                        perfilViewModel.actualizarDatosPersonales(nombre, paterno, materno, genero, fecha, resultado)
+                    },
                     onCambiarPassword = perfilViewModel::cambiarPassword,
                     biometriaActiva = biometriaActiva,
                     onCambiarBiometria = perfilViewModel::cambiarBiometria,
