@@ -45,6 +45,10 @@ fun colorFondoIconoSuave(): Color =
 fun colorFondoIconoAzul(): Color =
     if (LocalTemaOscuro.current) IconSoftBlueBackgroundDark else IconSoftBlueBackground
 
+@Composable
+fun colorIndicadorNav(): Color =
+    if (LocalTemaOscuro.current) NavIndicatorDark else NavIndicator
+
 // para usar los colores se debe llamar MaterialTheme.colorScheme.background o el color que quieren
 
 private val DarkColorScheme = darkColorScheme(

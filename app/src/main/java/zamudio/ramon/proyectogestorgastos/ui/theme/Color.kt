@@ -77,3 +77,26 @@ val IconSoftBackground = Color(0xFFF3E8FF)
 val IconSoftBackgroundDark = Color(0xFF3A2D52)
 val IconSoftBlueBackground = Color(0xFFEBF3FF)
 val IconSoftBlueBackgroundDark = Color(0xFF2A3447)
+
+val AvatarPurple = Color(0xFF7E57C2)
+val AvatarIndigo = Color(0xFF5C6BC0)
+val AvatarBlue = Color(0xFF1E88E5)
+val AvatarTeal = Color(0xFF00897B)
+val AvatarGreen = Color(0xFF43A047)
+val AvatarPink = Color(0xFFD81B60)
+val AvatarOrange = Color(0xFFF4511E)
+val AvatarBrown = Color(0xFF6D4C41)
+
+val PaletaAvatares = listOf(
+    AvatarPurple,
+    AvatarIndigo,
+    AvatarBlue,
+    AvatarTeal,
+    AvatarGreen,
+    AvatarPink,
+    AvatarOrange,
+    AvatarBrown
+)
+
+val NavIndicator = Color(0xFFE4D9FF)
+val NavIndicatorDark = Color(0xFF3D2F5C)

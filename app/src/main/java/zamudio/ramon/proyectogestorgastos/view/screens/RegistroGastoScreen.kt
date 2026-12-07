@@ -1,5 +1,10 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
+import zamudio.ramon.proyectogestorgastos.ui.theme.GroupBorder
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.Icons
 import android.app.DatePickerDialog
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -154,15 +159,12 @@ fun RegistroGastoScreen(
                 categoria,
                 if (esGasto) categoriasDeGasto else listOf("Salario", "Ventas", "Otros ingresos"),
             ) { categoria = it }
-            SelectorRegistro(
-                if (esGasto) "Tipo de pago" else "Método de recepción",
-                tipoPago,
-                if (esGasto) TipoPago.entries.map { it.etiqueta }
-                else listOf(TipoPago.EFECTIVO, TipoPago.TARJETA).map { it.etiqueta }
-            ) {
-                tipoPago = it
-                val pagoElegido = TipoPago.desdeEtiqueta(it)
-                if (pagoElegido == TipoPago.EFECTIVO) {
+            SelectorTipoPago(
+                label = if (esGasto) "Tipo de pago" else "Método de recepción",
+                seleccionado = TipoPago.desdeEtiqueta(tipoPago)
+            ) { elegido ->
+                tipoPago = elegido.etiqueta
+                if (elegido == TipoPago.EFECTIVO) {
                     idTarjetaSeleccionada = null
                 }
             }
@@ -291,6 +293,89 @@ private fun AvisoSinTarjetas(onAgregarTarjeta: () -> Unit) {
     }
 }
 
+
+@Composable
+private fun SelectorTipoPago(
+    label: String,
+    seleccionado: TipoPago?,
+    onSeleccionar: (TipoPago) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text(
+            label, style = Typography.labelLarge, fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            OpcionTipoPago(
+                texto = TipoPago.EFECTIVO.etiqueta,
+                icono = Icons.Default.Payments,
+                seleccionada = seleccionado == TipoPago.EFECTIVO,
+                modifier = Modifier.weight(1f)
+            ) { onSeleccionar(TipoPago.EFECTIVO) }
+            OpcionTipoPago(
+                texto = TipoPago.TARJETA.etiqueta,
+                icono = Icons.Default.CreditCard,
+                seleccionada = seleccionado == TipoPago.TARJETA,
+                modifier = Modifier.weight(1f)
+            ) { onSeleccionar(TipoPago.TARJETA) }
+        }
+    }
+}
+
+@Composable
+private fun OpcionTipoPago(
+    texto: String,
+    icono: androidx.compose.ui.graphics.vector.ImageVector,
+    seleccionada: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
+    val colorBorde = animateColorAsState(
+        targetValue = if (seleccionada) PurpleButton else Color.Transparent,
+        label = "Borde tipo pago"
+    )
+    val colorFondo = animateColorAsState(
+        targetValue = if (seleccionada) PurpleButton.copy(alpha = 0.12f) else MaterialTheme.colorScheme.secondary,
+        label = "Fondo tipo pago"
+    )
+    val colorContenido = animateColorAsState(
+        targetValue = if (seleccionada) PurpleButton else MaterialTheme.colorScheme.onSurfaceVariant,
+        label = "Contenido tipo pago"
+    )
+
+    Column(
+        modifier
+            .height(76.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(colorFondo.value)
+            .border(
+                width = if (seleccionada) 2.dp else 1.dp,
+                color = if (seleccionada) colorBorde.value else GroupBorder,
+                shape = RoundedCornerShape(12.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            imageVector = icono,
+            contentDescription = null,
+            tint = colorContenido.value,
+            modifier = Modifier.size(26.dp)
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            texto,
+            style = Typography.labelLarge,
+            fontWeight = if (seleccionada) FontWeight.Bold else FontWeight.Normal,
+            color = colorContenido.value
+        )
+    }
+}
 @Composable
 private fun SelectorTipoMovimiento(
     esGasto: Boolean,

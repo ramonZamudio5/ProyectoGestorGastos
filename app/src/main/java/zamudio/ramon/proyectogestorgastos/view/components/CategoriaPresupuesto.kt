@@ -27,9 +27,14 @@ import zamudio.ramon.proyectogestorgastos.model.domain.CategoriaPresupuestoUsuar
 @Composable
 fun TarjetaCategoriaPresupuesto(
     categoria: CategoriaPresupuestoUsuario,
+    modoCantidadFija: Boolean = true,
+    presupuestoMensual: Double = 0.0,
     onClick: () -> Unit
 ) {
     val porcentaje = if (categoria.limite <= 0) 0 else (categoria.gastado / categoria.limite * 100).toInt()
+    val porcentajeDelPresupuesto =
+        if (presupuestoMensual <= 0.0) 0.0 else categoria.limite / presupuestoMensual * 100.0
+    val mostrarPorcentaje = !modoCantidadFija && presupuestoMensual > 0.0
     val estado = when {
         porcentaje >= 95 -> "Alerta crítica"
         porcentaje >= 80 -> "Cerca del límite"
@@ -53,7 +58,12 @@ fun TarjetaCategoriaPresupuesto(
             Column(horizontalAlignment = Alignment.End) {
                 Text("\$${categoria.gastado.formatoDinero()}", style = Typography.labelLarge,
                     fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondary)
-                Text("de \$${categoria.limite.formatoDinero()}", style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    if (mostrarPorcentaje) "de ${"%.0f".format(porcentajeDelPresupuesto)}% del presupuesto"
+                    else "de \$${categoria.limite.formatoDinero()}",
+                    style = Typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
         Box(Modifier.fillMaxWidth().height(7.dp).background(MaterialTheme.colorScheme.tertiary, RoundedCornerShape(8.dp))) {

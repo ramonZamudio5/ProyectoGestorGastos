@@ -1,5 +1,6 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
+import zamudio.ramon.proyectogestorgastos.view.components.AvatarMiembro
 import zamudio.ramon.proyectogestorgastos.view.components.FiltroChip
 import zamudio.ramon.proyectogestorgastos.view.components.FotoIcono
 import android.widget.Toast
@@ -436,21 +437,11 @@ fun AñadirGastoScreen(
                                         .size(16.dp)
                                         .background(PurpleButton, RoundedCornerShape(4.dp))
                                 )
-                                Box(
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .background(GroupImagePlaceholder, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    FotoIcono(
-                                        path = null,
-                                        respaldo = R.drawable.ic_add_person,
-                                        contentDescription = null,
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(CircleShape)
-                                    )
-                                }
+                                AvatarMiembro(
+                                    nombre = usuario.nombreMostrar,
+                                    fotoPath = usuario.fotoPath,
+                                    tamano = 28.dp
+                                )
                                 Column {
                                     Text(
                                         text = if (usuario.id == idMiembroActual) "${usuario.nombreMostrar} (Tú)" else usuario.nombreMostrar,

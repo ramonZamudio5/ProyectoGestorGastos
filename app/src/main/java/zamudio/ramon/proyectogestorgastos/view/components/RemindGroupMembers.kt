@@ -66,13 +66,10 @@ fun RemindGroupMembers(
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    FotoIcono(
-                        path = null,
-                        respaldo = R.drawable.ic_add_person,
-                        contentDescription = miembro.nombreMostrar,
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
+                    AvatarMiembro(
+                        nombre = miembro.nombreMostrar,
+                        fotoPath = miembro.fotoPath,
+                        tamano = 44.dp
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {

@@ -34,7 +34,7 @@ import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MiembroGrup
         DeudaGrupo::class,
         Liquidacion::class
     ],
-    version = 11,
+    version = 12,
     exportSchema = false
 )
 @TypeConverters(Mappers::class)

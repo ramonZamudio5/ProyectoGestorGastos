@@ -40,6 +40,12 @@ data class MiembroGrupo(
     @ColumnInfo(name = "usuarioUuid")
     val usuarioUuid: String? = null, // Null si es integrante offline agregado a mano
 
+    @ColumnInfo(name = "fotoPath")
+    val fotoPath: String? = null,
+
+    @ColumnInfo(name = "fotoUrl")
+    val fotoUrl: String? = null,
+
     @ColumnInfo(name = "esUsuarioActual")
     val esUsuarioActual: Boolean = false,
 

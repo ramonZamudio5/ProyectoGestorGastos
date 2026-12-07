@@ -1,5 +1,8 @@
 package zamudio.ramon.proyectogestorgastos.view.components
 
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.Icons
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MiembroGrupo
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -115,7 +118,7 @@ fun GroupCardItemInfo(
                     )
                 }
                 Icon(
-                    painter = painterResource(R.drawable.ic_row_right),
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     tint = GroupTextPlaceholder,
                     modifier = Modifier.size(15.dp)
@@ -221,7 +224,7 @@ fun GroupCardItem(
                     )
                 }
                 Icon(
-                    painter = painterResource(R.drawable.ic_row_right),
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     tint = GroupTextPlaceholder,
                     modifier = Modifier.size(15.dp)
@@ -260,7 +263,7 @@ fun GroupCardItem(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_arrow_down),
+                            imageVector = Icons.Default.ArrowDownward,
                             contentDescription = null,
                             tint = PurpleButton,
                             modifier = Modifier.size(15.dp)

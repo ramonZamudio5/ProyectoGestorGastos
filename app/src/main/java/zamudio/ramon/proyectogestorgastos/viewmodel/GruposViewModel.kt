@@ -195,6 +195,7 @@ class GruposViewModel(
         descripcion: String,
         creadorUuid: String,
         creadorNombre: String,
+        creadorFoto: String? = null,
         esOnline: Boolean = true,
         participantesOffline: List<String> = emptyList(),
         onCreado: (idGrupo: Int) -> Unit
@@ -216,7 +217,8 @@ class GruposViewModel(
                     grupo = grupoBase,
                     nombreCreador = creadorNombre,
                     usuarioUuidCreador = creadorUuid,
-                    inviteCode = generarCodigoUnico()
+                    inviteCode = generarCodigoUnico(),
+                    fotoCreador = creadorFoto
                 ).toInt()
                 when (val remoto = gruposRemote.crear(grupoBase.copy(uuid = grupoBase.uuid))) {
                     is ResultadoGrupoRemoto.Exito -> {
@@ -237,7 +239,8 @@ class GruposViewModel(
                     grupo = grupoBase,
                     nombreUsuarioActual = creadorNombre,
                     usuarioUuidActual = creadorUuid,
-                    nombresParticipantes = participantesOffline
+                    nombresParticipantes = participantesOffline,
+                    fotoUsuarioActual = creadorFoto
                 ).toInt()
             }
             _borrador.value = BorradorGrupo()
@@ -259,6 +262,7 @@ class GruposViewModel(
         codigo: String,
         nombreUsuario: String,
         usuarioUuid: String,
+        fotoUsuario: String? = null,
         onResultado: (String?) -> Unit
     ) {
         if (codigo.isBlank()) {
@@ -277,7 +281,8 @@ class GruposViewModel(
                         inviteCode = remoto.grupo.codigoInvitacion,
                         presupuestoGrupo = remoto.grupo.presupuestoGrupo,
                         nombreUsuarioActual = nombreUsuario,
-                        usuarioUuidActual = usuarioUuid
+                        usuarioUuidActual = usuarioUuid,
+                        fotoUsuarioActual = fotoUsuario
                     )
                     _idGrupoActual.value = idGrupo
                     onResultado(null)
@@ -287,7 +292,7 @@ class GruposViewModel(
                         onResultado(remoto.mensaje)
                         return@launch
                     }
-                    val idLocal = repository.unirseAGrupo(codigo, nombreUsuario, usuarioUuid)
+                    val idLocal = repository.unirseAGrupo(codigo, nombreUsuario, usuarioUuid, fotoUsuario)
                     if (idLocal == null) {
                         onResultado("Sin conexión y no hay un grupo con ese código en este dispositivo.")
                     } else {

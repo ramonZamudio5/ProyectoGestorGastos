@@ -275,7 +275,8 @@ class AppRepository(
         grupo: Grupo,
         nombreUsuarioActual: String,
         usuarioUuidActual: String,
-        nombresParticipantes: List<String>
+        nombresParticipantes: List<String>,
+        fotoUsuarioActual: String? = null
     ): Long {
         val ahora = System.currentTimeMillis()
         val nuevoGrupoId = grupoDao.insertGrupo(
@@ -294,6 +295,7 @@ class AppRepository(
                 idGrupo = nuevoGrupoId,
                 nombreMostrar = nombreUsuarioActual,
                 usuarioUuid = usuarioUuidActual,
+                fotoPath = fotoUsuarioActual,
                 esUsuarioActual = true,
                 sincronizado = false,
                 updatedAt = ahora
@@ -324,7 +326,8 @@ class AppRepository(
         grupo: Grupo,
         nombreCreador: String,
         usuarioUuidCreador: String,
-        inviteCode: String
+        inviteCode: String,
+        fotoCreador: String? = null
     ): Long {
         val ahora = System.currentTimeMillis()
         val nuevoGrupoId = grupoDao.insertGrupo(
@@ -343,6 +346,7 @@ class AppRepository(
                 idGrupo = nuevoGrupoId,
                 nombreMostrar = nombreCreador,
                 usuarioUuid = usuarioUuidCreador,
+                fotoPath = fotoCreador,
                 esUsuarioActual = true,
                 sincronizado = false,
                 updatedAt = ahora
@@ -351,13 +355,14 @@ class AppRepository(
         return nuevoGrupoId.toLong()
     }
 
-    suspend fun unirseAGrupo(codigo: String, nombreUsuario: String, usuarioUuid: String): Int? {
+    suspend fun unirseAGrupo(codigo: String, nombreUsuario: String, usuarioUuid: String, fotoUsuario: String? = null): Int? {
         val grupo = grupoDao.getGrupoByInviteCode(codigo.trim()) ?: return null
         grupoDao.insertMiembro(
             MiembroGrupo(
                 idGrupo = grupo.id,
                 nombreMostrar = nombreUsuario,
                 usuarioUuid = usuarioUuid,
+                fotoPath = fotoUsuario,
                 esUsuarioActual = true,
                 sincronizado = false,
                 updatedAt = System.currentTimeMillis()
@@ -444,7 +449,8 @@ class AppRepository(
         inviteCode: String?,
         presupuestoGrupo: Double?,
         nombreUsuarioActual: String,
-        usuarioUuidActual: String
+        usuarioUuidActual: String,
+        fotoUsuarioActual: String? = null
     ): Int {
         val ahora = System.currentTimeMillis()
         val existente = grupoDao.getGrupoByUuid(uuid)
@@ -487,6 +493,7 @@ class AppRepository(
                     idGrupo = idGrupo,
                     nombreMostrar = nombreUsuarioActual,
                     usuarioUuid = usuarioUuidActual,
+                    fotoPath = fotoUsuarioActual,
                     esUsuarioActual = true,
                     sincronizado = true,
                     updatedAt = ahora

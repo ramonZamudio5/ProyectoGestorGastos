@@ -410,7 +410,8 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                                 gruposViewModel.unirseConCodigo(
                                     codigo = codigo,
                                     nombreUsuario = sesionActual.nombre.ifBlank { "Usuario" },
-                                    usuarioUuid = usuarioUuidActual
+                                    usuarioUuid = usuarioUuidActual,
+                                    fotoUsuario = sesionActual.fotoUrl
                                 ) { error ->
                                     errorUnirse = error
                                     if (error == null) {
@@ -481,6 +482,7 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                     nombreGrupo = borradorGrupo.nombre,
                     tipoGrupo = borradorGrupo.tipo,
                     nombreUsuarioActual = sesionActual.nombre,
+                    fotoUsuarioActual = sesionActual.fotoUrl,
                     onCrearGrupo = { presupuesto, descripcion, esOnline, participantesOffline ->
                         if (usuarioUuidActual.isNotBlank()) {
                             gruposViewModel.crearGrupoDesdeBorrador(
@@ -488,6 +490,7 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                                 descripcion = descripcion,
                                 creadorUuid = usuarioUuidActual,
                                 creadorNombre = sesionActual.nombre.ifBlank { "Usuario" },
+                                creadorFoto = sesionActual.fotoUrl,
                                 esOnline = esOnline,
                                 participantesOffline = participantesOffline
                             ) {

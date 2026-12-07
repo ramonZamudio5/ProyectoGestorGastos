@@ -110,8 +110,19 @@ fun PresupuestoScreen(
                     onGuardarConfiguracion(configuracion.copy(modoCantidadFija = false))
                 }
             }
+            if (!cantidadFija && presupuestoMensual <= 0.0) {
+                Text(
+                    "Define tu presupuesto mensual para ver cada categoría como porcentaje.",
+                    style = Typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
             categorias.forEach { categoria ->
-                TarjetaCategoriaPresupuesto(categoria) { categoriaEditando = categoria }
+                TarjetaCategoriaPresupuesto(
+                    categoria = categoria,
+                    modoCantidadFija = cantidadFija,
+                    presupuestoMensual = presupuestoMensual
+                ) { categoriaEditando = categoria }
             }
             AlertaPresupuesto(
                 activa = alertaActiva,

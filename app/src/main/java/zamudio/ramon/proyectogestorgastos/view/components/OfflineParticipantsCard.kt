@@ -1,5 +1,7 @@
 package zamudio.ramon.proyectogestorgastos.view.components
 
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,6 +48,7 @@ private const val MAX_PARTICIPANTES = 20
 @Composable
 fun OfflineParticipantsCard(
     nombreUsuarioActual: String,
+    fotoUsuarioActual: String? = null,
     participantes: List<String>,
     onParticipantesChange: (List<String>) -> Unit,
     modifier: Modifier = Modifier
@@ -100,7 +103,8 @@ fun OfflineParticipantsCard(
             FilaParticipante(
                 nombre = nombreUsuarioActual,
                 etiqueta = stringResource(R.string.group_participants_you),
-                onQuitar = null
+                onQuitar = null,
+                fotoPath = fotoUsuarioActual
             )
 
             participantes.forEach { nombre ->
@@ -174,7 +178,8 @@ fun OfflineParticipantsCard(
 private fun FilaParticipante(
     nombre: String,
     etiqueta: String?,
-    onQuitar: (() -> Unit)?
+    onQuitar: (() -> Unit)?,
+    fotoPath: String? = null
 ) {
     Row(
         modifier = Modifier
@@ -184,20 +189,11 @@ private fun FilaParticipante(
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(PurpleButton.copy(alpha = 0.15f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_avatar_default),
-                contentDescription = null,
-                tint = PurpleButton,
-                modifier = Modifier.size(18.dp)
-            )
-        }
+        AvatarMiembro(
+            nombre = nombre,
+            fotoPath = fotoPath,
+            tamano = 34.dp
+        )
         Spacer(modifier = Modifier.width(10.dp))
         Text(
             style = GroupTextStyles.SupportingBold,
@@ -214,7 +210,7 @@ private fun FilaParticipante(
         }
         if (onQuitar != null) {
             Icon(
-                painter = painterResource(R.drawable.ic_close),
+                imageVector = Icons.Default.Close,
                 contentDescription = stringResource(R.string.group_participant_remove),
                 tint = GroupTextSecondary,
                 modifier = Modifier

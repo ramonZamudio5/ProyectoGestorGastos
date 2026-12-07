@@ -1,5 +1,9 @@
 package zamudio.ramon.proyectogestorgastos.view.components
 
+import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.automirrored.filled.TrendingDown
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.Icons
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
 import zamudio.ramon.proyectogestorgastos.model.domain.CategoriaPresupuestoUsuario
@@ -371,8 +375,8 @@ fun BannerBalance(balanceTotal: Double, gastosDelMes: Double, ingresosDelMes: Do
                     .padding(10.dp).weight(1f)
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Icon(painter = painterResource(R.drawable.ic_gastos), contentDescription = "gastos",
-                        tint = DarkGray, modifier = Modifier.rotate(180f))
+                    Icon(imageVector = Icons.AutoMirrored.Filled.TrendingUp, contentDescription = "ingresos",
+                        tint = DarkGray)
                     Text("Ingresos del mes", style = Typography.labelMedium, color = DarkGray)
                 }
                 Text(if (oculto) "+$ ••••" else "+$${ingresosDelMes.formatoDinero()}", style = Typography.titleMedium, color = DarkGray)
@@ -383,7 +387,7 @@ fun BannerBalance(balanceTotal: Double, gastosDelMes: Double, ingresosDelMes: Do
                     .padding(10.dp).weight(1f)
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Icon(painter = painterResource(R.drawable.ic_gastos), contentDescription = "gastos",
+                    Icon(imageVector = Icons.AutoMirrored.Filled.TrendingDown, contentDescription = "gastos",
                         tint = DarkGray)
                     Text("Gastos del mes", style = Typography.labelMedium, color = DarkGray)
                 }
@@ -395,23 +399,63 @@ fun BannerBalance(balanceTotal: Double, gastosDelMes: Double, ingresosDelMes: Do
 
 @Composable
 fun BannerDistribucion(distribucion: List<CategoriaGastoUiState>) {
+    val conGasto = distribucion.filter { it.total > 0.0 }
+    val totalMes = conGasto.sumOf { it.total }
+
     Column(
         Modifier
-            .background(color = MaterialTheme.colorScheme.secondary, shape = RoundedCornerShape(10.dp))
+            .background(color = MaterialTheme.colorScheme.secondary, shape = RoundedCornerShape(16.dp))
             .fillMaxWidth()
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("¿En qué se fue tu dinero este mes?", style = Typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSecondary)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                "¿En qué se fue tu dinero este mes?",
+                style = Typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSecondary
+            )
+            Text(
+                if (conGasto.isEmpty()) "Aún no registras gastos este mes"
+                else "$${totalMes.formatoDinero()} MXN en total",
+                style = Typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        if (conGasto.isEmpty()) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.tertiary)
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_pie_chart),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    "Registra tu primer gasto y aquí verás el reparto por categoría.",
+                    style = Typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            return@Column
+        }
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(10.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .height(12.dp)
+                .clip(RoundedCornerShape(6.dp))
         ) {
-            distribucion.forEach { item ->
+            conGasto.forEach { item ->
                 val fraccion = (item.porcentajeDelTotal / 100.0).toFloat()
                 if (fraccion > 0f) {
                     Box(
@@ -424,57 +468,81 @@ fun BannerDistribucion(distribucion: List<CategoriaGastoUiState>) {
             }
         }
 
-        val celdasPorFila = distribucion.chunked(2)
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            celdasPorFila.forEach { fila ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    fila.forEach { item ->
-                        Box(modifier = Modifier.weight(1f)) {
-                            CeldaTipoGasto(item)
-                        }
-                    }
-                    if (fila.size == 1) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
-                }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            conGasto.sortedByDescending { it.total }.forEach { item ->
+                FilaCategoriaGasto(item)
             }
         }
     }
 }
 
 @Composable
-fun CeldaTipoGasto(item: CategoriaGastoUiState) {
-    Column(
-        Modifier
-            .background(color = MaterialTheme.colorScheme.secondary
-                , shape = RoundedCornerShape(10.dp))
-            .fillMaxWidth()
-            .padding(10.dp)
+private fun FilaCategoriaGasto(item: CategoriaGastoUiState) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        Box(
+            Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(item.categoria.color.copy(alpha = 0.15f)),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                Modifier
-                    .background(color = item.categoria.color, shape = CircleShape)
-                    .size(15.dp)
+            Icon(
+                painterResource(item.categoria.icono),
+                contentDescription = null,
+                tint = item.categoria.color,
+                modifier = Modifier.size(19.dp)
             )
-            Text(item.categoria.nombre,
-                style = Typography.bodyLarge, fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSecondary)
         }
-        Spacer(Modifier.height(4.dp))
-        Row {
-            Text("${"%.1f".format(item.porcentajeDelTotal)}%", style = Typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSecondary)
-            Text(" • ", style = Typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSecondary)
-            Text("$${"%.2f".format(item.total)} MXN", style = Typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSecondary)
+
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    item.categoria.nombre,
+                    style = Typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSecondary
+                )
+                Text(
+                    "$${item.total.formatoDinero()}",
+                    style = Typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSecondary
+                )
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(MaterialTheme.colorScheme.tertiary)
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth((item.porcentajeDelTotal / 100.0).toFloat().coerceIn(0f, 1f))
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(item.categoria.color)
+                    )
+                }
+                Text(
+                    "${"%.1f".format(item.porcentajeDelTotal)}%",
+                    style = Typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
@@ -538,7 +606,7 @@ fun BannerPromedioDiario(promedioDiario: Double) {
         .background(color = MaterialTheme.colorScheme.secondary, shape = RoundedCornerShape(10.dp))
         .fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-        Icon(painterResource(R.drawable.ic_promedio), contentDescription = "promedio",
+        Icon(Icons.Default.Insights, contentDescription = "promedio",
             tint = MaterialTheme.colorScheme.onSecondary, modifier = Modifier.size(30.dp))
         Column() {
             Text("Promedio Diario", style = Typography.titleSmall,

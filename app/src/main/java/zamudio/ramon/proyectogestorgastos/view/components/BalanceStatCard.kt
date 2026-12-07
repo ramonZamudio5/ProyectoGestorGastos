@@ -1,6 +1,9 @@
 package zamudio.ramon.proyectogestorgastos.view.components
 
 import android.annotation.SuppressLint
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,8 +54,8 @@ fun BalanceStatCard(
         BalanceType.DEBES -> RedlogOut
     }
     val iconRes = when (type) {
-        BalanceType.TE_DEBEN -> R.drawable.ic_arrow_down
-        BalanceType.DEBES -> R.drawable.ic_arrow_up
+        BalanceType.TE_DEBEN -> Icons.Default.ArrowDownward
+        BalanceType.DEBES -> Icons.Default.ArrowUpward
     }
 
     Card(
@@ -75,7 +78,7 @@ fun BalanceStatCard(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    painter = painterResource(iconRes),
+                    imageVector = iconRes,
                     contentDescription = null,
                     tint = accentColor,
                     modifier = Modifier.size(18.dp)

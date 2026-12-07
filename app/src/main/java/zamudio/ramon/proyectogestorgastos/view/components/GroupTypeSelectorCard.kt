@@ -1,5 +1,8 @@
 package zamudio.ramon.proyectogestorgastos.view.components
 
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.Icons
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -123,7 +126,7 @@ fun GroupTypeSelectorCard(
                     )
                 }
                 Icon(
-                    painter = if (isExpanded) painterResource(R.drawable.ic_keyboard_up)
+                    painter = if (isExpanded) rememberVectorPainter(Icons.Default.KeyboardArrowUp)
                     else painterResource(R.drawable.ic_keyboard_down),
                     contentDescription = null,
                     tint = GroupIconSecondary

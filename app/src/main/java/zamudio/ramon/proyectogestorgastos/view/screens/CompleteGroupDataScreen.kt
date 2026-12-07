@@ -37,6 +37,7 @@ fun CompleteGroupDataScreen(
     nombreGrupo: String = "",
     tipoGrupo: TipoGrupo? = null,
     nombreUsuarioActual: String = "",
+    fotoUsuarioActual: String? = null,
     onCrearGrupo: (
         presupuesto: Double?,
         descripcion: String,
@@ -128,6 +129,7 @@ LazyColumn(
             item {
                 OfflineParticipantsCard(
                     nombreUsuarioActual = nombreUsuarioActual.ifBlank { "Tú" },
+                    fotoUsuarioActual = fotoUsuarioActual,
                     participantes = participantes,
                     onParticipantesChange = { participantes = it }
                 )

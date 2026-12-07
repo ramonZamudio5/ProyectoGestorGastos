@@ -46,21 +46,11 @@ fun ItemMiembroPagador(
             .padding(8.dp)
     ) {
         Box(contentAlignment = Alignment.TopEnd) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(GroupImagePlaceholder, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                FotoIcono(
-                    path = null,
-                    respaldo = R.drawable.ic_add_person,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(CircleShape)
-                )
-            }
+            AvatarMiembro(
+                nombre = miembro.nombreMostrar,
+                fotoPath = miembro.fotoPath,
+                tamano = 48.dp
+            )
             if (esSeleccionado) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_check),

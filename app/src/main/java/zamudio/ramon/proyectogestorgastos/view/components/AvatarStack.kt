@@ -45,16 +45,14 @@ fun AvatarStack(
         verticalAlignment = Alignment.CenterVertically
     ) {
         visibles.forEach { miembro ->
-            FotoIcono(
-                path = null,
-                respaldo = R.drawable.ic_add_person,
-                contentDescription = miembro.nombreMostrar,
+            AvatarMiembro(
+                nombre = miembro.nombreMostrar,
+                fotoPath = miembro.fotoPath,
+                tamano = 26.dp,
                 modifier = Modifier
                     .offset(x = (-8).dp * posicion)
                     .zIndex(posicion.toFloat())
-                    .size(26.dp)
                     .border(1.5.dp, OffWhite, CircleShape)
-                    .clip(CircleShape)
             )
             posicion++
         }
