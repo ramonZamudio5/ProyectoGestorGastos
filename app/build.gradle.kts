@@ -75,3 +75,12 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
 }
 
+
+// Conecta el puerto 8080 del celular o emulador con el 8080 de la laptop (donde corre la API).
+// Se ejecuta solo cada vez que le das Run, asi ya no hay que correr "adb reverse" a mano.
+val adbReverse = tasks.register<Exec>("adbReverse") {
+    executable = androidComponents.sdkComponents.adb.get().asFile.absolutePath
+    args("reverse", "tcp:8080", "tcp:8080")
+    isIgnoreExitValue = true // si no hay celular conectado, no detiene la compilacion
+}
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(adbReverse) }

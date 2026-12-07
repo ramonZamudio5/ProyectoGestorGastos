@@ -65,3 +65,15 @@ val GroupImagePlaceholder = Color(0xFFE0E0E0)
 val GroupBorder = Color(0xFFE8E5F2)
 val GroupOptionsBackground = Color(0xFFFAFAFD)
 
+
+val AlertBackground = Color(0xFFFFF2B8)
+val AlertBackgroundDark = Color(0xFF4A3F10)
+val AlertTextStrong = Color(0xFF675500)
+val AlertTextStrongDark = Color(0xFFFFE08A)
+val AlertTextSoft = Color(0xFF3F3A20)
+val AlertTextSoftDark = Color(0xFFE8DCA8)
+
+val IconSoftBackground = Color(0xFFF3E8FF)
+val IconSoftBackgroundDark = Color(0xFF3A2D52)
+val IconSoftBlueBackground = Color(0xFFEBF3FF)
+val IconSoftBlueBackgroundDark = Color(0xFF2A3447)

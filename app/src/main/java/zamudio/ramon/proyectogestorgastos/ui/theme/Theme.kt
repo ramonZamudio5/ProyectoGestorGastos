@@ -25,6 +25,26 @@ fun estiloCalendarioSegunTema(): Int =
 fun colorMontoIngreso(): Color =
     if (LocalTemaOscuro.current) GroupAvatarGreen else GroupSuccessAccent
 
+@Composable
+fun colorFondoAlerta(): Color =
+    if (LocalTemaOscuro.current) AlertBackgroundDark else AlertBackground
+
+@Composable
+fun colorTextoAlertaFuerte(): Color =
+    if (LocalTemaOscuro.current) AlertTextStrongDark else AlertTextStrong
+
+@Composable
+fun colorTextoAlertaSuave(): Color =
+    if (LocalTemaOscuro.current) AlertTextSoftDark else AlertTextSoft
+
+@Composable
+fun colorFondoIconoSuave(): Color =
+    if (LocalTemaOscuro.current) IconSoftBackgroundDark else IconSoftBackground
+
+@Composable
+fun colorFondoIconoAzul(): Color =
+    if (LocalTemaOscuro.current) IconSoftBlueBackgroundDark else IconSoftBlueBackground
+
 // para usar los colores se debe llamar MaterialTheme.colorScheme.background o el color que quieren
 
 private val DarkColorScheme = darkColorScheme(

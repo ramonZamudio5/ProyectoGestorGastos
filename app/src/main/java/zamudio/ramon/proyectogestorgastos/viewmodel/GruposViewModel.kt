@@ -22,6 +22,8 @@ import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.Categ
 import zamudio.ramon.proyectogestorgastos.model.data.database.relation.GrupoCompleto
 import zamudio.ramon.proyectogestorgastos.model.data.local.ImagenesLocales
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
+import zamudio.ramon.proyectogestorgastos.model.data.repository.GruposRemoteRepository
+import zamudio.ramon.proyectogestorgastos.model.data.repository.ResultadoGrupoRemoto
 
 data class BorradorGrupo(
     val nombre: String = "",
@@ -53,7 +55,17 @@ data class GrupoDetalleUiState(
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class GruposViewModel(private val repository: AppRepository) : ViewModel() {
+class GruposViewModel(
+    private val repository: AppRepository,
+    private val gruposRemote: GruposRemoteRepository
+) : ViewModel() {
+
+    private val _avisoGrupo = MutableStateFlow<String?>(null)
+    val avisoGrupo: StateFlow<String?> = _avisoGrupo.asStateFlow()
+
+    fun limpiarAvisoGrupo() {
+        _avisoGrupo.value = null
+    }
 
     private val _usuarioUuidActual = MutableStateFlow("")
 
@@ -200,12 +212,26 @@ class GruposViewModel(private val repository: AppRepository) : ViewModel() {
                 fotoPath = datos.fotoPath
             )
             val idGrupo = if (esOnline) {
-                repository.crearGrupoOnline(
+                val id = repository.crearGrupoOnline(
                     grupo = grupoBase,
                     nombreCreador = creadorNombre,
                     usuarioUuidCreador = creadorUuid,
                     inviteCode = generarCodigoUnico()
                 ).toInt()
+                when (val remoto = gruposRemote.crear(grupoBase.copy(uuid = grupoBase.uuid))) {
+                    is ResultadoGrupoRemoto.Exito -> {
+                        repository.confirmarGrupoEnServidor(id, remoto.grupo.codigoInvitacion)
+                        _avisoGrupo.value = null
+                    }
+                    is ResultadoGrupoRemoto.Fallo -> {
+                        _avisoGrupo.value = if (remoto.sinConexion) {
+                            "Grupo creado en este dispositivo. Se subirá cuando haya conexión."
+                        } else {
+                            remoto.mensaje
+                        }
+                    }
+                }
+                id
             } else {
                 repository.crearGrupoOffline(
                     grupo = grupoBase,
@@ -240,12 +266,35 @@ class GruposViewModel(private val repository: AppRepository) : ViewModel() {
             return
         }
         viewModelScope.launch {
-            val idGrupo = repository.unirseAGrupo(codigo, nombreUsuario, usuarioUuid)
-            if (idGrupo == null) {
-                onResultado("No existe un grupo con ese código.")
-            } else {
-                _idGrupoActual.value = idGrupo
-                onResultado(null)
+            when (val remoto = gruposRemote.unirse(codigo)) {
+                is ResultadoGrupoRemoto.Exito -> {
+                    val idGrupo = repository.guardarGrupoDesdeServidor(
+                        uuid = remoto.grupo.id,
+                        creadorUsuarioUuid = remoto.grupo.usuarioCreadorId,
+                        nombre = remoto.grupo.nombre,
+                        descripcion = remoto.grupo.descripcion.orEmpty(),
+                        tipoGrupo = remoto.grupo.tipo,
+                        inviteCode = remoto.grupo.codigoInvitacion,
+                        presupuestoGrupo = remoto.grupo.presupuestoGrupo,
+                        nombreUsuarioActual = nombreUsuario,
+                        usuarioUuidActual = usuarioUuid
+                    )
+                    _idGrupoActual.value = idGrupo
+                    onResultado(null)
+                }
+                is ResultadoGrupoRemoto.Fallo -> {
+                    if (!remoto.sinConexion) {
+                        onResultado(remoto.mensaje)
+                        return@launch
+                    }
+                    val idLocal = repository.unirseAGrupo(codigo, nombreUsuario, usuarioUuid)
+                    if (idLocal == null) {
+                        onResultado("Sin conexión y no hay un grupo con ese código en este dispositivo.")
+                    } else {
+                        _idGrupoActual.value = idLocal
+                        onResultado(null)
+                    }
+                }
             }
         }
     }

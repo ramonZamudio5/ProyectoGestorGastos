@@ -22,7 +22,7 @@ public class MiembroGrupo {
     private String id;
 
     @Column(name = "grupo_id", length = 36, nullable = false)
-    private String grupo_id;
+    private String grupoId;
 
     @Column(name = "usuario_id", length = 36)
     private String usuarioId;

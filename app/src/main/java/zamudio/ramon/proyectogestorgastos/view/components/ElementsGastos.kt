@@ -469,7 +469,7 @@ fun CeldaTipoGasto(item: CategoriaGastoUiState) {
         }
         Spacer(Modifier.height(4.dp))
         Row {
-            Text("${"%.2f".format(item.porcentajeDelTotal)}%", style = Typography.bodyMedium,
+            Text("${"%.1f".format(item.porcentajeDelTotal)}%", style = Typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondary)
             Text(" • ", style = Typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondary)
@@ -518,7 +518,7 @@ fun GraficaGastos(uiState: GraficosUiState) {
                                     Modifier.background(color = item.categoria.color, shape = CircleShape)
                                         .size(15.dp)
                                 )
-                                Text(item.categoria.nombre + ": " + "%.2f".format(item.porcentajeDelTotal) + "%",
+                                Text(item.categoria.nombre + ": " + "%.1f".format(item.porcentajeDelTotal) + "%",
                                     style = Typography.labelMedium, color = MaterialTheme.colorScheme.onTertiary)
                             }
                         }

@@ -28,7 +28,7 @@ public class TarjetaPago {
     @Column(name = "alias", length = 50, nullable = false)
     private String alias;
 
-    @Column(name = "titular", length = 100, nullable = false)
+    @Column(name = "titular", length = 100)
     private String titular;
 
     @Column(name = "ultimos_cuatro_digitos", length = 4, nullable = false)

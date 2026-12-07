@@ -111,57 +111,59 @@ fun GroupMemberListCard(
             }
 
             // Fila inferior: Esperando nuevos miembros
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(GroupFieldBackground)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
+            if (inviteCode.isNotBlank()) {
+                Row(
                     modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(GroupBorder),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(GroupFieldBackground)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_add_person),
-                        contentDescription = null,
-                        tint = GroupMemberAccent,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        style = GroupTextStyles.SupportingBold,
-                        text = stringResource(R.string.group_waiting_members),
-                        color = GroupMemberText
-                    )
-                    Text(
-                        style = GroupTextStyles.LabelDefault,
-                        text = stringResource(R.string.group_join_code, inviteCode),
-                        color = GroupTextSecondary
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(GroupBorder),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_hourglass_empty),
-                        contentDescription = null,
-                        tint = GroupMemberAccent,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(GroupBorder),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_add_person),
+                            contentDescription = null,
+                            tint = GroupMemberAccent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+    
+                    Spacer(modifier = Modifier.width(12.dp))
+    
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            style = GroupTextStyles.SupportingBold,
+                            text = stringResource(R.string.group_waiting_members),
+                            color = GroupMemberText
+                        )
+                        Text(
+                            style = GroupTextStyles.LabelDefault,
+                            text = stringResource(R.string.group_join_code, inviteCode),
+                            color = GroupTextSecondary
+                        )
+                    }
+    
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(GroupBorder),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_hourglass_empty),
+                            contentDescription = null,
+                            tint = GroupMemberAccent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }

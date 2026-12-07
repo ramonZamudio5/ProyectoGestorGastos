@@ -27,6 +27,8 @@ import zamudio.ramon.proyectogestorgastos.view.components.BarraProgreso
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.GroupBudgetInputCard
 import zamudio.ramon.proyectogestorgastos.view.components.GroupDescriptionCard
+import zamudio.ramon.proyectogestorgastos.view.components.GroupModeSelectorCard
+import zamudio.ramon.proyectogestorgastos.view.components.OfflineParticipantsCard
 import zamudio.ramon.proyectogestorgastos.view.components.GroupSummaryHeaderCard
 import java.math.BigDecimal
 
@@ -34,11 +36,19 @@ import java.math.BigDecimal
 fun CompleteGroupDataScreen(
     nombreGrupo: String = "",
     tipoGrupo: TipoGrupo? = null,
-    onCrearGrupo: (presupuesto: Double?, descripcion: String) -> Unit = { _, _ -> },
+    nombreUsuarioActual: String = "",
+    onCrearGrupo: (
+        presupuesto: Double?,
+        descripcion: String,
+        esOnline: Boolean,
+        participantesOffline: List<String>
+    ) -> Unit = { _, _, _, _ -> },
     onEditGroupClick: () -> Unit = {}
 ) {
     var budget by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
+    var esOnline by remember { mutableStateOf(true) }
+    var participantes by remember { mutableStateOf(emptyList<String>()) }
     val normalizedBudget = budget.trim().replace(',', '.')
     val budgetAmount = if (normalizedBudget.matches(Regex("[0-9]+(?:\\.[0-9]{1,2})?"))) {
         normalizedBudget.toBigDecimalOrNull()
@@ -107,11 +117,35 @@ LazyColumn(
             )
         }
 
-        // 6. Botón de acción principal
+        item {
+            GroupModeSelectorCard(
+                esOnline = esOnline,
+                onModoSeleccionado = { esOnline = it }
+            )
+        }
+
+        if (!esOnline) {
+            item {
+                OfflineParticipantsCard(
+                    nombreUsuarioActual = nombreUsuarioActual.ifBlank { "Tú" },
+                    participantes = participantes,
+                    onParticipantesChange = { participantes = it }
+                )
+            }
+        }
+
+        // 8. Botón de acción principal
         item {
             BotonPrincipal("Finalizar y Crear Grupo", {
                 // El presupuesto es opcional: vacío = sin presupuesto
-                if (budgetError == null) onCrearGrupo(budgetAmount?.toDouble(), description)
+                if (budgetError == null) {
+                    onCrearGrupo(
+                        budgetAmount?.toDouble(),
+                        description,
+                        esOnline,
+                        if (esOnline) emptyList() else participantes
+                    )
+                }
             },
                 R.drawable.ic_check)
         }

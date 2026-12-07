@@ -16,7 +16,7 @@ import java.time.Instant;
         @Index(name = "idx_deuda_grupo_gasto_id", columnList = "gasto_id"),
         @Index(name = "idx_deuda_grupo_id", columnList = "grupo_id"),
         @Index(name = "idx_deuda_deudor_id", columnList = "miembro_deudor_id"),
-        @Index(name = "idx_deuda_acredor", columnList = "miembro_acredor_id")
+        @Index(name = "idx_deuda_acreedor", columnList = "miembro_acreedor_id")
 })
 public class DeudaGrupo {
     @Id
@@ -32,14 +32,14 @@ public class DeudaGrupo {
     @Column(name = "miembro_deudor_id", length = 36, nullable = false)
     private String miembroDeudorId;
 
-    @Column(name = "miembro_acredor_id", length = 36, nullable = false)
-    private String miembroAcredorId;
+    @Column(name = "miembro_acreedor_id", length = 36, nullable = false)
+    private String miembroAcreedorId;
 
     @Column(name = "monto", precision = 19, scale = 2, nullable = false)
     private BigDecimal monto;
 
-    @Column(name = "deuda_saldada", nullable = false)
-    private boolean deudaSaldada = false;
+    @Column(name = "saldada", nullable = false)
+    private boolean saldada = false;
 
     @Column(name = "eliminado", nullable = false)
     private boolean eliminado = false;

@@ -34,6 +34,9 @@ interface LimitePresupuestoDao {
     suspend fun actualizarLimite(usuarioUuid: String, categoria: CategoriaPresupuesto, limite: Double, updatedAt: Long = System.currentTimeMillis())
 
     //para la sicnronización
+    @Query("SELECT * FROM LimitesPresupuesto WHERE uuid = :uuid LIMIT 1")
+    suspend fun getLimiteByUuid(uuid: String): LimitePresupuesto?
+
     @Query("SELECT * FROM LimitesPresupuesto WHERE sincronizado = 0")
     suspend fun getNoSincronizados(): List<LimitePresupuesto>
 

@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.ui.theme.DarkGray
 
 @Composable
 fun EstadisticasPresupuesto(
@@ -45,16 +44,16 @@ fun EstadisticasPresupuesto(
             style = Typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Column(Modifier.fillMaxWidth().background(Color(0xFFF0EDFF), RoundedCornerShape(14.dp)).padding(12.dp)) {
-            Text("PRESUPUESTO DEL MES", style = Typography.labelSmall, color = Color.DarkGray)
+        Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.tertiary, RoundedCornerShape(14.dp)).padding(12.dp)) {
+            Text("PRESUPUESTO DEL MES", style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.Bottom) {
                 Text("\$${presupuestoMensual.formatoDinero()}", style = Typography.headlineLarge, color = PurpleButton, fontWeight = FontWeight.ExtraBold)
                 Text(" MXN", style = Typography.labelSmall, color = PurpleButton, modifier = Modifier.padding(bottom = 5.dp))
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            EstadisticaCelda("Asignado a categorías", asignadoCategorias, Color(0xFFF0F2FF), Modifier.weight(1f))
-            EstadisticaCelda("Sin asignar", sinAsignar, Color(0xFFF0F2FF), Modifier.weight(1f))
+            EstadisticaCelda("Asignado a categorías", asignadoCategorias, MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))
+            EstadisticaCelda("Sin asignar", sinAsignar, MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))
         }
         BotonPrincipal("Editar Presupuesto Mensual", onEditarPresupuestoMensual, R.drawable.ic_anadir)
     }
@@ -68,12 +67,12 @@ private fun EstadisticaCelda(
     modifier: Modifier
 ) {
     Column(modifier.background(color, RoundedCornerShape(12.dp)).padding(10.dp)) {
-        Text(titulo, style = Typography.labelSmall, color = Color.DarkGray)
+        Text(titulo, style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.size(2.dp))
         Text("\$${cantidad.formatoDinero()}", style = Typography.titleMedium,
-            fontWeight = FontWeight.Bold, color = DarkGray
+            fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onTertiary
         )
-        Text("MXN", style = Typography.labelSmall, color = Color.Gray)
+        Text("MXN", style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

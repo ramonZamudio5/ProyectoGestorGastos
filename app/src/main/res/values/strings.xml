@@ -59,4 +59,20 @@
         <item quantity="one">%1$d activo</item>
         <item quantity="other">%1$d activos</item>
     </plurals>
+
+    <string name="group_mode_label">¿Cómo vas a manejar a los integrantes?</string>
+    <string name="group_mode_description">Puedes invitarlos a la app o agregarlos tú mismo para simular los gastos.</string>
+    <string name="group_mode_online_title">En línea</string>
+    <string name="group_mode_online_subtitle">Se unen con un código desde su propia app</string>
+    <string name="group_mode_offline_title">Offline (simulación)</string>
+    <string name="group_mode_offline_subtitle">Tú agregas a las personas; ellas no necesitan la app</string>
+    <string name="group_participants_label">Integrantes del grupo</string>
+    <string name="group_participants_description">Agrega a quienes van a compartir los gastos. Puedes cambiarlos después.</string>
+    <string name="group_participant_hint">Nombre (ej. Tía Rosa)</string>
+    <string name="group_participant_add">Agregar integrante</string>
+    <string name="group_participant_remove">Quitar integrante</string>
+    <string name="group_participants_you">Tú</string>
+    <string name="group_participants_empty">Todavía no agregas a nadie. Así el grupo quedaría solo contigo.</string>
+    <string name="group_participant_duplicate">Ya agregaste a alguien con ese nombre.</string>
+    <string name="group_participants_count">%1$d integrantes en total</string>
 </resources>

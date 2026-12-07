@@ -47,5 +47,7 @@ class ApiClient(private val sesion: SessionDataStore){
         .build()
 
     val authApi: AuthApi = retrofit.create(AuthApi::class.java)
+    val gruposApi: GruposApi = retrofit.create(GruposApi::class.java)
+    val syncApi: SyncApi = retrofit.create(SyncApi::class.java)
 
 }

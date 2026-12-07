@@ -5,6 +5,7 @@ import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.Metod
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Liquidacion
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.LiquidacionDao
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.combine
@@ -421,6 +422,78 @@ class AppRepository(
 
     suspend fun getGrupoByInviteCode(code: String): Grupo? {
         return grupoDao.getGrupoByInviteCode(code)
+    }
+
+    suspend fun confirmarGrupoEnServidor(idGrupo: Int, codigoInvitacion: String?) {
+        val grupo = grupoDao.getGrupoById(idGrupo) ?: return
+        grupoDao.updateGrupo(
+            grupo.copy(
+                inviteCode = codigoInvitacion ?: grupo.inviteCode,
+                sincronizado = true
+            )
+        )
+        grupoDao.marcarGrupoSincronizado(grupo.uuid)
+    }
+
+    suspend fun guardarGrupoDesdeServidor(
+        uuid: String,
+        creadorUsuarioUuid: String,
+        nombre: String,
+        descripcion: String,
+        tipoGrupo: TipoGrupo,
+        inviteCode: String?,
+        presupuestoGrupo: Double?,
+        nombreUsuarioActual: String,
+        usuarioUuidActual: String
+    ): Int {
+        val ahora = System.currentTimeMillis()
+        val existente = grupoDao.getGrupoByUuid(uuid)
+
+        val idGrupo = if (existente != null) {
+            grupoDao.updateGrupo(
+                existente.copy(
+                    nombre = nombre,
+                    descripcion = descripcion,
+                    tipoGrupo = tipoGrupo,
+                    inviteCode = inviteCode,
+                    presupuestoGrupo = presupuestoGrupo,
+                    esOnline = true,
+                    sincronizado = true,
+                    updatedAt = ahora
+                )
+            )
+            existente.id
+        } else {
+            grupoDao.insertGrupo(
+                Grupo(
+                    uuid = uuid,
+                    creadorUsuarioUuid = creadorUsuarioUuid,
+                    nombre = nombre,
+                    descripcion = descripcion,
+                    tipoGrupo = tipoGrupo,
+                    esOnline = true,
+                    inviteCode = inviteCode,
+                    presupuestoGrupo = presupuestoGrupo,
+                    sincronizado = true,
+                    updatedAt = ahora
+                )
+            ).toInt()
+        }
+
+        val miembros = grupoDao.getMiembrosActivosDeGrupo(idGrupo).first()
+        if (miembros.none { it.usuarioUuid == usuarioUuidActual }) {
+            grupoDao.insertMiembro(
+                MiembroGrupo(
+                    idGrupo = idGrupo,
+                    nombreMostrar = nombreUsuarioActual,
+                    usuarioUuid = usuarioUuidActual,
+                    esUsuarioActual = true,
+                    sincronizado = true,
+                    updatedAt = ahora
+                )
+            )
+        }
+        return idGrupo
     }
 
     fun getGrupoCompletoById(idGrupo: Int): Flow<GrupoCompleto?> {

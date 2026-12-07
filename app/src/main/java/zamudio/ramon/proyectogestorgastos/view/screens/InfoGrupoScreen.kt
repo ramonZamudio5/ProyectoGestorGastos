@@ -63,12 +63,14 @@ fun InfoGrupoScreen(
     onEditarGrupo: (nombre: String, descripcion: String) -> Unit = { _, _ -> },
     onSalirGrupo: () -> Unit = {},
     onEliminarGrupo: () -> Unit = {},
-    onActualizarPresupuesto: (Double) -> Unit = {}
+    onActualizarPresupuesto: (Double) -> Unit = {},
+    onAgregarIntegrante: (String) -> Unit = {}
 ){
     val grupo = detalle.grupo
     var filtroActual by remember { mutableStateOf("todo") }
     var mostrarOpciones by remember { mutableStateOf(false) }
     var editandoPresupuesto by remember { mutableStateOf(false) }
+    var agregandoIntegrante by remember { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier
             .fillMaxSize().background(MaterialTheme.colorScheme.background)
@@ -92,6 +94,13 @@ fun InfoGrupoScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 BotonPrincipal("Añadir Gasto Grupal", onAñadirGasto, R.drawable.ic_recipt)
                 BotonPrincipal("Liquidar Cuentas", onLiquidarCuentas, R.drawable.ic_check)
+                if (!grupo.esOnline) {
+                    BotonSecundario(
+                        "Agregar integrante",
+                        { agregandoIntegrante = true },
+                        R.drawable.ic_person_add
+                    )
+                }
                 BotonSecundario("Opciones del grupo", { mostrarOpciones = true }, R.drawable.ic_tune)
             }
         }
@@ -162,6 +171,62 @@ fun InfoGrupoScreen(
             }
         )
     }
+
+    if (agregandoIntegrante) {
+        AgregarIntegranteDialog(
+            nombresExistentes = detalle.miembros.map { it.nombreMostrar },
+            onDismiss = { agregandoIntegrante = false },
+            onAgregar = { nombre ->
+                onAgregarIntegrante(nombre)
+                agregandoIntegrante = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun AgregarIntegranteDialog(
+    nombresExistentes: List<String>,
+    onDismiss: () -> Unit,
+    onAgregar: (String) -> Unit
+) {
+    var nombre by remember { mutableStateOf("") }
+    val nombreLimpio = nombre.trim()
+    val duplicado = nombresExistentes.any { it.equals(nombreLimpio, ignoreCase = true) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Agregar integrante") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Esta persona no necesita la app: solo cuenta para repartir los gastos.",
+                    style = Typography.labelSmall
+                )
+                OutlinedTextField(
+                    value = nombre,
+                    onValueChange = { if (it.length <= 30) nombre = it },
+                    label = { Text("Nombre") },
+                    singleLine = true,
+                    isError = duplicado,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (duplicado) {
+                    Text(
+                        "Ya hay alguien con ese nombre en el grupo.",
+                        style = Typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onAgregar(nombreLimpio) },
+                enabled = nombreLimpio.isNotBlank() && !duplicado
+            ) { Text("Agregar") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+    )
 }
 
 private enum class AccionGrupo { SALIR, ELIMINAR }

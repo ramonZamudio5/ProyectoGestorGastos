@@ -67,6 +67,8 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.DarkGray
 import zamudio.ramon.proyectogestorgastos.ui.theme.GrayForm
 import zamudio.ramon.proyectogestorgastos.ui.theme.GrayText
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
+import zamudio.ramon.proyectogestorgastos.ui.theme.colorFondoIconoSuave
+import zamudio.ramon.proyectogestorgastos.ui.theme.colorFondoIconoAzul
 import zamudio.ramon.proyectogestorgastos.ui.theme.RedlogOut
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 import zamudio.ramon.proyectogestorgastos.ui.theme.LocalTemaOscuro
@@ -314,8 +316,8 @@ private fun CampoPassword(etiqueta: String, valor: String, onCambio: (String) ->
 fun TarjetaDatosPersonales(usuario: SesionUsuario, onEditar: () -> Unit = {}) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.secondary).padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-            Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3E8FF)),contentAlignment = Alignment.Center) {
-                Icon(painter = painterResource(R.drawable.ic_id_badge), contentDescription = "Icono Datos Personales", tint = Color(0xFF6B21A8))
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(colorFondoIconoSuave()),contentAlignment = Alignment.Center) {
+                Icon(painter = painterResource(R.drawable.ic_id_badge), contentDescription = "Icono Datos Personales", tint = PurpleButton)
             }
             Spacer(Modifier.width(12.dp))
             Text("Datos Personales",style = Typography.bodyLarge, color = MaterialTheme.colorScheme.onSecondary
@@ -373,7 +375,7 @@ fun TarjetaSeguridad(
 
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.secondary).padding(24.dp)) {
         Row(Modifier.fillMaxWidth().padding(bottom = 24.dp),verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(36.dp).clip(CircleShape).background(Color(0xFFF3E8FF)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).clip(CircleShape).background(colorFondoIconoSuave()), contentAlignment = Alignment.Center) {
                 Icon(painter = painterResource(id = R.drawable.ic_shield), contentDescription = "Icono Seguridad",
                     tint = PurpleButton, modifier = Modifier.size(20.dp))
             }
@@ -381,7 +383,7 @@ fun TarjetaSeguridad(
             Text("Seguridad y Acceso", style = Typography.titleLarge, color = MaterialTheme.colorScheme.onSecondary)
         }
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.tertiary).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFFEBF3FF)),contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(colorFondoIconoAzul()),contentAlignment = Alignment.Center) {
                 Icon(painter = painterResource(id = R.drawable.ic_fingerprint), contentDescription = "Huella", modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
             }
             Spacer(Modifier.width(12.dp))
@@ -413,7 +415,7 @@ fun TarjetaSeguridad(
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.tertiary)
             .clickable(onClick = onCambiarPassword).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFFF3E8FF)),
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(colorFondoIconoSuave()),
                 contentAlignment = Alignment.Center) {
                 Icon(painter = painterResource(id = R.drawable.ic_key), contentDescription = "Llave",
                     tint = PurpleButton, modifier = Modifier.size(20.dp))

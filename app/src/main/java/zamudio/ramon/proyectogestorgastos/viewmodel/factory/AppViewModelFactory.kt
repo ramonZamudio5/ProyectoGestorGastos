@@ -6,18 +6,33 @@ import zamudio.ramon.proyectogestorgastos.model.data.local.SessionDataStore
 import zamudio.ramon.proyectogestorgastos.model.data.remote.ApiClient
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AuthRepository
+import zamudio.ramon.proyectogestorgastos.model.data.repository.SyncRepository
+import zamudio.ramon.proyectogestorgastos.model.data.repository.GruposRemoteRepository
+import zamudio.ramon.proyectogestorgastos.model.data.database.AppDatabase
 import zamudio.ramon.proyectogestorgastos.viewmodel.GastosViewModel
 import zamudio.ramon.proyectogestorgastos.viewmodel.GruposViewModel
 import zamudio.ramon.proyectogestorgastos.viewmodel.PresupuestosViewModel
 import zamudio.ramon.proyectogestorgastos.viewmodel.UsuariosViewModel
 
 class AppViewModelFactory(
+    private val database: AppDatabase,
     private val repository: AppRepository,
     private val sesion: SessionDataStore
 ) : ViewModelProvider.Factory {
 
     // Un solo cliente HTTP para toda la app
     private val apiClient by lazy { ApiClient(sesion) }
+
+    private val syncRepository by lazy {
+        SyncRepository(
+            syncApi = apiClient.syncApi,
+            sesion = sesion,
+            gastoDao = database.gastoDao(),
+            tarjetaPagoDao = database.tarjetaPagoDao(),
+            limitePresupuestoDao = database.limitePresupuestoDao(),
+            configuracionPresupuestoDao = database.configuracionPresupuestoDao()
+        )
+    }
 
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -29,10 +44,10 @@ class AppViewModelFactory(
                 PresupuestosViewModel(repository) as T
             }
             modelClass.isAssignableFrom(GruposViewModel::class.java) -> {
-                GruposViewModel(repository) as T
+                GruposViewModel(repository, GruposRemoteRepository(apiClient.gruposApi)) as T
             }
             modelClass.isAssignableFrom(UsuariosViewModel::class.java) -> {
-                UsuariosViewModel(repository, sesion, AuthRepository(apiClient.authApi)) as T
+                UsuariosViewModel(repository, sesion, AuthRepository(apiClient.authApi), syncRepository) as T
             }
             else -> throw IllegalArgumentException("Clase ViewModel desconocida: ${modelClass.name}")
         }

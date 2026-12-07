@@ -28,6 +28,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
 import zamudio.ramon.proyectogestorgastos.model.data.local.SessionDataStore
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
+import zamudio.ramon.proyectogestorgastos.model.data.database.AppDatabase
 import zamudio.ramon.proyectogestorgastos.view.components.Header
 import zamudio.ramon.proyectogestorgastos.view.components.NavBar
 import zamudio.ramon.proyectogestorgastos.view.components.UnirseGrupoDialog
@@ -77,9 +78,9 @@ val topLevelRoutes = setOf(
 )
 
 @Composable
-fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
+fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionDataStore) {
     val navController = rememberNavController()
-    val factory = remember { AppViewModelFactory(repositorio, sesion) }
+    val factory = remember { AppViewModelFactory(database, repositorio, sesion) }
 
     val gastosViewModel: GastosViewModel = viewModel(factory = factory)
     val presupuestosViewModel: PresupuestosViewModel = viewModel(factory = factory)
@@ -451,6 +452,9 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
                         },
                         onActualizarPresupuesto = { nuevoLimite ->
                             gruposViewModel.actualizarPresupuesto(detalle.grupo.id, nuevoLimite)
+                        },
+                        onAgregarIntegrante = { nombre ->
+                            gruposViewModel.agregarMiembroOffline(detalle.grupo.id, nombre)
                         }
                     )
                 }
@@ -476,13 +480,16 @@ fun Myapp(repositorio: AppRepository, sesion: SessionDataStore) {
                 CompleteGroupDataScreen(
                     nombreGrupo = borradorGrupo.nombre,
                     tipoGrupo = borradorGrupo.tipo,
-                    onCrearGrupo = { presupuesto, descripcion ->
+                    nombreUsuarioActual = sesionActual.nombre,
+                    onCrearGrupo = { presupuesto, descripcion, esOnline, participantesOffline ->
                         if (usuarioUuidActual.isNotBlank()) {
                             gruposViewModel.crearGrupoDesdeBorrador(
                                 presupuesto = presupuesto,
                                 descripcion = descripcion,
                                 creadorUuid = usuarioUuidActual,
-                                creadorNombre = sesionActual.nombre.ifBlank { "Usuario" }
+                                creadorNombre = sesionActual.nombre.ifBlank { "Usuario" },
+                                esOnline = esOnline,
+                                participantesOffline = participantesOffline
                             ) {
                                 navController.navigate(GroupCreatedSuccess) {
                                     popUpTo<CreateEditGroup> {

@@ -27,8 +27,8 @@ public class Liquidacion {
     @Column(name = "miembro_deudor_id", length = 36, nullable = false)
     private String miembroDeudorId;
 
-    @Column(name = "miembro_acredor_id", length = 36, nullable = false)
-    private String miembroAcredorId;
+    @Column(name = "miembro_acreedor_id", length = 36, nullable = false)
+    private String miembroAcreedorId;
 
     @Column(name = "monto", precision = 19, scale = 2, nullable = false)
     private BigDecimal monto;

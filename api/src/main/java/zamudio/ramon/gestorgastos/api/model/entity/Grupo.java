@@ -13,9 +13,13 @@ import java.time.Instant;
 @Data
 @Entity
 @NoArgsConstructor
-@Table(name = "grupos", indexes = {
-        @Index(name = "idx_grupo_creador_id", columnList = "usuario_creador_id")
-})
+@Table(name = "grupos",
+        indexes = {
+                @Index(name = "idx_grupo_creador_id", columnList = "usuario_creador_id")
+        },
+        uniqueConstraints = {
+                @UniqueConstraint(name = "uk_grupo_codigo_invitacion", columnNames = "codigo_invitacion")
+        })
 public class Grupo {
     @Id
     @Column(name = "id", length = 36, nullable = false, updatable = false)
@@ -34,11 +38,11 @@ public class Grupo {
     @Column(name = "tipo", length = 20, nullable = false)
     private TipoGrupo tipo = TipoGrupo.OTRO;
 
-    @Column(name = "codigo_invitacion", length = 20, nullable = false)
-    private String CodigoInvitacion;
+    @Column(name = "codigo_invitacion", length = 20)
+    private String codigoInvitacion;
 
     @Column(name = "presupuesto_grupo", precision = 19, scale = 2)
-    private BigDecimal PresuestoGrupo;
+    private BigDecimal presupuestoGrupo;
 
     @Column(name = "foto_url", length = 500)
     private String fotoUrl;

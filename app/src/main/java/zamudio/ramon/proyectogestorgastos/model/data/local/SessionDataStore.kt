@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -47,6 +48,7 @@ class SessionDataStore(private val context: Context){
         Voy a explicarlo de q mejor esto por si no la entienden, solo sirve para recordar que cuenta abrir con la biometría
          */
         val HUELLA_USUARIO_UUID = stringPreferencesKey("huella_usuario_uuid")
+        fun claveUltimoSync(usuarioUuid: String) = longPreferencesKey("ultimo_sync_$usuarioUuid")
         val HUELLA_NOMBRE = stringPreferencesKey("huella_nombre")
     }
 
@@ -167,6 +169,13 @@ class SessionDataStore(private val context: Context){
         context.dataStore.data.first()[Keys.USUARIO_UUID]?.takeIf { it.isNotBlank() }
 
     //cierra la sesion, borra el jwt, deja la huella usuario uuid y el tema oscuro para cuando vuelva a iniciar sesion con la cuenta
+    suspend fun obtenerUltimoSync(usuarioUuid: String): Long? =
+        context.dataStore.data.first()[Keys.claveUltimoSync(usuarioUuid)]
+
+    suspend fun guardarUltimoSync(usuarioUuid: String, momento: Long) {
+        context.dataStore.edit { prefs -> prefs[Keys.claveUltimoSync(usuarioUuid)] = momento }
+    }
+
     suspend fun cerrarSesion() {
         context.dataStore.edit { prefs ->
             prefs.remove(Keys.TOKEN)

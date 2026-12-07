@@ -17,13 +17,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
+import zamudio.ramon.proyectogestorgastos.ui.theme.colorFondoAlerta
+import zamudio.ramon.proyectogestorgastos.ui.theme.colorTextoAlertaFuerte
+import zamudio.ramon.proyectogestorgastos.ui.theme.colorTextoAlertaSuave
 import zamudio.ramon.proyectogestorgastos.R
 
 @Composable
@@ -41,7 +43,7 @@ fun AlertaPresupuesto(
             Image(
                 painter = painterResource(R.drawable.ic_notificaciones),
                 contentDescription = null,
-                modifier = Modifier.background(Color(0xFFFFF2B8), RoundedCornerShape(9.dp)).padding(7.dp)
+                modifier = Modifier.background(colorFondoAlerta(), RoundedCornerShape(9.dp)).padding(7.dp)
             )
             Column(Modifier.weight(1f).padding(start = 8.dp)) {
                 Text("Alertas de Presupuesto", style = Typography.titleSmall,
@@ -67,21 +69,21 @@ fun AlertaPresupuesto(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (value == porcentaje) PurpleButton else Color(0xFFF0F0FF),
-                            contentColor = if (value == porcentaje) OffWhite else Color.DarkGray
+                            containerColor = if (value == porcentaje) PurpleButton else MaterialTheme.colorScheme.tertiary,
+                            contentColor = if (value == porcentaje) OffWhite else MaterialTheme.colorScheme.onTertiary
                         ),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 6.dp)
                     ) { Text("$value%", style = Typography.labelSmall) }
                 }
             }
             Row(
-                Modifier.fillMaxWidth().background(Color(0xFFFFF2B8), RoundedCornerShape(12.dp)).padding(10.dp),
+                Modifier.fillMaxWidth().background(colorFondoAlerta(), RoundedCornerShape(12.dp)).padding(10.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                Text("●", color = Color(0xFF675500), modifier = Modifier.padding(end = 6.dp))
+                Text("●", color = colorTextoAlertaFuerte(), modifier = Modifier.padding(end = 6.dp))
                 Column {
-                    Text("ALERTA ACTIVA", style = Typography.labelSmall, color = Color(0xFF675500), fontWeight = FontWeight.Bold)
-                    Text("Recibirás notificación push y por correo al llegar al $porcentaje% de cualquier categoría asignada.", style = Typography.labelSmall, color = Color(0xFF3F3A20))
+                    Text("ALERTA ACTIVA", style = Typography.labelSmall, color = colorTextoAlertaFuerte(), fontWeight = FontWeight.Bold)
+                    Text("Recibirás notificación push y por correo al llegar al $porcentaje% de cualquier categoría asignada.", style = Typography.labelSmall, color = colorTextoAlertaSuave())
                 }
             }
         }

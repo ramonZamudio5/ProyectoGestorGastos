@@ -18,6 +18,8 @@ import zamudio.ramon.proyectogestorgastos.model.data.local.SesionUsuario
 import zamudio.ramon.proyectogestorgastos.model.data.local.SessionDataStore
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AuthRepository
+import zamudio.ramon.proyectogestorgastos.model.data.repository.SyncRepository
+import zamudio.ramon.proyectogestorgastos.model.data.repository.ResultadoSync
 import java.time.LocalDate
 
 /** Datos que se van juntando en los 3 pasos del registro antes de crear la cuenta. */
@@ -40,7 +42,8 @@ data class BorradorRegistro(
 class UsuariosViewModel(
     private val repository: AppRepository,
     private val sessionDataStore: SessionDataStore,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val syncRepository: SyncRepository
 ) : ViewModel() {
 
     // ==========================================
@@ -129,6 +132,30 @@ class UsuariosViewModel(
         viewModelScope.launch {
             sessionDataStore.cerrarSesion()
         }
+    }
+
+    private val _sincronizando = MutableStateFlow(false)
+    val sincronizando: StateFlow<Boolean> = _sincronizando.asStateFlow()
+
+    private val _mensajeSync = MutableStateFlow<String?>(null)
+    val mensajeSync: StateFlow<String?> = _mensajeSync.asStateFlow()
+
+    fun sincronizar() {
+        if (_sincronizando.value) return
+        viewModelScope.launch {
+            _sincronizando.value = true
+            _mensajeSync.value = when (val resultado = syncRepository.sincronizar()) {
+                is ResultadoSync.Exito ->
+                    "Sincronizado: ${resultado.subidos} enviados, ${resultado.bajados} recibidos"
+                ResultadoSync.SinSesion -> "Inicia sesión para sincronizar"
+                is ResultadoSync.Fallo -> resultado.mensaje
+            }
+            _sincronizando.value = false
+        }
+    }
+
+    fun limpiarMensajeSync() {
+        _mensajeSync.value = null
     }
 
     // ==========================================
