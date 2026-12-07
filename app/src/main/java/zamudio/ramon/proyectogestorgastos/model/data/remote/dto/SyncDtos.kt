@@ -42,7 +42,7 @@ data class LiquidacionDto(
     val miembroDeudorId: String,
     val miembroAcreedorId: String,
     val monto: Double,
-    val metodoPago: TipoPago,
+    val metodoPago: String,
     val fecha: String,
     val comprobanteUrl: String? = null,
     val eliminado: Boolean = false,

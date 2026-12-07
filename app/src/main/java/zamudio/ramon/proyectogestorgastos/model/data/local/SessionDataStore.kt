@@ -27,7 +27,10 @@ data class SesionUsuario(
     val biometriaActiva: Boolean = false,
     val temaOscuro: Boolean = false,
     val genero: String = "",
-    val fechaNacimiento: LocalDate? = null
+    val fechaNacimiento: LocalDate? = null,
+    val nombrePila: String = "",
+    val apellidoPaterno: String = "",
+    val apellidoMaterno: String = ""
 ){
     val estaAutenticado: Boolean
         get() = token.isNotBlank() && usuarioUuid.isNotBlank()
@@ -45,6 +48,9 @@ class SessionDataStore(private val context: Context){
         val NOMBRE = stringPreferencesKey("nombre")
         val CORREO = stringPreferencesKey("correo")
         val FOTO_URL = stringPreferencesKey("foto_url")
+        val NOMBRE_PILA = stringPreferencesKey("nombre_pila")
+        val APELLIDO_PATERNO = stringPreferencesKey("apellido_paterno")
+        val APELLIDO_MATERNO = stringPreferencesKey("apellido_materno")
         val BIOMETRIA_ACTIVA = booleanPreferencesKey("biometria_activa")
         val TEMA_OSCURO = booleanPreferencesKey("tema_oscuro")
 
@@ -72,7 +78,10 @@ class SessionDataStore(private val context: Context){
                 biometriaActiva = prefs[Keys.BIOMETRIA_ACTIVA] ?: false,
                 temaOscuro = prefs[Keys.TEMA_OSCURO] ?: false,
                 genero = prefs[claveGenero(uuid)].orEmpty(),
-                fechaNacimiento = prefs[claveFechaNacimiento(uuid)]?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                fechaNacimiento = prefs[claveFechaNacimiento(uuid)]?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+                nombrePila = prefs[Keys.NOMBRE_PILA].orEmpty(),
+                apellidoPaterno = prefs[Keys.APELLIDO_PATERNO].orEmpty(),
+                apellidoMaterno = prefs[Keys.APELLIDO_MATERNO].orEmpty()
             )
         }
 
@@ -105,7 +114,10 @@ class SessionDataStore(private val context: Context){
         usuarioUuid: String,
         nombre: String,
         correo: String,
-        fotoUrl: String? = null
+        fotoUrl: String? = null,
+        nombrePila: String? = null,
+        apellidoPaterno: String? = null,
+        apellidoMaterno: String? = null
     ) {
         context.dataStore.edit { prefs ->
             prefs[Keys.TOKEN] = token
@@ -113,6 +125,9 @@ class SessionDataStore(private val context: Context){
             prefs[Keys.NOMBRE] = nombre
             prefs[Keys.CORREO] = correo
             if (fotoUrl != null) prefs[Keys.FOTO_URL] = fotoUrl else prefs.remove(Keys.FOTO_URL)
+            if (nombrePila != null) prefs[Keys.NOMBRE_PILA] = nombrePila
+            if (apellidoPaterno != null) prefs[Keys.APELLIDO_PATERNO] = apellidoPaterno
+            if (apellidoMaterno != null) prefs[Keys.APELLIDO_MATERNO] = apellidoMaterno
 
             // Si la biometría ya estaba vinculada a este usuario, actualizamos su nombre
             if (prefs[Keys.HUELLA_USUARIO_UUID] == usuarioUuid) {
@@ -122,10 +137,19 @@ class SessionDataStore(private val context: Context){
     }
 
     //actualiza el perfil local
-    suspend fun actualizarPerfil(nombre: String, fotoUrl: String?) {
+    suspend fun actualizarPerfil(
+        nombre: String,
+        fotoUrl: String?,
+        nombrePila: String? = null,
+        apellidoPaterno: String? = null,
+        apellidoMaterno: String? = null
+    ) {
         context.dataStore.edit { prefs ->
             prefs[Keys.NOMBRE] = nombre
             if (fotoUrl != null) prefs[Keys.FOTO_URL] = fotoUrl else prefs.remove(Keys.FOTO_URL)
+            if (nombrePila != null) prefs[Keys.NOMBRE_PILA] = nombrePila
+            if (apellidoPaterno != null) prefs[Keys.APELLIDO_PATERNO] = apellidoPaterno
+            if (apellidoMaterno != null) prefs[Keys.APELLIDO_MATERNO] = apellidoMaterno
 
             val uuidActual = prefs[Keys.USUARIO_UUID]
             if (uuidActual != null && prefs[Keys.HUELLA_USUARIO_UUID] == uuidActual) {
@@ -187,6 +211,9 @@ class SessionDataStore(private val context: Context){
             prefs.remove(Keys.NOMBRE)
             prefs.remove(Keys.CORREO)
             prefs.remove(Keys.FOTO_URL)
+            prefs.remove(Keys.NOMBRE_PILA)
+            prefs.remove(Keys.APELLIDO_PATERNO)
+            prefs.remove(Keys.APELLIDO_MATERNO)
         }
     }
 

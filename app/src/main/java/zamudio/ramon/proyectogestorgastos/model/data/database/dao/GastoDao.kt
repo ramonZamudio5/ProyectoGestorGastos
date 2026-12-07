@@ -63,6 +63,17 @@ interface GastoDao {
     @Query("SELECT * FROM Gastos WHERE sincronizado = 0")
     suspend fun getNoSincronizados(): List<Gasto>
 
-    @Query("UPDATE Gastos SET sincronizado = 1 WHERE uuid = :uuid")
-    suspend fun marcarSincronizado(uuid: String)
+    @Query("SELECT * FROM Gastos WHERE usuarioUuid = :usuarioUuid AND idGrupo IS NULL AND eliminado = 0 AND comprobantePath IS NOT NULL AND comprobantePath != '' AND (comprobanteUrl IS NULL OR comprobanteUrl = '')")
+    suspend fun getComprobantesPendientes(usuarioUuid: String): List<Gasto>
+
+    @Query("UPDATE Gastos SET comprobanteUrl = :url, sincronizado = 0, updatedAt = :updatedAt WHERE uuid = :uuid AND comprobantePath = :comprobantePath")
+    suspend fun guardarUrlComprobanteSubido(
+        uuid: String,
+        comprobantePath: String,
+        url: String,
+        updatedAt: Long
+    ): Int
+
+    @Query("UPDATE Gastos SET sincronizado = 1 WHERE uuid = :uuid AND updatedAt = :updatedAt")
+    suspend fun marcarSincronizado(uuid: String, updatedAt: Long)
 }

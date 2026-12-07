@@ -40,6 +40,6 @@ interface LimitePresupuestoDao {
     @Query("SELECT * FROM LimitesPresupuesto WHERE sincronizado = 0")
     suspend fun getNoSincronizados(): List<LimitePresupuesto>
 
-    @Query("UPDATE LimitesPresupuesto SET sincronizado = 1 WHERE uuid = :uuid")
-    suspend fun marcarSincronizado(uuid: String)
+    @Query("UPDATE LimitesPresupuesto SET sincronizado = 1 WHERE uuid = :uuid AND updatedAt = :updatedAt")
+    suspend fun marcarSincronizado(uuid: String, updatedAt: Long)
 }

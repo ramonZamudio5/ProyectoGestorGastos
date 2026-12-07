@@ -1,5 +1,6 @@
 package zamudio.ramon.proyectogestorgastos.model.data.repository
 
+import android.content.Context
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.ConfiguracionPresupuestoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.GastoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.LimitePresupuestoDao
@@ -9,6 +10,8 @@ import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.LimitePresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
 import zamudio.ramon.proyectogestorgastos.model.data.local.SessionDataStore
+import zamudio.ramon.proyectogestorgastos.model.data.local.ImagenesLocales
+import zamudio.ramon.proyectogestorgastos.model.data.remote.ArchivosApi
 import zamudio.ramon.proyectogestorgastos.model.data.remote.SyncApi
 import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.ConfiguracionDto
 import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.GastoDto
@@ -16,6 +19,9 @@ import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.LimiteDto
 import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.TarjetaDto
 import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.request.SyncRequest
 import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.response.SyncResponse
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
 import java.io.IOException
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
@@ -29,7 +35,9 @@ sealed interface ResultadoSync {
 }
 
 class SyncRepository(
+    private val context: Context,
     private val syncApi: SyncApi,
+    private val archivosApi: ArchivosApi,
     private val sesion: SessionDataStore,
     private val gastoDao: GastoDao,
     private val tarjetaPagoDao: TarjetaPagoDao,
@@ -62,11 +70,14 @@ class SyncRepository(
                 )
             }
 
-            marcarComoSincronizado(peticion)
+            marcarComoSincronizado(peticion, usuarioUuid)
             val bajados = aplicar(cuerpo, usuarioUuid)
             sesion.guardarUltimoSync(usuarioUuid, cuerpo.servidorEn)
 
             ResultadoSync.Exito(subidos = contar(peticion), bajados = bajados)
+        } catch (e: ErrorHttpSync) {
+            val reintentable = e.codigo == 408 || e.codigo == 429 || e.codigo >= 500
+            ResultadoSync.Fallo("El servidor respondió ${e.codigo} ${e.operacion}", reintentable)
         } catch (e: IOException) {
             ResultadoSync.Fallo("Sin conexión con el servidor", reintentable = true)
         } catch (e: CancellationException) {
@@ -77,6 +88,8 @@ class SyncRepository(
     }
 
     private suspend fun construirPeticion(usuarioUuid: String): SyncRequest {
+        subirComprobantesPendientes(usuarioUuid)
+
         val gastos = gastoDao.getNoSincronizados()
             .filter { it.usuarioUuid == usuarioUuid && it.idGrupo == null }
             .map { aGastoDto(it) }
@@ -96,16 +109,44 @@ class SyncRepository(
         return SyncRequest(gastos, tarjetas, limites, configuracion)
     }
 
-    private suspend fun marcarComoSincronizado(peticion: SyncRequest) {
-        peticion.gastos.forEach { gastoDao.marcarSincronizado(it.id) }
-        peticion.tarjetas.forEach { tarjetaPagoDao.marcarSincronizada(it.id) }
-        peticion.limites.forEach { limitePresupuestoDao.marcarSincronizado(it.id) }
-        if (peticion.configuracion != null) {
-            sesion.obtenerUuidActual()?.let { uuid ->
-                configuracionPresupuestoDao.getNoSincronizadas()
-                    .firstOrNull { it.usuarioUuid == uuid }
-                    ?.let { configuracionPresupuestoDao.marcarSincronizada(it.uuid) }
+    private suspend fun subirComprobantesPendientes(usuarioUuid: String) {
+        gastoDao.getComprobantesPendientes(usuarioUuid).forEach { gasto ->
+            val path = gasto.comprobantePath ?: return@forEach
+            val archivo = ImagenesLocales.obtenerArchivoParaSubir(path)
+                ?: throw IllegalStateException("No se encontró el comprobante local del gasto ${gasto.nombre}")
+            val parte = MultipartBody.Part.createFormData(
+                "archivo",
+                "${gasto.uuid}.jpg",
+                archivo.asRequestBody("image/jpeg".toMediaType())
+            )
+            val respuesta = archivosApi.subirComprobante(gasto.uuid, parte)
+            if (!respuesta.isSuccessful) {
+                throw ErrorHttpSync(respuesta.code(), "al subir el comprobante")
             }
+            val url = respuesta.body()?.url
+                ?: throw IOException("La API no devolvió la ruta del comprobante")
+
+            gastoDao.guardarUrlComprobanteSubido(
+                uuid = gasto.uuid,
+                comprobantePath = path,
+                url = url,
+                updatedAt = maxOf(System.currentTimeMillis(), gasto.updatedAt + 1L)
+            )
+        }
+    }
+
+    private suspend fun marcarComoSincronizado(peticion: SyncRequest, usuarioUuid: String) {
+        peticion.gastos.forEach { gasto ->
+            gasto.actualizadoEn?.let { gastoDao.marcarSincronizado(gasto.id, it) }
+        }
+        peticion.tarjetas.forEach { tarjeta ->
+            tarjeta.actualizadoEn?.let { tarjetaPagoDao.marcarSincronizada(tarjeta.id, it) }
+        }
+        peticion.limites.forEach { limite ->
+            limite.actualizadoEn?.let { limitePresupuestoDao.marcarSincronizado(limite.id, it) }
+        }
+        peticion.configuracion?.actualizadoEn?.let { actualizadoEn ->
+            configuracionPresupuestoDao.marcarSincronizada(usuarioUuid, actualizadoEn)
         }
     }
 
@@ -114,7 +155,7 @@ class SyncRepository(
 
         respuesta.tarjetas.forEach { dto ->
             val local = tarjetaPagoDao.getTarjetaByUuid(dto.id)
-            if (local == null || esMasNuevo(dto.actualizadoEn, local.updatedAt)) {
+            if (local == null || (local.sincronizado && esMasNuevo(dto.actualizadoEn, local.updatedAt))) {
                 guardarTarjeta(dto, local, usuarioUuid)
                 aplicados++
             }
@@ -122,7 +163,7 @@ class SyncRepository(
 
         respuesta.limites.forEach { dto ->
             val local = limitePresupuestoDao.getLimiteByUuid(dto.id)
-            if (local == null || esMasNuevo(dto.actualizadoEn, local.updatedAt)) {
+            if (local == null || (local.sincronizado && esMasNuevo(dto.actualizadoEn, local.updatedAt))) {
                 guardarLimite(dto, local, usuarioUuid)
                 aplicados++
             }
@@ -130,15 +171,18 @@ class SyncRepository(
 
         respuesta.gastos.forEach { dto ->
             val local = gastoDao.getGastoByUuid(dto.id)
-            if (local == null || esMasNuevo(dto.actualizadoEn, local.updatedAt)) {
+            if (local == null || (local.sincronizado && esMasNuevo(dto.actualizadoEn, local.updatedAt))) {
                 guardarGasto(dto, local, usuarioUuid)
                 aplicados++
             }
         }
 
         respuesta.configuracion?.let { dto ->
-            guardarConfiguracion(dto, usuarioUuid)
-            aplicados++
+            val local = configuracionPresupuestoDao.obtenerPorUsuario(usuarioUuid)
+            if (local == null || (local.sincronizado && esMasNuevo(dto.actualizadoEn, local.updatedAt))) {
+                guardarConfiguracion(dto, usuarioUuid)
+                aplicados++
+            }
         }
 
         return aplicados
@@ -187,6 +231,14 @@ class SyncRepository(
 
     private suspend fun guardarGasto(dto: GastoDto, local: Gasto?, usuarioUuid: String) {
         val idTarjeta = dto.tarjetaPagoId?.let { tarjetaPagoDao.getTarjetaByUuid(it)?.id }
+        val rutaLocalAnterior = local?.comprobantePath
+        val comprobantePath = when {
+            dto.eliminado || (dto.comprobanteUrl.isNullOrBlank() && local?.comprobanteUrl != null) -> null
+            dto.comprobanteUrl.isNullOrBlank() -> local?.comprobantePath
+            local?.comprobanteUrl == dto.comprobanteUrl &&
+                ImagenesLocales.obtenerArchivoParaSubir(local.comprobantePath) != null -> local.comprobantePath
+            else -> descargarComprobante(dto.id, dto.comprobanteUrl!!.substringAfterLast('/'))
+        }
         val base = local ?: Gasto(
             uuid = dto.id,
             usuarioUuid = usuarioUuid,
@@ -203,6 +255,7 @@ class SyncRepository(
             fecha = LocalDate.parse(dto.fecha),
             tipoPago = dto.tipoPago,
             idTarjetaPago = idTarjeta,
+            comprobantePath = comprobantePath,
             esIngreso = dto.esIngreso,
             lugarNombre = dto.lugarNombre,
             latitud = dto.latitud,
@@ -214,6 +267,19 @@ class SyncRepository(
         )
         if (local == null) gastoDao.insertGasto(actualizado)
         else gastoDao.updateGasto(actualizado)
+        if (rutaLocalAnterior != comprobantePath) {
+            ImagenesLocales.borrar(rutaLocalAnterior)
+        }
+    }
+
+    private suspend fun descargarComprobante(gastoUuid: String, versionId: String): String? {
+        val respuesta = archivosApi.obtenerComprobante(gastoUuid, versionId)
+        if (respuesta.code() == 404) return null
+        if (!respuesta.isSuccessful) throw ErrorHttpSync(respuesta.code(), "al descargar el comprobante")
+        val bytes = respuesta.body()?.bytes()
+            ?: throw IOException("La API devolvió vacío el comprobante")
+        return ImagenesLocales.guardarDesdeBytes(context, bytes)
+            ?: throw IOException("No se pudo guardar el comprobante descargado")
     }
 
     private suspend fun guardarConfiguracion(dto: ConfiguracionDto, usuarioUuid: String) {
@@ -285,4 +351,6 @@ class SyncRepository(
             peticion.tarjetas.size +
             peticion.limites.size +
             (if (peticion.configuracion != null) 1 else 0)
+
+    private class ErrorHttpSync(val codigo: Int, val operacion: String) : Exception()
 }

@@ -30,6 +30,9 @@ public class JwtService {
             throw new IllegalStateException(
                     "app.jwt.secreto debe tener al menos 32 caracteres. Definelo con la variable de entorno JWT_SECRET.");
         }
+        if (expiracionDias <= 0) {
+            throw new IllegalStateException("app.jwt.expiracion-dias debe ser mayor que cero.");
+        }
         llave = Keys.hmacShaKeyFor(secreto.getBytes(StandardCharsets.UTF_8));
     }
 

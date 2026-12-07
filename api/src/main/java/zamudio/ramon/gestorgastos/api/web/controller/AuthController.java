@@ -2,7 +2,6 @@ package zamudio.ramon.gestorgastos.api.web.controller;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.parameters.P;
 import org.springframework.web.bind.annotation.*;
 import zamudio.ramon.gestorgastos.api.service.IAuthService;
 import zamudio.ramon.gestorgastos.api.web.dto.request.LoginRequest;

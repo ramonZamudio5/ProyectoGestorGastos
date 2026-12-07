@@ -33,6 +33,6 @@ interface TarjetaPagoDao {
     @Query("SELECT * FROM TarjetasPago WHERE sincronizado = 0")
     suspend fun getNoSincronizadas(): List<TarjetaPago>
 
-    @Query("UPDATE TarjetasPago SET sincronizado = 1 WHERE uuid = :uuid")
-    suspend fun marcarSincronizada(uuid: String)
+    @Query("UPDATE TarjetasPago SET sincronizado = 1 WHERE uuid = :uuid AND updatedAt = :updatedAt")
+    suspend fun marcarSincronizada(uuid: String, updatedAt: Long)
 }

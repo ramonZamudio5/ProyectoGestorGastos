@@ -16,8 +16,11 @@ import kotlinx.coroutines.launch
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
 import zamudio.ramon.proyectogestorgastos.model.data.local.SesionUsuario
 import zamudio.ramon.proyectogestorgastos.model.data.local.SessionDataStore
+import zamudio.ramon.proyectogestorgastos.model.data.local.ImagenesLocales
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AuthRepository
+import zamudio.ramon.proyectogestorgastos.model.data.repository.UsuariosRemoteRepository
+import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.request.ActualizarPerfilRequest
 import zamudio.ramon.proyectogestorgastos.model.data.repository.SyncRepository
 import zamudio.ramon.proyectogestorgastos.model.data.repository.ResultadoSync
 import zamudio.ramon.proyectogestorgastos.model.data.sync.SyncWorkScheduler
@@ -44,6 +47,7 @@ class UsuariosViewModel(
     private val repository: AppRepository,
     private val sessionDataStore: SessionDataStore,
     private val authRepository: AuthRepository,
+    private val usuariosRemoteRepository: UsuariosRemoteRepository,
     private val syncRepository: SyncRepository,
     private val syncWorkScheduler: SyncWorkScheduler
 ) : ViewModel() {
@@ -86,8 +90,14 @@ class UsuariosViewModel(
                 usuarioUuid = r.usuarioId,
                 nombre = r.nombre,
                 correo = r.correo,
-                fotoUrl = r.fotoUrl
+                fotoUrl = null,
+                nombrePila = r.nombrePila,
+                apellidoPaterno = r.apellidoPaterno,
+                apellidoMaterno = r.apellidoMaterno
             )
+            usuariosRemoteRepository.descargarFotoPerfil(r.fotoUrl).getOrNull()?.let { fotoLocal ->
+                sessionDataStore.actualizarPerfil(nombre = r.nombre, fotoUrl = fotoLocal)
+            }
             repository.prepararDatosDeUsuario(r.usuarioId)
             onResultado(null)
             sincronizar()
@@ -152,7 +162,7 @@ class UsuariosViewModel(
                     "Sincronizado: ${resultado.subidos} enviados, ${resultado.bajados} recibidos"
                 ResultadoSync.SinSesion -> "Inicia sesión para sincronizar"
                 is ResultadoSync.Fallo -> {
-                    if (resultado.reintentable) syncWorkScheduler.programarReintento()
+                    if (resultado.reintentable) syncWorkScheduler.programarSincronizacion()
                     resultado.mensaje
                 }
             }
@@ -229,8 +239,14 @@ class UsuariosViewModel(
                 usuarioUuid = r.usuarioId,
                 nombre = r.nombre,
                 correo = r.correo,
-                fotoUrl = r.fotoUrl
+                fotoUrl = null,
+                nombrePila = r.nombrePila,
+                apellidoPaterno = r.apellidoPaterno,
+                apellidoMaterno = r.apellidoMaterno
             )
+            usuariosRemoteRepository.descargarFotoPerfil(r.fotoUrl).getOrNull()?.let { fotoLocal ->
+                sessionDataStore.actualizarPerfil(nombre = r.nombre, fotoUrl = fotoLocal)
+            }
             sessionDataStore.guardarGeneroYFechaNacimiento(r.usuarioId, datos.genero, datos.fechaNacimiento)
             repository.prepararDatosDeUsuario(r.usuarioId)
             _borrador.value = BorradorRegistro()
@@ -243,18 +259,55 @@ class UsuariosViewModel(
     // Perfil del usuario actual
     // ==========================================
 
-    fun actualizarDatosPersonales(nombre: String, genero: String, fechaNacimiento: LocalDate?) {
+    fun actualizarDatosPersonales(
+        nombre: String,
+        apellidoPaterno: String,
+        apellidoMaterno: String,
+        genero: String,
+        fechaNacimiento: LocalDate?,
+        onResultado: (String?) -> Unit
+    ) {
         val actual = sesionActual.value
-        if (!actual.estaAutenticado) return
+        if (!actual.estaAutenticado || actual.token == SessionDataStore.TOKEN_BIOMETRICO_LOCAL) {
+            onResultado("Inicia sesión con tu contraseña para actualizar el perfil.")
+            return
+        }
+        if (fechaNacimiento == null) {
+            onResultado("Selecciona tu fecha de nacimiento.")
+            return
+        }
         viewModelScope.launch {
-            // todo: Enviar PUT /api/usuarios/perfil a Spring Boot
-            sessionDataStore.actualizarPerfil(nombre = nombre.trim(), fotoUrl = actual.fotoUrl)
-            sessionDataStore.guardarGeneroYFechaNacimiento(actual.usuarioUuid, genero, fechaNacimiento)
+            val perfilServidor = usuariosRemoteRepository.obtenerPerfil()
+                .getOrElse { onResultado(it.message); return@launch }
+            val actualizado = usuariosRemoteRepository.actualizarPerfil(
+                ActualizarPerfilRequest(
+                    nombre = nombre.trim(),
+                    apellidoPaterno = apellidoPaterno.trim(),
+                    apellidoMaterno = apellidoMaterno.trim().ifBlank { null },
+                    fechaNacimiento = fechaNacimiento.toString(),
+                    genero = genero,
+                    fotoUrl = perfilServidor.fotoUrl
+                )
+            ).getOrElse { onResultado(it.message); return@launch }
+            val nombreCompleto = listOf(actualizado.nombre, actualizado.apellidoPaterno, actualizado.apellidoMaterno)
+                .filterNotNull()
+                .filter { it.isNotBlank() }
+                .joinToString(" ")
+            sessionDataStore.actualizarPerfil(
+                nombre = nombreCompleto,
+                fotoUrl = actual.fotoUrl,
+                nombrePila = actualizado.nombre,
+                apellidoPaterno = actualizado.apellidoPaterno,
+                apellidoMaterno = actualizado.apellidoMaterno.orEmpty()
+            )
+            sessionDataStore.guardarGeneroYFechaNacimiento(actual.usuarioUuid, actualizado.genero, fechaNacimiento)
+            onResultado(null)
         }
     }
 
     fun cambiarPassword(actual: String, nueva: String, onResultado: (String?) -> Unit) {
-        if (!sesionActual.value.estaAutenticado) {
+        if (!sesionActual.value.estaAutenticado ||
+            sesionActual.value.token == SessionDataStore.TOKEN_BIOMETRICO_LOCAL) {
             onResultado("Vuelve a iniciar sesión.")
             return
         }
@@ -264,17 +317,28 @@ class UsuariosViewModel(
             return
         }
         viewModelScope.launch {
-            // todo: Enviar PUT /api/usuarios/password con (actual, nueva) a Spring Boot
-            onResultado(null)
+            val resultado = usuariosRemoteRepository.cambiarPassword(actual, nueva)
+            onResultado(resultado.exceptionOrNull()?.message)
         }
     }
 
-    fun cambiarFotoPerfil(localPath: String?) {
+    fun cambiarFotoPerfil(localPath: String?, onResultado: (String?) -> Unit) {
         val actual = sesionActual.value
-        if (!actual.estaAutenticado) return
+        if (!actual.estaAutenticado || actual.token == SessionDataStore.TOKEN_BIOMETRICO_LOCAL) {
+            onResultado("Inicia sesión con tu contraseña para cambiar la foto.")
+            return
+        }
         viewModelScope.launch {
-            // TODO: Subir archivo a Spring (Multipart) y guardar la URL devuelta
-            sessionDataStore.actualizarPerfil(nombre = actual.nombre, fotoUrl = localPath)
+            val resultado: Result<String?> = if (localPath == null) {
+                usuariosRemoteRepository.eliminarFotoPerfil().map { null }
+            } else {
+                usuariosRemoteRepository.subirFotoPerfil(localPath).map { it }
+            }
+            val nuevaRuta = resultado.getOrElse { onResultado(it.message); return@launch }
+            sessionDataStore.actualizarPerfil(nombre = actual.nombre, fotoUrl = nuevaRuta)
+            if (localPath != actual.fotoUrl) ImagenesLocales.borrar(actual.fotoUrl)
+            if (localPath != null && localPath != nuevaRuta) ImagenesLocales.borrar(localPath)
+            onResultado(null)
         }
     }
 
@@ -299,18 +363,21 @@ class UsuariosViewModel(
         if (uuid.isBlank()) return
         viewModelScope.launch {
             repository.insertTarjeta(tarjeta.copy(usuarioUuid = uuid))
+            syncWorkScheduler.programarSincronizacion()
         }
     }
 
     fun actualizarTarjeta(tarjeta: TarjetaPago) {
         viewModelScope.launch {
             repository.updateTarjeta(tarjeta)
+            syncWorkScheduler.programarSincronizacion()
         }
     }
 
     fun eliminarTarjeta(tarjeta: TarjetaPago) {
         viewModelScope.launch {
             repository.deleteTarjeta(tarjeta)
+            syncWorkScheduler.programarSincronizacion()
         }
     }
 }
