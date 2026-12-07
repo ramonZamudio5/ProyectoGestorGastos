@@ -112,6 +112,9 @@ public class SyncService implements ISyncService {
     }
 
     private void guardarGasto(GastoDto dto, String usuarioId) {
+        if (dto.grupoId() != null || dto.miembroPagadorId() != null) {
+            throw new IllegalArgumentException("Los gastos de grupo deben sincronizarse mediante la API de grupos");
+        }
         Gasto gasto = gastoRepository.findById(dto.id()).orElseGet(Gasto::new);
         if (gasto.getUsuarioId() != null && !gasto.getUsuarioId().equals(usuarioId)) {
             return;
@@ -128,8 +131,8 @@ public class SyncService implements ISyncService {
         gasto.setTipoPago(dto.tipoPago());
         gasto.setTarjetaPagoId(dto.tarjetaPagoId());
         gasto.setEsIngreso(dto.esIngreso());
-        gasto.setGrupoId(dto.grupoId());
-        gasto.setMiembroPagadorId(dto.miembroPagadorId());
+        gasto.setGrupoId(null);
+        gasto.setMiembroPagadorId(null);
         gasto.setLugarNombre(dto.lugarNombre());
         gasto.setLatitud(dto.latitud());
         gasto.setLongitud(dto.longitud());

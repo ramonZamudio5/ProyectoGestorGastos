@@ -18,11 +18,14 @@ import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.request.SyncRequ
 import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.response.SyncResponse
 import java.io.IOException
 import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 sealed interface ResultadoSync {
     data class Exito(val subidos: Int, val bajados: Int) : ResultadoSync
     data object SinSesion : ResultadoSync
-    data class Fallo(val mensaje: String) : ResultadoSync
+    data class Fallo(val mensaje: String, val reintentable: Boolean) : ResultadoSync
 }
 
 class SyncRepository(
@@ -34,17 +37,29 @@ class SyncRepository(
     private val configuracionPresupuestoDao: ConfiguracionPresupuestoDao
 ) {
 
-    suspend fun sincronizar(): ResultadoSync {
-        val usuarioUuid = sesion.obtenerUuidActual()
-        if (usuarioUuid.isNullOrBlank()) return ResultadoSync.SinSesion
+    private companion object {
+        val syncMutex = Mutex()
+    }
 
-        return try {
+    suspend fun sincronizar(): ResultadoSync = syncMutex.withLock {
+        val usuarioUuid = sesion.obtenerUuidActual()
+        val token = sesion.obtenerTokenActual()
+        if (usuarioUuid.isNullOrBlank() || token.isNullOrBlank() || token == SessionDataStore.TOKEN_BIOMETRICO_LOCAL) {
+            return@withLock ResultadoSync.SinSesion
+        }
+
+        try {
             val peticion = construirPeticion(usuarioUuid)
             val respuesta = syncApi.empujar(peticion)
             val cuerpo = respuesta.body()
 
             if (!respuesta.isSuccessful || cuerpo == null) {
-                return ResultadoSync.Fallo("El servidor respondió ${respuesta.code()}")
+                val codigo = respuesta.code()
+                val reintentable = codigo == 408 || codigo == 429 || codigo >= 500
+                return@withLock ResultadoSync.Fallo(
+                    mensaje = "El servidor respondió $codigo",
+                    reintentable = reintentable
+                )
             }
 
             marcarComoSincronizado(peticion)
@@ -53,9 +68,11 @@ class SyncRepository(
 
             ResultadoSync.Exito(subidos = contar(peticion), bajados = bajados)
         } catch (e: IOException) {
-            ResultadoSync.Fallo("Sin conexión con el servidor")
+            ResultadoSync.Fallo("Sin conexión con el servidor", reintentable = true)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            ResultadoSync.Fallo(e.message ?: "Error al sincronizar")
+            ResultadoSync.Fallo(e.message ?: "Error al sincronizar", reintentable = false)
         }
     }
 

@@ -35,6 +35,10 @@ data class SesionUsuario(
 
 class SessionDataStore(private val context: Context){
 
+    companion object {
+        const val TOKEN_BIOMETRICO_LOCAL = "token_biometrico_local"
+    }
+
     private object Keys {
         val TOKEN = stringPreferencesKey("auth_token")
         val USUARIO_UUID = stringPreferencesKey("usuario_uuid")

@@ -8,6 +8,7 @@ import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AuthRepository
 import zamudio.ramon.proyectogestorgastos.model.data.repository.SyncRepository
 import zamudio.ramon.proyectogestorgastos.model.data.repository.GruposRemoteRepository
+import zamudio.ramon.proyectogestorgastos.model.data.sync.SyncWorkScheduler
 import zamudio.ramon.proyectogestorgastos.model.data.database.AppDatabase
 import zamudio.ramon.proyectogestorgastos.viewmodel.GastosViewModel
 import zamudio.ramon.proyectogestorgastos.viewmodel.GruposViewModel
@@ -17,7 +18,8 @@ import zamudio.ramon.proyectogestorgastos.viewmodel.UsuariosViewModel
 class AppViewModelFactory(
     private val database: AppDatabase,
     private val repository: AppRepository,
-    private val sesion: SessionDataStore
+    private val sesion: SessionDataStore,
+    private val syncWorkScheduler: SyncWorkScheduler
 ) : ViewModelProvider.Factory {
 
     // Un solo cliente HTTP para toda la app
@@ -38,7 +40,7 @@ class AppViewModelFactory(
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         return when {
             modelClass.isAssignableFrom(GastosViewModel::class.java) -> {
-                GastosViewModel(repository) as T
+                GastosViewModel(repository, syncRepository, syncWorkScheduler) as T
             }
             modelClass.isAssignableFrom(PresupuestosViewModel::class.java) -> {
                 PresupuestosViewModel(repository) as T
@@ -47,7 +49,13 @@ class AppViewModelFactory(
                 GruposViewModel(repository, GruposRemoteRepository(apiClient.gruposApi)) as T
             }
             modelClass.isAssignableFrom(UsuariosViewModel::class.java) -> {
-                UsuariosViewModel(repository, sesion, AuthRepository(apiClient.authApi), syncRepository) as T
+                UsuariosViewModel(
+                    repository,
+                    sesion,
+                    AuthRepository(apiClient.authApi),
+                    syncRepository,
+                    syncWorkScheduler
+                ) as T
             }
             else -> throw IllegalArgumentException("Clase ViewModel desconocida: ${modelClass.name}")
         }

@@ -20,6 +20,7 @@ import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AuthRepository
 import zamudio.ramon.proyectogestorgastos.model.data.repository.SyncRepository
 import zamudio.ramon.proyectogestorgastos.model.data.repository.ResultadoSync
+import zamudio.ramon.proyectogestorgastos.model.data.sync.SyncWorkScheduler
 import java.time.LocalDate
 
 /** Datos que se van juntando en los 3 pasos del registro antes de crear la cuenta. */
@@ -43,7 +44,8 @@ class UsuariosViewModel(
     private val repository: AppRepository,
     private val sessionDataStore: SessionDataStore,
     private val authRepository: AuthRepository,
-    private val syncRepository: SyncRepository
+    private val syncRepository: SyncRepository,
+    private val syncWorkScheduler: SyncWorkScheduler
 ) : ViewModel() {
 
     // ==========================================
@@ -88,6 +90,7 @@ class UsuariosViewModel(
             )
             repository.prepararDatosDeUsuario(r.usuarioId)
             onResultado(null)
+            sincronizar()
         }
     }
 
@@ -112,7 +115,7 @@ class UsuariosViewModel(
             val (uuid, nombre) = cuentaHuella
             //todo: ver para renovar el tokjen
             sessionDataStore.guardarSesion(
-                token = "token_biometrico_local",
+                token = SessionDataStore.TOKEN_BIOMETRICO_LOCAL,
                 usuarioUuid = uuid,
                 nombre = nombre,
                 correo = ""
@@ -148,7 +151,10 @@ class UsuariosViewModel(
                 is ResultadoSync.Exito ->
                     "Sincronizado: ${resultado.subidos} enviados, ${resultado.bajados} recibidos"
                 ResultadoSync.SinSesion -> "Inicia sesión para sincronizar"
-                is ResultadoSync.Fallo -> resultado.mensaje
+                is ResultadoSync.Fallo -> {
+                    if (resultado.reintentable) syncWorkScheduler.programarReintento()
+                    resultado.mensaje
+                }
             }
             _sincronizando.value = false
         }
@@ -229,6 +235,7 @@ class UsuariosViewModel(
             repository.prepararDatosDeUsuario(r.usuarioId)
             _borrador.value = BorradorRegistro()
             onResultado(null)
+            sincronizar()
         }
     }
 

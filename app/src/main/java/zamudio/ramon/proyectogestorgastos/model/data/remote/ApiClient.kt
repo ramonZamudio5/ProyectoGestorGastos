@@ -10,10 +10,11 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import zamudio.ramon.proyectogestorgastos.model.data.local.SessionDataStore
 import java.util.concurrent.TimeUnit
+import zamudio.ramon.proyectogestorgastos.BuildConfig
 
 class ApiClient(private val sesion: SessionDataStore){
     companion object{
-        const val BASE_URL = "http://localhost:8080/"
+        const val BASE_URL = BuildConfig.API_BASE_URL
 
         val json = Json { ignoreUnknownKeys = true}
 

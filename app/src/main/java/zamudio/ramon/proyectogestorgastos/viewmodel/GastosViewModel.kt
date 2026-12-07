@@ -17,6 +17,9 @@ import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.relation.GastoDetalle
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
+import zamudio.ramon.proyectogestorgastos.model.data.repository.ResultadoSync
+import zamudio.ramon.proyectogestorgastos.model.data.repository.SyncRepository
+import zamudio.ramon.proyectogestorgastos.model.data.sync.SyncWorkScheduler
 import zamudio.ramon.proyectogestorgastos.model.domain.buscarGastos
 import zamudio.ramon.proyectogestorgastos.model.domain.filtrarGastos
 
@@ -58,12 +61,18 @@ data class GraficosUiState(
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class GastosViewModel(private val repository: AppRepository) : ViewModel() {
+class GastosViewModel(
+    private val repository: AppRepository,
+    private val syncRepository: SyncRepository,
+    private val syncWorkScheduler: SyncWorkScheduler
+) : ViewModel() {
 
     private val _usuarioUuid = MutableStateFlow("")
     private val _filtroHistorial = MutableStateFlow("todo")
     private val _busquedaHistorial = MutableStateFlow("")
     private val _filtroGraficos = MutableStateFlow("todo")
+    private val _mensajeSync = MutableStateFlow<String?>(null)
+    val mensajeSync: StateFlow<String?> = _mensajeSync.asStateFlow()
 
     private val categoriasPresupuesto = _usuarioUuid.flatMapLatest { uuid ->
         if (uuid.isBlank()) flowOf(emptyList()) else repository.getCategoriasDeUsuario(uuid)
@@ -196,6 +205,7 @@ class GastosViewModel(private val repository: AppRepository) : ViewModel() {
         val uuid = _usuarioUuid.value.takeIf { it.isNotBlank() } ?: return
         viewModelScope.launch {
             repository.registrarMovimientoPersonal(gasto, categoria, uuid)
+            sincronizarCambiosPendientes()
         }
     }
 
@@ -210,13 +220,29 @@ class GastosViewModel(private val repository: AppRepository) : ViewModel() {
     fun actualizarGasto(gasto: Gasto) {
         viewModelScope.launch {
             repository.editarMovimientoPersonal(gasto)
+            sincronizarCambiosPendientes()
         }
     }
 
     fun eliminarGasto(gasto: Gasto) {
         viewModelScope.launch {
             repository.eliminarMovimientoPersonal(gasto)
+            sincronizarCambiosPendientes()
         }
+    }
+
+    private suspend fun sincronizarCambiosPendientes() {
+        _mensajeSync.value = when (val resultado = syncRepository.sincronizar()) {
+            is ResultadoSync.Fallo -> {
+                if (resultado.reintentable) syncWorkScheduler.programarReintento()
+                "El cambio quedó guardado en este celular; falta sincronizarlo: ${resultado.mensaje}"
+            }
+            else -> null
+        }
+    }
+
+    fun limpiarMensajeSync() {
+        _mensajeSync.value = null
     }
 
     fun seleccionarGasto(gasto: Gasto) {

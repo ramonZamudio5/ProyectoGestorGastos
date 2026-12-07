@@ -11,6 +11,8 @@ import androidx.core.view.WindowCompat
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.navigation.compose.NavHost
@@ -21,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -28,6 +31,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
 import zamudio.ramon.proyectogestorgastos.model.data.local.SessionDataStore
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
+import zamudio.ramon.proyectogestorgastos.model.data.sync.SyncWorkScheduler
 import zamudio.ramon.proyectogestorgastos.model.data.database.AppDatabase
 import zamudio.ramon.proyectogestorgastos.view.components.Header
 import zamudio.ramon.proyectogestorgastos.view.components.NavBar
@@ -80,7 +84,11 @@ val topLevelRoutes = setOf(
 @Composable
 fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionDataStore) {
     val navController = rememberNavController()
-    val factory = remember { AppViewModelFactory(database, repositorio, sesion) }
+    val appContext = LocalContext.current.applicationContext
+    val syncWorkScheduler = remember(appContext) { SyncWorkScheduler(appContext) }
+    val factory = remember(database, repositorio, sesion, syncWorkScheduler) {
+        AppViewModelFactory(database, repositorio, sesion, syncWorkScheduler)
+    }
 
     val gastosViewModel: GastosViewModel = viewModel(factory = factory)
     val presupuestosViewModel: PresupuestosViewModel = viewModel(factory = factory)
@@ -92,6 +100,9 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
     val sesionActual by perfilViewModel.sesionActual.collectAsStateWithLifecycle()
     val usuarioUuidActual by perfilViewModel.usuarioUuidActual.collectAsStateWithLifecycle()
     val biometriaActiva by perfilViewModel.biometriaActiva.collectAsStateWithLifecycle()
+    val mensajeSyncPerfil by perfilViewModel.mensajeSync.collectAsStateWithLifecycle()
+    val mensajeSyncGastos by gastosViewModel.mensajeSync.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
     var tieneCuentaHuella by remember { mutableStateOf(false) }
 
     LaunchedEffect(sesionActual) {
@@ -123,6 +134,13 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
         return
     }
 
+    LaunchedEffect(mensajeSyncPerfil, mensajeSyncGastos) {
+        val mensaje = mensajeSyncGastos ?: mensajeSyncPerfil ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(mensaje)
+        if (mensajeSyncGastos != null) gastosViewModel.limpiarMensajeSync()
+        else perfilViewModel.limpiarMensajeSync()
+    }
+
     val pantallaInicial: Any = remember { if (perfilViewModel.sesionActual.value.estaAutenticado) Inicio else Login }
     val borradorRegistro by perfilViewModel.borrador.collectAsStateWithLifecycle()
     val borradorGrupo by gruposViewModel.borrador.collectAsStateWithLifecycle()
@@ -150,6 +168,7 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (shouldShow) {
                 NavBar(navController)
