@@ -211,7 +211,11 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                     onIniciarSesion = { correo, password ->
                         perfilViewModel.iniciarSesion(correo, password) { error ->
                             errorLogin = error
-                            if (error == null) entrarALaApp()
+                            if (error == null) {
+                                entrarALaApp()
+                            } else if (perfilViewModel.perfilPendiente.value) {
+                                navigateToRegisterPerfil()
+                            }
                         }
                     },
                     error = errorLogin,
@@ -280,9 +284,20 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                     innerPadding = PaddingValues(),
                     navigateToRegisterPerfil = { navController.popBackStack() },
                     onCrearCuenta = { password ->
-                        perfilViewModel.registrarUsuario(password) { error ->
-                            errorRegistro = error
-                            if (error == null) entrarALaApp()
+                        if (perfilViewModel.perfilPendiente.value) {
+                            perfilViewModel.completarPerfilPendiente { error ->
+                                errorRegistro = error
+                                if (error == null) entrarALaApp()
+                            }
+                        } else {
+                            perfilViewModel.registrarUsuario(password) { error ->
+                                errorRegistro = error
+                                if (error == null) {
+                                    navController.navigate(Login) {
+                                        popUpTo(navController.graph.id) { inclusive = true }
+                                    }
+                                }
+                            }
                         }
                     },
                     errorExterno = errorRegistro

@@ -11,9 +11,3 @@ data class ActualizarPerfilRequest(
     val genero: String,
     val fotoUrl: String? = null
 )
-
-@Serializable
-data class CambiarPasswordRequest(
-    val actual: String,
-    val nueva: String
-)

@@ -19,6 +19,9 @@ public class Usuario {
     @Column(name = "id" , length = 36, nullable = false, updatable = false)
     private String id;
 
+    @Column(name = "firebase_uid", length = 128, unique = true)
+    private String firebaseUid;
+
     @Column(name = "nombre", length = 50, nullable = false)
     private String nombre;
 
@@ -31,7 +34,7 @@ public class Usuario {
     @Column(name = "correo", length = 100, nullable = false, unique = true)
     private String correo;
 
-    @Column(name = "contrasena", length = 100, nullable = false)
+    @Column(name = "contrasena", length = 100)
     private String contrasena;
 
     @Column(name = "fecha_nacimiento", nullable = false)

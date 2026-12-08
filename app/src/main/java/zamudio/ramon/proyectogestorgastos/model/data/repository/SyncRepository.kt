@@ -51,8 +51,8 @@ class SyncRepository(
 
     suspend fun sincronizar(): ResultadoSync = syncMutex.withLock {
         val usuarioUuid = sesion.obtenerUuidActual()
-        val token = sesion.obtenerTokenActual()
-        if (usuarioUuid.isNullOrBlank() || token.isNullOrBlank() || token == SessionDataStore.TOKEN_BIOMETRICO_LOCAL) {
+        val firebaseUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+        if (usuarioUuid.isNullOrBlank() || firebaseUser == null) {
             return@withLock ResultadoSync.SinSesion
         }
 
