@@ -27,13 +27,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.data.usuarios
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MiembroGrupo
 import zamudio.ramon.proyectogestorgastos.ui.theme.*
 
 @Composable
 fun ItemMiembroPagador(
-    miembro: Usuario,
+    miembro: MiembroGrupo,
     esSeleccionado: Boolean,
     onClick: () -> Unit,
     esUsuarioActual: Boolean = false
@@ -47,21 +46,11 @@ fun ItemMiembroPagador(
             .padding(8.dp)
     ) {
         Box(contentAlignment = Alignment.TopEnd) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(GroupImagePlaceholder, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                FotoIcono(
-                    path = miembro.fotoPath,
-                    respaldo = miembro.imgRes,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(CircleShape)
-                )
-            }
+            AvatarMiembro(
+                nombre = miembro.nombreMostrar,
+                fotoPath = miembro.fotoPath,
+                tamano = 48.dp
+            )
             if (esSeleccionado) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_check),
@@ -75,7 +64,7 @@ fun ItemMiembroPagador(
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = if (esUsuarioActual) "${miembro.nombre} (Tú)" else miembro.nombre,
+            text = if (esUsuarioActual) "${miembro.nombreMostrar} (Tú)" else miembro.nombreMostrar,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             color = if (esSeleccionado) PurpleButton else MaterialTheme.colorScheme.onSecondary
@@ -91,5 +80,5 @@ fun ItemMiembroPagador(
 @Preview
 @Composable
 fun PreviewItemMiembroPagador(){
-    ItemMiembroPagador(usuarios.first(),true,{})
+    ItemMiembroPagador(MiembroGrupo(id = 1, idGrupo = 1, nombreMostrar = "Alex"), true, {})
 }

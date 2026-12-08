@@ -59,7 +59,7 @@ fun PasswordStrengthCard(
             Text(
                 text = "SEGURIDAD DE LA CLAVE",
                 style = Typography.labelLarge.copy(fontSize = 10.sp),
-                color = Color(0xFF4B5563)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = statusText,

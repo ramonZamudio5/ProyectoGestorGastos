@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import zamudio.ramon.proyectogestorgastos.model.data.grupos
+import zamudio.ramon.proyectogestorgastos.view.preview.grupos
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
 import zamudio.ramon.proyectogestorgastos.ui.theme.Purple80
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
@@ -39,7 +39,7 @@ fun BannerGrupo(grupo: Grupo){
         .background(MaterialTheme.colorScheme.secondary), verticalAlignment = Alignment.CenterVertically){
         Box(modifier = Modifier.padding(10.dp), contentAlignment = Alignment.Center){
             Box(Modifier.background(color= Purple80, shape = CircleShape).size(60.dp))
-            Image(painterResource(grupo.imagen), contentDescription = "${grupo.nombre} imagen", Modifier.size(50.dp))
+            Image(painterResource(grupo.fotoUrl?.toInt() ?: 0), contentDescription = "${grupo.nombre} imagen", Modifier.size(50.dp))
         }
         Column(Modifier.padding(5.dp)) {
             Text(grupo.nombre, style= Typography.titleLarge)

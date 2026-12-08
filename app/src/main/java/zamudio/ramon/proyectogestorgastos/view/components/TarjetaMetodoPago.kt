@@ -15,6 +15,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,7 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoTarjeta
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.TipoTarjeta
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 
 @Composable
@@ -47,7 +48,10 @@ fun TarjetaMetodoPago(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondary,
+            contentColor = MaterialTheme.colorScheme.onSecondary
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -65,7 +69,7 @@ fun TarjetaMetodoPago(
                 }
                 Column(Modifier.weight(1f).padding(start = 10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Banco: ", style = Typography.labelSmall, color = Color(0xFF596174))
+                        Text("Banco: ", style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(tarjeta.banco, style = Typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             if (tarjeta.tipoTarjeta == TipoTarjeta.CREDITO) "Crédito" else "Débito",
@@ -77,16 +81,16 @@ fun TarjetaMetodoPago(
                         )
                     }
                     Row {
-                        Text("Alias: ", style = Typography.labelSmall, color = Color(0xFF596174))
-                        Text(tarjeta.alias, style = Typography.labelSmall, color = Color(0xFF384152), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Alias: ", style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tarjeta.alias, style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 androidx.compose.foundation.layout.Box {
                     Text(
                         "•••",
-                        modifier = Modifier.clip(CircleShape).background(Color(0xFFF0F2FF))
+                        modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.tertiary)
                             .clickable { menuAbierto = true }.padding(horizontal = 9.dp, vertical = 7.dp),
-                        color = Color(0xFF374151),
+                        color = MaterialTheme.colorScheme.onSecondary,
                         style = Typography.labelLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -97,16 +101,18 @@ fun TarjetaMetodoPago(
                 }
             }
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFFF4F5FA)).padding(horizontal = 11.dp, vertical = 9.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 11.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("TITULAR", style = Typography.labelSmall, color = Color(0xFF5E6574))
-                    Text(tarjeta.titular, style = Typography.labelLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (tarjeta.titular.isNotBlank()) {
+                        Text("TITULAR", style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tarjeta.titular, style = Typography.labelLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("TERMINACIÓN", style = Typography.labelSmall, color = Color(0xFF5E6574))
-                    Text("••••  ${tarjeta.ultimosCuatroDigitos}", style = Typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Text("TERMINACIÓN", style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("••••  ${tarjeta.ultimosCuatroDigitos}", style = Typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondary)
                 }
             }
         }

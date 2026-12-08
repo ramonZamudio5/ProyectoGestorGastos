@@ -23,9 +23,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.data.ImagenesLocales
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoGrupo
-import zamudio.ramon.proyectogestorgastos.model.data.tiposDisponibles
+import zamudio.ramon.proyectogestorgastos.model.data.local.ImagenesLocales
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.TipoGrupo
 import zamudio.ramon.proyectogestorgastos.view.components.BarraProgreso
 import zamudio.ramon.proyectogestorgastos.view.components.GroupFormActions
 import zamudio.ramon.proyectogestorgastos.view.components.GroupImagePickerCard
@@ -57,7 +56,7 @@ fun CreateEditGroupScreen(
     }
 
     var groupName by remember { mutableStateOf(nombreInicial) }
-    val tiposMostrados = tipos.ifEmpty { tiposDisponibles }
+    val tiposMostrados = tipos.ifEmpty { TipoGrupo.entries }
     var tipoSeleccionado by remember(tiposMostrados) {
         mutableStateOf(tipoInicial ?: tiposMostrados.first())
     }

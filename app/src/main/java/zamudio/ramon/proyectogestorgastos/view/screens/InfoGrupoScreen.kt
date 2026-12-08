@@ -30,12 +30,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.data.gastosMock
-import zamudio.ramon.proyectogestorgastos.model.data.grupo
+import zamudio.ramon.proyectogestorgastos.view.preview.gastosMock
+import zamudio.ramon.proyectogestorgastos.view.preview.grupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.relation.GrupoCompleto
-import zamudio.ramon.proyectogestorgastos.model.data.presupuesto
-import zamudio.ramon.proyectogestorgastos.model.data.usuarios
+import zamudio.ramon.proyectogestorgastos.view.preview.presupuesto
+import zamudio.ramon.proyectogestorgastos.view.preview.usuarios
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.ColumnaGastosPorFiltro
@@ -49,22 +50,27 @@ import zamudio.ramon.proyectogestorgastos.view.components.TarjetaCategoriaPresup
 fun InfoGrupoScreen(
     detalle: GrupoCompleto,
     gastos: List<Gasto>,
-    idUsuarioActual: Int?,
-    modifier: Modifier,
+    idMiembroActual: Int?,
+    usuarioUuidActual: String = "",
+    deudaPendiente: Double = 0.0,
+    consumoPorMiembro: Double = 0.0,
+    totalGastado: Double = 0.0,
+    ultimoGasto: String? = null,
+    categoriasDisponibles: List<CategoriaPresupuesto> = emptyList(),
+    modifier: Modifier = Modifier,
     onAñadirGasto: () -> Unit = {},
     onLiquidarCuentas: () -> Unit = {},
     onEditarGrupo: (nombre: String, descripcion: String) -> Unit = { _, _ -> },
     onSalirGrupo: () -> Unit = {},
     onEliminarGrupo: () -> Unit = {},
-    onActualizarPresupuesto: (Double) -> Unit = {}
+    onActualizarPresupuesto: (Double) -> Unit = {},
+    onAgregarIntegrante: (String) -> Unit = {}
 ){
     val grupo = detalle.grupo
     var filtroActual by remember { mutableStateOf("todo") }
     var mostrarOpciones by remember { mutableStateOf(false) }
     var editandoPresupuesto by remember { mutableStateOf(false) }
-    val miDeuda = detalle.deudas.filter { it.idUsuario == idUsuarioActual }.sumOf { it.monto }
-    // Mi parte de cada gasto: se reparte entre los miembros actuales
-    val miConsumo = if (detalle.miembros.isNotEmpty()) gastos.sumOf { it.cantidad } / detalle.miembros.size else 0.0
+    var agregandoIntegrante by remember { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier
             .fillMaxSize().background(MaterialTheme.colorScheme.background)
@@ -76,28 +82,38 @@ fun InfoGrupoScreen(
             GroupCardItemInfo(
                 grupo, modifier,
                 miembros = detalle.miembros,
-                idUsuarioActual = idUsuarioActual,
-                ultimoGasto = gastos.firstOrNull()?.nombre
+                usuarioUuidActual = usuarioUuidActual,
+                ultimoGasto = ultimoGasto,
+                totalGastado = totalGastado
             )
         }
         item {
-            PosicionDeudaGrupo(deudaPendiente = miDeuda, consumoReal = miConsumo)
+            PosicionDeudaGrupo(deudaPendiente = deudaPendiente, consumoReal = consumoPorMiembro)
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 BotonPrincipal("Añadir Gasto Grupal", onAñadirGasto, R.drawable.ic_recipt)
                 BotonPrincipal("Liquidar Cuentas", onLiquidarCuentas, R.drawable.ic_check)
+                if (!grupo.esOnline) {
+                    BotonSecundario(
+                        "Agregar integrante",
+                        { agregandoIntegrante = true },
+                        R.drawable.ic_person_add
+                    )
+                }
                 BotonSecundario("Opciones del grupo", { mostrarOpciones = true }, R.drawable.ic_tune)
             }
         }
         // Solo si el grupo tiene presupuesto asignado
-        detalle.presupuesto?.let { presupuestoGrupo ->
+        grupo.presupuestoGrupo?.let { presupuestoGrupo ->
             item {
-                TarjetaCategoriaPresupuesto(categoria = presupuestoGrupo, onClick = { editandoPresupuesto = true })
+                androidx.compose.material3.Card(onClick = { editandoPresupuesto = true }) {
+                    Text("Presupuesto del grupo: $$presupuestoGrupo", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurface)
+                }
             }
         }
         item{
-            RemindGroupMembers(detalle.miembros, detalle.deudas, idUsuarioActual)
+            RemindGroupMembers(detalle.miembros, detalle.deudas, idMiembroActual)
         }
         item {
             Row(Modifier.fillMaxWidth().padding(5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -105,7 +121,7 @@ fun InfoGrupoScreen(
                 // Quita el filtro para ver todos los gastos del grupo
                 Row(Modifier.clickable { filtroActual = "todo" }) {Text("Ver todos", style = Typography.labelMedium, color = MaterialTheme.colorScheme.onSurface) }
             }
-            RowDeFiltros(gastos, filtroActual, onFiltroSelected = { nuevoFiltro -> filtroActual = nuevoFiltro})
+            RowDeFiltros(categoriasDisponibles, filtroActual, onFiltroSelected = { nuevoFiltro -> filtroActual = nuevoFiltro})
             Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondary, shape = RoundedCornerShape(10.dp))) {
                 if (gastos.isEmpty()) {
                     Text("Aún no hay gastos en este grupo.", Modifier.padding(16.dp),
@@ -118,7 +134,9 @@ fun InfoGrupoScreen(
     }
 
     if (mostrarOpciones) {
-        val tieneCuentasPendientes = detalle.deudas.any { it.idUsuario == idUsuarioActual || it.idAcreedor == idUsuarioActual }
+        val tieneCuentasPendientes = detalle.deudas.any {
+            !it.saldada && (it.idMiembroDeudor == idMiembroActual || it.idMiembroAcreedor == idMiembroActual)
+        }
         OpcionesGrupoDialog(
             grupo = grupo,
             motivoNoSalir = when {
@@ -142,10 +160,10 @@ fun InfoGrupoScreen(
         )
     }
 
-    val presupuestoGrupo = detalle.presupuesto
+    val presupuestoGrupo = grupo.presupuestoGrupo
     if (editandoPresupuesto && presupuestoGrupo != null) {
         PresupuestoGrupoDialog(
-            limiteActual = presupuestoGrupo.limite,
+            limiteActual = presupuestoGrupo,
             onDismiss = { editandoPresupuesto = false },
             onGuardar = { nuevoLimite ->
                 onActualizarPresupuesto(nuevoLimite)
@@ -153,6 +171,62 @@ fun InfoGrupoScreen(
             }
         )
     }
+
+    if (agregandoIntegrante) {
+        AgregarIntegranteDialog(
+            nombresExistentes = detalle.miembros.map { it.nombreMostrar },
+            onDismiss = { agregandoIntegrante = false },
+            onAgregar = { nombre ->
+                onAgregarIntegrante(nombre)
+                agregandoIntegrante = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun AgregarIntegranteDialog(
+    nombresExistentes: List<String>,
+    onDismiss: () -> Unit,
+    onAgregar: (String) -> Unit
+) {
+    var nombre by remember { mutableStateOf("") }
+    val nombreLimpio = nombre.trim()
+    val duplicado = nombresExistentes.any { it.equals(nombreLimpio, ignoreCase = true) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Agregar integrante") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Esta persona no necesita la app: solo cuenta para repartir los gastos.",
+                    style = Typography.labelSmall
+                )
+                OutlinedTextField(
+                    value = nombre,
+                    onValueChange = { if (it.length <= 30) nombre = it },
+                    label = { Text("Nombre") },
+                    singleLine = true,
+                    isError = duplicado,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (duplicado) {
+                    Text(
+                        "Ya hay alguien con ese nombre en el grupo.",
+                        style = Typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onAgregar(nombreLimpio) },
+                enabled = nombreLimpio.isNotBlank() && !duplicado
+            ) { Text("Agregar") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+    )
 }
 
 private enum class AccionGrupo { SALIR, ELIMINAR }
@@ -261,9 +335,15 @@ private fun PresupuestoGrupoDialog(
 @Composable
 fun InfoGrupoScreenPreview(){
     InfoGrupoScreen(
-        detalle = GrupoCompleto(grupo, presupuesto, usuarios, emptyList(), emptyList()),
+        detalle = GrupoCompleto(
+            grupo = grupo,
+            miembros = emptyList(),
+            gastos = emptyList(),
+            deudas = emptyList(),
+            liquidaciones = emptyList()
+        ),
         gastos = gastosMock,
-        idUsuarioActual = 1,
+        idMiembroActual = 1,
         modifier = Modifier
     )
 }

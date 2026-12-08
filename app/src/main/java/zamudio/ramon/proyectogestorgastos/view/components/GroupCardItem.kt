@@ -1,6 +1,9 @@
 package zamudio.ramon.proyectogestorgastos.view.components
 
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.Icons
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MiembroGrupo
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,7 +39,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.data.grupos
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 
@@ -44,9 +46,10 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 fun GroupCardItemInfo(
     grupo: Grupo,
     modifier: Modifier = Modifier,
-    miembros: List<Usuario> = emptyList(),
-    idUsuarioActual: Int? = null,
-    ultimoGasto: String? = null
+    miembros: List<MiembroGrupo> = emptyList(),
+    usuarioUuidActual: String = "",
+    ultimoGasto: String? = null,
+    totalGastado: Double = 0.0
 ) {
     Card(
         modifier = modifier
@@ -74,7 +77,7 @@ fun GroupCardItemInfo(
                 ) {
                     FotoIcono(
                         path = grupo.fotoPath,
-                        respaldo = grupo.imagen,
+                        respaldo = grupo.tipoGrupo.iconRes,
                         contentDescription = grupo.nombre,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -97,7 +100,7 @@ fun GroupCardItemInfo(
                         ) {
                             Text(
                                 style = GroupTextStyles.CaptionBold,
-                                text = grupo.tipo.lowercase().replaceFirstChar { it.uppercase() },
+                                text = grupo.tipoGrupo.title,
                                 color = PurpleButton,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
@@ -108,14 +111,14 @@ fun GroupCardItemInfo(
                     Text(
 
                         style = GroupTextStyles.LabelDefault,
-                        text = stringResource(R.string.group_total, grupo.totalGasto.toString()),
+                        text = stringResource(R.string.group_total, totalGastado.toString()),
                         color = GroupTextSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
                 Icon(
-                    painter = painterResource(R.drawable.ic_row_right),
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     tint = GroupTextPlaceholder,
                     modifier = Modifier.size(15.dp)
@@ -126,7 +129,7 @@ fun GroupCardItemInfo(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                AvatarStack(miembros = miembros, idUsuarioActual = idUsuarioActual)
+                AvatarStack(miembros = miembros, usuarioUuidActual = usuarioUuidActual)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(style = GroupTextStyles.LabelDefault, text = stringResource(R.string.group_last_expense_label), color = GroupTextSecondary)
                     Text(
@@ -148,9 +151,10 @@ fun GroupCardItem(
     modifier: Modifier = Modifier,
     // Tu saldo en el grupo: positivo = te deben, negativo = debes
     saldo: Double = 0.0,
-    miembros: List<Usuario> = emptyList(),
-    idUsuarioActual: Int? = null,
-    ultimoGasto: String? = null
+    miembros: List<MiembroGrupo> = emptyList(),
+    usuarioUuidActual: String = "",
+    ultimoGasto: String? = null,
+    totalGastado: Double = 0.0
 ) {
     Card(
         modifier = modifier
@@ -179,7 +183,7 @@ fun GroupCardItem(
                 ) {
                     FotoIcono(
                         path = grupo.fotoPath,
-                        respaldo = grupo.imagen,
+                        respaldo = grupo.tipoGrupo.iconRes,
                         contentDescription = grupo.nombre,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -202,7 +206,7 @@ fun GroupCardItem(
                         ) {
                             Text(
                                 style = GroupTextStyles.CaptionBold,
-                                text = grupo.tipo.lowercase().replaceFirstChar { it.uppercase() },
+                                text = grupo.tipoGrupo.title,
                                 color = PurpleButton,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
@@ -213,14 +217,14 @@ fun GroupCardItem(
                     Text(
 
                         style = GroupTextStyles.LabelDefault,
-                        text = stringResource(R.string.group_total, grupo.totalGasto.toString()),
+                        text = stringResource(R.string.group_total, totalGastado.toString()),
                         color = GroupTextSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
                 Icon(
-                    painter = painterResource(R.drawable.ic_row_right),
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     tint = GroupTextPlaceholder,
                     modifier = Modifier.size(15.dp)
@@ -231,7 +235,7 @@ fun GroupCardItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                AvatarStack(miembros = miembros, idUsuarioActual = idUsuarioActual)
+                AvatarStack(miembros = miembros, usuarioUuidActual = usuarioUuidActual)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(style = GroupTextStyles.LabelDefault, text = stringResource(R.string.group_last_expense_label), color = GroupTextSecondary)
                     Text(
@@ -259,7 +263,7 @@ fun GroupCardItem(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_arrow_down),
+                            imageVector = Icons.Default.ArrowDownward,
                             contentDescription = null,
                             tint = PurpleButton,
                             modifier = Modifier.size(15.dp)
@@ -284,5 +288,8 @@ fun GroupCardItem(
 @Preview
 @Composable
 fun GroupCardItemPreview() {
-    GroupCardItem(grupos[0], {})
+    GroupCardItem(
+        grupo = Grupo(creadorUsuarioUuid = "preview", nombre = "Viaje", descripcion = "Escapada", tipoGrupo = zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.TipoGrupo.AMIGOS),
+        onClick = {}
+    )
 }

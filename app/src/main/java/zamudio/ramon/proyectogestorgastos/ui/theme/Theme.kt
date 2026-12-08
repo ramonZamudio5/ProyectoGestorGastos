@@ -9,8 +9,46 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import zamudio.ramon.proyectogestorgastos.R
+
+val LocalTemaOscuro = staticCompositionLocalOf { false }
+
+@Composable
+fun estiloCalendarioSegunTema(): Int =
+    if (LocalTemaOscuro.current) R.style.datepicker_oscuro else R.style.datepicker
+
+@Composable
+fun colorMontoIngreso(): Color =
+    if (LocalTemaOscuro.current) GroupAvatarGreen else GroupSuccessAccent
+
+@Composable
+fun colorFondoAlerta(): Color =
+    if (LocalTemaOscuro.current) AlertBackgroundDark else AlertBackground
+
+@Composable
+fun colorTextoAlertaFuerte(): Color =
+    if (LocalTemaOscuro.current) AlertTextStrongDark else AlertTextStrong
+
+@Composable
+fun colorTextoAlertaSuave(): Color =
+    if (LocalTemaOscuro.current) AlertTextSoftDark else AlertTextSoft
+
+@Composable
+fun colorFondoIconoSuave(): Color =
+    if (LocalTemaOscuro.current) IconSoftBackgroundDark else IconSoftBackground
+
+@Composable
+fun colorFondoIconoAzul(): Color =
+    if (LocalTemaOscuro.current) IconSoftBlueBackgroundDark else IconSoftBlueBackground
+
+@Composable
+fun colorIndicadorNav(): Color =
+    if (LocalTemaOscuro.current) NavIndicatorDark else NavIndicator
+
 // para usar los colores se debe llamar MaterialTheme.colorScheme.background o el color que quieren
 
 private val DarkColorScheme = darkColorScheme(
@@ -22,6 +60,8 @@ private val DarkColorScheme = darkColorScheme(
     onBackground = PurpleButton,
     surface = ScreenDarkBackground,
     onSurface = OffWhite,
+    surfaceVariant = TextFieldsDark,
+    onSurfaceVariant = TextSecondaryDark,
     tertiary = TextFieldsDark,
     onTertiary = OffWhite
 
@@ -43,6 +83,8 @@ private val LightColorScheme = lightColorScheme(
     surface = ScreenBackground,
     //color para el texto de las pantallas que no esta dentro de las cards tipo en el login el texto debajo del titulo
     onSurface = OffBlack,
+    surfaceVariant = GrayForm,
+    onSurfaceVariant = GrayText,
 
     tertiary = BackGroundPurple,
     onTertiary = OffBlack
@@ -77,9 +119,11 @@ fun ProyectoGestorGastosTheme(
         else -> LightColorScheme
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    CompositionLocalProvider(LocalTemaOscuro provides darkTheme) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            content = content
+        )
+    }
 }

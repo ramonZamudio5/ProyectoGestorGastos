@@ -1,96 +1,94 @@
 package zamudio.ramon.proyectogestorgastos.viewmodel
 
-import zamudio.ramon.proyectogestorgastos.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.ConfiguracionPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
+import zamudio.ramon.proyectogestorgastos.model.data.sync.SyncWorkScheduler
+import zamudio.ramon.proyectogestorgastos.model.domain.CategoriaPresupuestoUsuario
+
+data class PresupuestoUiState(
+    val categorias: List<CategoriaPresupuestoUsuario> = emptyList(),
+    val configuracion: ConfiguracionPresupuesto = ConfiguracionPresupuesto(usuarioUuid = ""),
+    val gastosObligados: Double = 0.0,
+    val disponibleMensual: Double = 0.0,
+    val categoriasEnAlerta: List<CategoriaPresupuestoUsuario> = emptyList()
+)
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class PresupuestosViewModel(private val repository: AppRepository) : ViewModel() {
+class PresupuestosViewModel(
+    private val repository: AppRepository,
+    private val syncWorkScheduler: SyncWorkScheduler
+) : ViewModel() {
+    private val _usuarioUuid = MutableStateFlow("")
 
-    // Usuario con sesión: cada quien tiene su propio presupuesto
-    private val _idUsuario = MutableStateFlow<Int?>(null)
-
-    /** Se llama al iniciar sesión: crea el presupuesto del usuario si aún no lo tiene. */
-    fun establecerUsuario(idUsuario: Int?) {
-        _idUsuario.value = idUsuario
-        if (idUsuario != null) {
-            viewModelScope.launch { repository.prepararDatosDeUsuario(idUsuario) }
+    fun establecerUsuario(usuarioUuid: String) {
+        _usuarioUuid.value = usuarioUuid
+        if (usuarioUuid.isNotBlank()) {
+            viewModelScope.launch { repository.prepararDatosDeUsuario(usuarioUuid) }
         }
     }
 
-    val categorias: StateFlow<List<CategoriaPresupuesto>> = _idUsuario
-        .flatMapLatest { id -> if (id != null) repository.getCategoriasDeUsuario(id) else flowOf(emptyList()) }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
-
-    /** Ingreso mensual, alerta y modo de asignación de la pantalla de Presupuesto. */
-    val configuracion: StateFlow<ConfiguracionPresupuesto> = _idUsuario
-        .flatMapLatest { id ->
-            if (id != null) repository.configuracionPresupuesto(id) else flowOf(ConfiguracionPresupuesto())
+    val categorias: StateFlow<List<CategoriaPresupuestoUsuario>> = _usuarioUuid
+        .flatMapLatest { uuid ->
+            if (uuid.isNotBlank()) repository.getCategoriasDeUsuario(uuid)
+            else flowOf(emptyList())
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ConfiguracionPresupuesto())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val configuracion: StateFlow<ConfiguracionPresupuesto> = _usuarioUuid
+        .flatMapLatest { uuid ->
+            if (uuid.isNotBlank()) repository.configuracionPresupuesto(uuid)
+            else flowOf(ConfiguracionPresupuesto(usuarioUuid = ""))
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ConfiguracionPresupuesto(usuarioUuid = ""))
+
+    val pantallaPresupuesto: StateFlow<PresupuestoUiState> = combine(categorias, configuracion) { categorias, configuracion ->
+        val asignado = categorias.sumOf { it.limite }
+        val alertas = if (configuracion.alertaActiva) {
+            categorias.filter {
+                it.limite > 0.0 && it.gastado / it.limite * 100.0 >= configuracion.porcentajeAlerta
+            }
+        } else {
+            emptyList()
+        }
+        PresupuestoUiState(
+            categorias = categorias,
+            configuracion = configuracion,
+            gastosObligados = asignado,
+            disponibleMensual = (configuracion.ingresoMensual - asignado).coerceAtLeast(0.0),
+            categoriasEnAlerta = alertas
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PresupuestoUiState())
 
     fun guardarConfiguracion(configuracion: ConfiguracionPresupuesto) {
+        val uuid = _usuarioUuid.value
+        val configFinal = if (configuracion.usuarioUuid.isBlank() && uuid.isNotBlank()) {
+            configuracion.copy(usuarioUuid = uuid)
+        } else {
+            configuracion
+        }
         viewModelScope.launch {
-            repository.guardarConfiguracionPresupuesto(configuracion)
+            repository.guardarConfiguracionPresupuesto(configFinal)
+            syncWorkScheduler.programarSincronizacion()
         }
     }
 
     fun actualizarLimite(categoria: CategoriaPresupuesto, nuevoLimite: Double) {
-        actualizarCategoria(categoria.copy(limite = nuevoLimite))
-    }
-
-    fun crearCategoria(nombre: String, limite: Double) {
-        val idUsuario = _idUsuario.value ?: return
-        crearCategoria(
-            CategoriaPresupuesto(
-                nombre = nombre.trim(),
-                descripcion = "Categoría personalizada",
-                icono = R.drawable.ic_circle_empty,
-                limite = limite,
-                gastado = 0.0,
-                colorHex = 0xFF78909CL,
-                colorClaroHex = 0xFFECEFF1L,
-                idUsuario = idUsuario
-            )
-        )
-    }
-
-    fun crearCategoria(categoria: CategoriaPresupuesto) {
+        val uuid = _usuarioUuid.value.takeIf { it.isNotBlank() } ?: return
         viewModelScope.launch {
-            repository.insertCategoria(categoria)
-        }
-    }
-
-    fun actualizarCategoria(categoria: CategoriaPresupuesto) {
-        viewModelScope.launch {
-            repository.updateCategoria(categoria)
-        }
-    }
-
-    fun eliminarCategoria(categoria: CategoriaPresupuesto) {
-        viewModelScope.launch {
-            repository.deleteCategoria(categoria)
-        }
-    }
-
-    fun sumarGastoACategoria(idCategoria: Int, monto: Double) {
-        viewModelScope.launch {
-            repository.sumarGastoACategoria(idCategoria, monto)
+            repository.actualizarLimiteCategoria(uuid, categoria, nuevoLimite)
+            syncWorkScheduler.programarSincronizacion()
         }
     }
 }

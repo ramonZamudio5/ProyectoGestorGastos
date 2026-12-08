@@ -1,5 +1,8 @@
 package zamudio.ramon.proyectogestorgastos.view.components
 
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.Icons
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,18 +45,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.data.tiposDisponibles
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.TipoGrupo
 
 @Composable
 fun GroupTypeSelectorCard(
     modifier: Modifier = Modifier,
-    tipos: List<TipoGrupo> = tiposDisponibles,
+    tipos: List<TipoGrupo> = TipoGrupo.entries,
     initialSelectedId: String = "amigos",
     onTipoSelected: (TipoGrupo) -> Unit = {}
 ) {
-    // Mientras Room carga los tipos se usa la lista por defecto para no quedar vacío
-    val tiposDisponibles = tipos.ifEmpty { zamudio.ramon.proyectogestorgastos.model.data.tiposDisponibles }
+    val tiposDisponibles = tipos.ifEmpty { TipoGrupo.entries }
 
     var selectedTipo by remember(tiposDisponibles) {
         mutableStateOf(tiposDisponibles.firstOrNull { it.id == initialSelectedId }
@@ -125,7 +126,7 @@ fun GroupTypeSelectorCard(
                     )
                 }
                 Icon(
-                    painter = if (isExpanded) painterResource(R.drawable.ic_keyboard_up)
+                    painter = if (isExpanded) rememberVectorPainter(Icons.Default.KeyboardArrowUp)
                     else painterResource(R.drawable.ic_keyboard_down),
                     contentDescription = null,
                     tint = GroupIconSecondary

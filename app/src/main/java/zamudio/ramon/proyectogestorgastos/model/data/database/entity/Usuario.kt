@@ -9,8 +9,6 @@ import java.time.LocalDate
 
 @Entity(
     tableName = "Usuarios",
-    // El correo identifica la cuenta: no puede haber dos usuarios con el mismo.
-    // Los miembros de grupo sin cuenta tienen correo null (SQLite permite varios null).
     indices = [Index(value = ["correo"], unique = true)]
 )
 data class Usuario(
@@ -23,7 +21,6 @@ data class Usuario(
     val imgRes: Int,
     @ColumnInfo(name = "correo")
     val correo: String? = null,
-    // Nunca se guarda la contraseña en texto plano, solo su hash (ver Seguridad.kt)
     @ColumnInfo(name = "passwordHash")
     val passwordHash: String? = null,
     @ColumnInfo(name = "fechaNacimiento")

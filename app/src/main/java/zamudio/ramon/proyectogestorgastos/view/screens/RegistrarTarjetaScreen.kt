@@ -37,14 +37,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoTarjeta
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.TipoTarjeta
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
-import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
-import zamudio.ramon.proyectogestorgastos.ui.theme.BackGroundPurple
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.BotonLink
@@ -86,7 +83,7 @@ fun RegistrarTarjetaScreen(
             Spacer(Modifier.height(12.dp))
             Text(if (tarjetaInicial != null) "Editar Tarjeta" else "Registrar Tarjeta", style = Typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(6.dp))
-            CampoTarjeta("Nombre del Titular *", titular, { titular = it }, "Nombre como aparece en la tarjeta", R.drawable.ic_id_badge)
+            CampoTarjeta("Nombre del Titular (opcional)", titular, { titular = it }, "Nombre como aparece en la tarjeta", R.drawable.ic_id_badge)
             SelectorBanco(banco = banco, onSeleccionar = { banco = it })
             CampoTarjeta("Alias o Nombre de la Tarjeta *", alias, { alias = it }, "Ej. Nómina Personal", R.drawable.ic_edit)
             CampoTarjeta(
@@ -98,7 +95,7 @@ fun RegistrarTarjetaScreen(
             Row(Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(BackGroundPurple)
+                .background(MaterialTheme.colorScheme.tertiary)
                 .padding(4.dp)) {
                 TipoTarjetaButton("Débito", tipoTarjeta == TipoTarjeta.DEBITO, Modifier.weight(1f)) { tipoTarjeta = TipoTarjeta.DEBITO }
                 TipoTarjetaButton("Crédito", tipoTarjeta == TipoTarjeta.CREDITO, Modifier.weight(1f)) { tipoTarjeta = TipoTarjeta.CREDITO }
@@ -106,7 +103,7 @@ fun RegistrarTarjetaScreen(
             Spacer(Modifier.height(4.dp))
             BotonPrincipal("Guardar Tarjeta", {
                 // Al editar se conservan el id y el dueño de la tarjeta
-                val base = tarjetaInicial ?: TarjetaPago(banco = banco, alias = alias, tipoTarjeta = tipoTarjeta, titular = titular.trim(), ultimosCuatroDigitos = ultimosDigitos)
+                val base = tarjetaInicial ?: TarjetaPago(usuarioUuid = "", banco = banco, alias = alias, tipoTarjeta = tipoTarjeta, titular = titular.trim(), ultimosCuatroDigitos = ultimosDigitos)
                 onGuardar(base.copy(banco = banco, alias = alias, tipoTarjeta = tipoTarjeta, titular = titular.trim(), ultimosCuatroDigitos = ultimosDigitos))
             }, R.drawable.ic_arrow_right)
             BotonLink("Cancelar", onCancelar)
@@ -131,9 +128,9 @@ private fun CampoTarjeta(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(54.dp),
-            placeholder = { Text(placeholder, style = Typography.bodyMedium, color = Color(0xFF98A2B3)) },
+            placeholder = { Text(placeholder, style = Typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
             trailingIcon = {
-                if (icono != null) Icon(painterResource(icono), contentDescription = null, tint = Color(0xFF475467), modifier = Modifier.size(19.dp))
+                if (icono != null) Icon(painterResource(icono), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(19.dp))
             },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
@@ -141,8 +138,10 @@ private fun CampoTarjeta(
             colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = PurpleButton,
                 unfocusedBorderColor = Color.Transparent,
-                focusedContainerColor = OffWhite,
-                unfocusedContainerColor = OffWhite
+                focusedContainerColor = MaterialTheme.colorScheme.secondary,
+                unfocusedContainerColor = MaterialTheme.colorScheme.secondary,
+                focusedTextColor = MaterialTheme.colorScheme.onSecondary,
+                unfocusedTextColor = MaterialTheme.colorScheme.onSecondary
             )
         )
     }
@@ -159,13 +158,13 @@ private fun SelectorBanco(banco: String, onSeleccionar: (String) -> Unit) {
                     .fillMaxWidth()
                     .height(54.dp)
                     .clip(RoundedCornerShape(13.dp))
-                    .background(OffWhite)
+                    .background(MaterialTheme.colorScheme.secondary)
                     .clickable { expanded = true }
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(banco.ifBlank { "Selecciona tu banco" }, Modifier.weight(1f), style = Typography.bodyMedium, color = if (banco.isBlank()) Color(0xFF98A2B3) else Color(0xFF172033))
-                Icon(painterResource(R.drawable.ic_chevron_up), contentDescription = "Seleccionar banco", tint = Color(0xFF475467), modifier = Modifier.size(17.dp))
+                Text(banco.ifBlank { "Selecciona tu banco" }, Modifier.weight(1f), style = Typography.bodyMedium, color = if (banco.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSecondary)
+                Icon(painterResource(R.drawable.ic_chevron_up), contentDescription = "Seleccionar banco", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(17.dp))
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 bancosDisponibles.forEach { opcion ->
@@ -183,12 +182,12 @@ private fun TipoTarjetaButton(texto: String, seleccionado: Boolean, modifier: Mo
         modifier = modifier.height(40.dp),
         shape = RoundedCornerShape(9.dp),
         colors = ButtonDefaults.buttonColors(
-        containerColor = if (seleccionado) OffWhite else Color.Transparent,
-        contentColor = if (seleccionado) PurpleButton else Color(0xFF667085)
+        containerColor = if (seleccionado) MaterialTheme.colorScheme.secondary else Color.Transparent,
+        contentColor = if (seleccionado) PurpleButton else MaterialTheme.colorScheme.onSurfaceVariant
         ),
         contentPadding = PaddingValues(horizontal = 6.dp)
     ) {
-        Icon(painterResource(R.drawable.ic_presupuesto), contentDescription = null, tint = if (seleccionado) PurpleButton else Color(0xFF667085), modifier = Modifier.size(17.dp))
+        Icon(painterResource(R.drawable.ic_presupuesto), contentDescription = null, tint = if (seleccionado) PurpleButton else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(17.dp))
         Text(texto, Modifier.padding(start = 6.dp), style = Typography.labelLarge, fontWeight = FontWeight.SemiBold)
     }
 }

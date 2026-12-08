@@ -1,22 +1,22 @@
 package zamudio.ramon.proyectogestorgastos
 
-import zamudio.ramon.proyectogestorgastos.model.data.SesionGuardada
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.launch
 import zamudio.ramon.proyectogestorgastos.model.data.database.AppDatabase
+import zamudio.ramon.proyectogestorgastos.model.data.local.SessionDataStore
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 import zamudio.ramon.proyectogestorgastos.navigation.Myapp
 import zamudio.ramon.proyectogestorgastos.ui.theme.ProyectoGestorGastosTheme
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -24,31 +24,25 @@ class MainActivity : ComponentActivity() {
 
         val database = AppDatabase.getInstance(applicationContext)
         val repository = AppRepository(
-            categoriaDao = database.categoriaPresupuestoDao(),
-            usuarioDao = database.usuarioDao(),
+            limitePresupuestoDao = database.limitePresupuestoDao(),
             tarjetaPagoDao = database.tarjetaPagoDao(),
             gastoDao = database.gastoDao(),
             grupoDao = database.grupoDao(),
             deudaGrupoDao = database.deudaGrupoDao(),
-            tipoGrupoDao = database.tipoGrupoDao(),
             configuracionDao = database.configuracionPresupuestoDao(),
             liquidacionDao = database.liquidacionDao()
         )
 
-        val sesion = SesionGuardada(applicationContext)
-
-        // Tipos de grupo, categorías del presupuesto y configuración por defecto
-        lifecycleScope.launch {
-            repository.sembrarDatosIniciales()
-        }
+        val sesion = SessionDataStore(applicationContext)
 
         setContent {
-            ProyectoGestorGastosTheme {
+            val temaOscuroElegido by sesion.temaOscuroElegidoFlow.collectAsState(initial = null)
+            ProyectoGestorGastosTheme(darkTheme = temaOscuroElegido ?: isSystemInDarkTheme()) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    Myapp(repositorio = repository, sesion = sesion)
+                    Myapp(database = database, repositorio = repository, sesion = sesion)
                 }
             }
         }

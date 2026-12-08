@@ -25,7 +25,7 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupIconSecondary
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupTextSecondary
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MetodoPagoGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.MetodoPagoGrupo
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 
 @Composable
@@ -54,7 +54,6 @@ fun PaymentMethodSelector(
                 val iconRes = when (metodo) {
                     MetodoPagoGrupo.SPEI -> R.drawable.ic_spei
                     MetodoPagoGrupo.EFECTIVO -> R.drawable.ic_efectivo
-                    MetodoPagoGrupo.MERCADO_PAGO -> R.drawable.ic_mercado_pago
                 }
                 Surface(
                     modifier = Modifier
@@ -91,7 +90,6 @@ fun PaymentMethodSelector(
 @Preview
 @Composable
 fun PaymentMethodSelectorScreen(){
-    PaymentMethodSelector(MetodoPagoGrupo.MERCADO_PAGO)
     PaymentMethodSelector(MetodoPagoGrupo.EFECTIVO)
     PaymentMethodSelector(MetodoPagoGrupo.SPEI)
 

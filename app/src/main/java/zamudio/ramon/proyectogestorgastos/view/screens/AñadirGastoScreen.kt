@@ -1,12 +1,12 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
+import zamudio.ramon.proyectogestorgastos.view.components.AvatarMiembro
 import zamudio.ramon.proyectogestorgastos.view.components.FiltroChip
 import zamudio.ramon.proyectogestorgastos.view.components.FotoIcono
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -37,34 +36,41 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.data.ImagenesLocales
-import zamudio.ramon.proyectogestorgastos.model.data.categoriasPresupuestoIniciales
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.local.ImagenesLocales
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoPago
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
-import zamudio.ramon.proyectogestorgastos.model.data.toIconoGasto
-import zamudio.ramon.proyectogestorgastos.model.data.toTipoGasto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MiembroGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.TipoPago
 import zamudio.ramon.proyectogestorgastos.ui.theme.*
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.ItemMiembroPagador
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+private fun convertirFechaAMillisUtc(fecha: LocalDate): Long =
+    fecha.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+@OptIn(ExperimentalMaterial3Api::class)
+private object FechasHastaHoy : SelectableDates {
+    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+        utcTimeMillis <= convertirFechaAMillisUtc(LocalDate.now())
+
+    override fun isSelectableYear(year: Int): Boolean = year <= LocalDate.now().year
+}
 
 @Composable
 fun AñadirGastoScreen(
     nombreGrupo: String = "",
-    miembros: List<Usuario> = emptyList(),
-    categoriasPresupuesto: List<CategoriaPresupuesto> = emptyList(),
-    idUsuarioActual: Int? = null,
+    miembros: List<MiembroGrupo> = emptyList(),
+    idMiembroActual: Int? = null,
     onAñadirGasto: (gasto: Gasto, idPagador: Int) -> Unit = { _, _ -> },
     onCancelar: () -> Unit = {}
 ) {
     // Categorías guardadas en Room; mientras cargan se usan las de por defecto
-    val categorias = categoriasPresupuesto.ifEmpty { categoriasPresupuestoIniciales }
+    val categorias = CategoriaPresupuesto.entries
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -72,8 +78,8 @@ fun AñadirGastoScreen(
     var concepto by remember { mutableStateOf("") }
     var categoriaSeleccionadaNombre by remember(categorias) { mutableStateOf(categorias.firstOrNull()?.nombre ?: "") }
     // Por defecto pagó el usuario con sesión
-    var pagadorSeleccionadoId by remember(miembros, idUsuarioActual) {
-        mutableStateOf(miembros.firstOrNull { it.id == idUsuarioActual }?.id ?: miembros.firstOrNull()?.id)
+    var pagadorSeleccionadoId by remember(miembros, idMiembroActual) {
+        mutableStateOf(miembros.firstOrNull { it.id == idMiembroActual }?.id ?: miembros.firstOrNull()?.id)
     }
 
     var fechaSeleccionada by remember { mutableStateOf(LocalDate.now()) }
@@ -88,8 +94,30 @@ fun AñadirGastoScreen(
         }
     }
 
-    val datePickerState = rememberDatePickerState()
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = convertirFechaAMillisUtc(fechaSeleccionada),
+        selectableDates = FechasHastaHoy
+    )
     val formatoFecha = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.getDefault()) }
+    val coloresCalendario = DatePickerDefaults.colors(
+        containerColor = MaterialTheme.colorScheme.secondary,
+        titleContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        headlineContentColor = MaterialTheme.colorScheme.onSecondary,
+        weekdayContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        subheadContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        navigationContentColor = MaterialTheme.colorScheme.onSecondary,
+        yearContentColor = MaterialTheme.colorScheme.onSecondary,
+        currentYearContentColor = PurpleButton,
+        selectedYearContentColor = OffWhite,
+        selectedYearContainerColor = PurpleButton,
+        dayContentColor = MaterialTheme.colorScheme.onSecondary,
+        disabledDayContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
+        selectedDayContentColor = OffWhite,
+        selectedDayContainerColor = PurpleButton,
+        todayContentColor = PurpleButton,
+        todayDateBorderColor = PurpleButton,
+        dividerColor = MaterialTheme.colorScheme.tertiary
+    )
 
     if (mostrarDatePicker) {
         DatePickerDialog(
@@ -98,7 +126,7 @@ fun AñadirGastoScreen(
                 TextButton(onClick = {
                     datePickerState.selectedDateMillis?.let { millis ->
                         fechaSeleccionada = Instant.ofEpochMilli(millis)
-                            .atZone(ZoneId.systemDefault())
+                            .atZone(ZoneOffset.UTC)
                             .toLocalDate()
                     }
                     mostrarDatePicker = false
@@ -108,11 +136,12 @@ fun AñadirGastoScreen(
             },
             dismissButton = {
                 TextButton(onClick = { mostrarDatePicker = false }) {
-                    Text("Cancelar", color = GroupTextSecondary)
+                    Text("Cancelar", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-            }
+            },
+            colors = coloresCalendario
         ) {
-            DatePicker(state = datePickerState)
+            DatePicker(state = datePickerState, colors = coloresCalendario)
         }
     }
 
@@ -205,7 +234,7 @@ fun AñadirGastoScreen(
 
                         Text(
                             text = "MXN",
-                            color = GrayText,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium
                         )
@@ -358,7 +387,7 @@ fun AñadirGastoScreen(
                                 miembro = miembro,
                                 esSeleccionado = miembro.id == pagadorSeleccionadoId,
                                 onClick = { pagadorSeleccionadoId = miembro.id },
-                                esUsuarioActual = miembro.id == idUsuarioActual
+                                esUsuarioActual = miembro.id == idMiembroActual
                             )
                         }
                     }
@@ -408,24 +437,14 @@ fun AñadirGastoScreen(
                                         .size(16.dp)
                                         .background(PurpleButton, RoundedCornerShape(4.dp))
                                 )
-                                Box(
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .background(GroupImagePlaceholder, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    FotoIcono(
-                                        path = usuario.fotoPath,
-                                        respaldo = usuario.imgRes,
-                                        contentDescription = null,
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(CircleShape)
-                                    )
-                                }
+                                AvatarMiembro(
+                                    nombre = usuario.nombreMostrar,
+                                    fotoPath = usuario.fotoPath,
+                                    tamano = 28.dp
+                                )
                                 Column {
                                     Text(
-                                        text = if (usuario.id == idUsuarioActual) "${usuario.nombre} (Tú)" else usuario.nombre,
+                                        text = if (usuario.id == idMiembroActual) "${usuario.nombreMostrar} (Tú)" else usuario.nombreMostrar,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onTertiary
@@ -594,16 +613,20 @@ fun AñadirGastoScreen(
                         Toast.makeText(context, error ?: "Revisa los datos", Toast.LENGTH_SHORT).show()
                         return@BotonPrincipal
                     }
+                    val categoriaEnum = CategoriaPresupuesto.entries.firstOrNull {
+                        it.nombre.equals(categoriaSeleccionadaNombre, ignoreCase = true) ||
+                            it.name.equals(categoriaSeleccionadaNombre, ignoreCase = true)
+                    } ?: CategoriaPresupuesto.OTROS
+                    val pagadorUuid = miembros.firstOrNull { it.id == pagador }?.usuarioUuid.orEmpty()
                     onAñadirGasto(
                         Gasto(
+                            usuarioUuid = pagadorUuid,
                             nombre = concepto.trim(),
-                            tipo = categoriaSeleccionadaNombre.toTipoGasto(),
+                            categoriaPresupuesto = categoriaEnum,
                             cantidad = cantidad,
                             fecha = fechaSeleccionada,
-                            imagen = categoriaSeleccionadaNombre.toIconoGasto(),
                             tipoPago = tipoPagoSeleccionado,
-                            comprobantePath = ticketPath,
-                            categoria = categoriaSeleccionadaNombre
+                            comprobantePath = ticketPath
                         ),
                         pagador
                     )

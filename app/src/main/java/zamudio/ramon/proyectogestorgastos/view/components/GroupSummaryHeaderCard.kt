@@ -30,7 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.TipoGrupo
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 
 @Composable
@@ -105,11 +105,5 @@ fun GroupSummaryHeaderCard(
 @Preview
 @Composable
 fun GroupSummaryHeaderCardPreview(){
-    GroupSummaryHeaderCard(TipoGrupo(
-        "amigos",
-        "Amigos / Viajes",
-        "Vacaciones y escapadas",
-        R.drawable.ic_flight,
-        PurpleButton.value.toLong()
-    ))
+    GroupSummaryHeaderCard(TipoGrupo.AMIGOS)
 }

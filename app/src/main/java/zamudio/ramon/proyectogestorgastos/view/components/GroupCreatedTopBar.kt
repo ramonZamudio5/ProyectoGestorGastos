@@ -1,5 +1,7 @@
 package zamudio.ramon.proyectogestorgastos.view.components
 
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -74,7 +76,7 @@ fun GroupCreatedTopBar(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_close),
+                imageVector = Icons.Default.Close,
                 contentDescription = stringResource(R.string.group_close),
                 tint = GroupCloseIcon,
                 modifier = Modifier.size(18.dp)

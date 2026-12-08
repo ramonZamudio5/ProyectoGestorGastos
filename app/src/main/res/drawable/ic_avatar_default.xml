@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Foto de perfil por defecto (silueta gris, estilo Instagram) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+
+    <!-- Fondo circular -->
+    <path
+        android:fillColor="#FFDBDBDB"
+        android:pathData="M50,50m-50,0a50,50 0,1 1,100 0a50,50 0,1 1,-100 0" />
+
+    <!-- Recorta la silueta al circulo -->
+    <group>
+        <clip-path android:pathData="M50,50m-50,0a50,50 0,1 1,100 0a50,50 0,1 1,-100 0" />
+
+        <!-- Cabeza -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M50,39m-18,0a18,18 0,1 1,36 0a18,18 0,1 1,-36 0" />
+
+        <!-- Hombros -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M50,98m-36,0a36,32 0,1 1,72 0a36,32 0,1 1,-72 0" />
+    </group>
+</vector>

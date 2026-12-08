@@ -15,8 +15,8 @@ import android.app.DatePickerDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,7 +51,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -59,30 +58,34 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
-import zamudio.ramon.proyectogestorgastos.model.data.usuarios
+import zamudio.ramon.proyectogestorgastos.model.data.local.SesionUsuario
 import java.time.format.DateTimeFormatter
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.data.ImagenesLocales
+import zamudio.ramon.proyectogestorgastos.model.data.local.ImagenesLocales
 import zamudio.ramon.proyectogestorgastos.ui.theme.BackgroundRed
 import zamudio.ramon.proyectogestorgastos.ui.theme.DarkGray
 import zamudio.ramon.proyectogestorgastos.ui.theme.GrayForm
 import zamudio.ramon.proyectogestorgastos.ui.theme.GrayText
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
+import zamudio.ramon.proyectogestorgastos.ui.theme.colorFondoIconoSuave
+import zamudio.ramon.proyectogestorgastos.ui.theme.colorFondoIconoAzul
 import zamudio.ramon.proyectogestorgastos.ui.theme.RedlogOut
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
+import zamudio.ramon.proyectogestorgastos.ui.theme.LocalTemaOscuro
+import zamudio.ramon.proyectogestorgastos.ui.theme.estiloCalendarioSegunTema
 import zamudio.ramon.proyectogestorgastos.view.components.FotoIcono
 
 @Composable
 fun PerfilScreen(
-    usuario: Usuario?,
+    usuario: SesionUsuario,
     onCerrarSesion: () -> Unit,
     navigateToMetodosPago: () -> Unit = {},
-    onFotoElegida: (String?) -> Unit = {},
-    onGuardarDatos: (nombre: String, genero: String, fechaNacimiento: LocalDate?) -> Unit = { _, _, _ -> },
+    onFotoElegida: (String?, (String?) -> Unit) -> Unit = { _, resultado -> resultado(null) },
+    onGuardarDatos: (nombre: String, apellidoPaterno: String, apellidoMaterno: String, genero: String, fechaNacimiento: LocalDate?, onResultado: (String?) -> Unit) -> Unit = { _, _, _, _, _, resultado -> resultado(null) },
     onCambiarPassword: (actual: String, nueva: String, onResultado: (String?) -> Unit) -> Unit = { _, _, _ -> },
     biometriaActiva: Boolean = false,
-    onCambiarBiometria: (Boolean) -> Unit = {}
+    onCambiarBiometria: (Boolean) -> Unit = {},
+    onCambiarTemaOscuro: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -92,12 +95,20 @@ fun PerfilScreen(
 
     val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()){ uri ->
         if(uri != null) scope.launch {
-            ImagenesLocales.guardarDesdeUri(context, uri)?.let(onFotoElegida)
+            val ruta = ImagenesLocales.guardarDesdeUri(context, uri)
+            if (ruta == null) Toast.makeText(context, "No se pudo procesar la imagen", Toast.LENGTH_SHORT).show()
+            else onFotoElegida(ruta) { error ->
+                Toast.makeText(context, error ?: "Foto actualizada", Toast.LENGTH_SHORT).show()
+            }
         }
     }
     val camara = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
         if(bitmap != null ) scope.launch {
-            ImagenesLocales.guardarDesdeBitmap(context, bitmap)?.let(onFotoElegida)
+            val ruta = ImagenesLocales.guardarDesdeBitmap(context, bitmap)
+            if (ruta == null) Toast.makeText(context, "No se pudo procesar la imagen", Toast.LENGTH_SHORT).show()
+            else onFotoElegida(ruta) { error ->
+                Toast.makeText(context, error ?: "Foto actualizada", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -108,10 +119,13 @@ fun PerfilScreen(
                 .padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(contentAlignment = Alignment.BottomEnd) {
                    FotoIcono(
-                       path = usuario?.fotoPath,
-                       respaldo = R.drawable.profile_picture,
+                       path = usuario.fotoUrl,
+                       respaldo = R.drawable.ic_avatar_default,
                        contentDescription = "foto de perfil",
-                       modifier = Modifier.size(100.dp).padding(4.dp).clip(CircleShape)
+                       modifier = Modifier.size(100.dp)
+                           .border(2.5.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                           .padding(5.dp)
+                           .clip(CircleShape)
                    )
                     Box{
                         IconButton(
@@ -131,17 +145,19 @@ fun PerfilScreen(
                                 mostrarOpcionesFoto = false
                                 galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                             })
-                            if (usuario?.fotoPath != null) {
+                            if (usuario.fotoUrl != null) {
                                 DropdownMenuItem(text = { Text("Quitar foto") }, onClick = {
                                     mostrarOpcionesFoto = false
-                                    onFotoElegida(null)
+                                    onFotoElegida(null) { error ->
+                                        Toast.makeText(context, error ?: "Foto eliminada", Toast.LENGTH_SHORT).show()
+                                    }
                                 })
                             }
                         }
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                Text(usuario?.nombre ?: "Sin sesión", style = Typography.titleLarge, color = MaterialTheme.colorScheme.onSecondary)
+                Text(usuario.nombre.ifBlank { "Sin sesión" }, style = Typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
             }
             Spacer(Modifier.height(16.dp))
 
@@ -156,7 +172,7 @@ fun PerfilScreen(
                 Spacer(Modifier.width(12.dp))
                 Text("Métodos de pago", Modifier.weight(1f), style = Typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSecondary)
-                Icon(painterResource(R.drawable.ic_arrow_right), contentDescription = "Abrir métodos de pago", tint = GrayText)
+                Icon(painterResource(R.drawable.ic_arrow_right), contentDescription = "Abrir métodos de pago", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.height(16.dp))
             TarjetaSeguridad(
@@ -164,19 +180,26 @@ fun PerfilScreen(
                 onCambiarBiometria = onCambiarBiometria,
                 onCambiarPassword = { cambiandoPassword = true }
             )
+            Spacer(Modifier.height(16.dp))
+            TarjetaApariencia(
+                temaOscuroActivo = LocalTemaOscuro.current,
+                onCambiarTemaOscuro = onCambiarTemaOscuro
+            )
             Spacer(modifier = Modifier.height(24.dp))
             BotonCerrarSesion(onCerrarSesion)
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
 
-    if (editandoDatos && usuario != null) {
+    if (editandoDatos && usuario.estaAutenticado) {
         EditarDatosDialog(
             usuario = usuario,
             onDismiss = { editandoDatos = false },
-            onGuardar = { nombre, genero, fecha ->
-                onGuardarDatos(nombre, genero, fecha)
-                editandoDatos = false
+            onGuardar = { nombre, apellidoPaterno, apellidoMaterno, genero, fecha ->
+                onGuardarDatos(nombre, apellidoPaterno, apellidoMaterno, genero, fecha) { error ->
+                    if (error == null) editandoDatos = false
+                    else Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
+                }
             }
         )
     }
@@ -195,15 +218,18 @@ fun PerfilScreen(
 
 @Composable
 private fun EditarDatosDialog(
-    usuario: Usuario,
+    usuario: SesionUsuario,
     onDismiss: () -> Unit,
-    onGuardar: (nombre: String, genero: String, fechaNacimiento: LocalDate?) -> Unit
+    onGuardar: (nombre: String, apellidoPaterno: String, apellidoMaterno: String, genero: String, fechaNacimiento: LocalDate?) -> Unit
 ) {
     val context = LocalContext.current
+    val estiloCalendario = estiloCalendarioSegunTema()
     // Mismas opciones que en el registro
     val opcionesGenero = listOf("Femenino", "Masculino", "No binario", "Prefiero no decirlo")
-    var nombre by remember { mutableStateOf(usuario.nombre) }
-    var genero by remember { mutableStateOf(usuario.genero.orEmpty()) }
+    var nombre by remember { mutableStateOf(usuario.nombrePila.ifBlank { usuario.nombre }) }
+    var apellidoPaterno by remember { mutableStateOf(usuario.apellidoPaterno) }
+    var apellidoMaterno by remember { mutableStateOf(usuario.apellidoMaterno) }
+    var genero by remember { mutableStateOf(usuario.genero) }
     var fecha by remember { mutableStateOf(usuario.fechaNacimiento) }
 
     AlertDialog(
@@ -214,7 +240,21 @@ private fun EditarDatosDialog(
                 OutlinedTextField(
                     value = nombre,
                     onValueChange = { nombre = it },
-                    label = { Text("Nombre completo") },
+                    label = { Text("Nombre(s)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = apellidoPaterno,
+                    onValueChange = { apellidoPaterno = it },
+                    label = { Text("Apellido paterno") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = apellidoMaterno,
+                    onValueChange = { apellidoMaterno = it },
+                    label = { Text("Apellido materno (opcional)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -229,6 +269,7 @@ private fun EditarDatosDialog(
                     val base = fecha ?: LocalDate.now().minusYears(18)
                     DatePickerDialog(
                         context,
+                        estiloCalendario,
                         { _, year, month, day -> fecha = LocalDate.of(year, month + 1, day) },
                         base.year, base.monthValue - 1, base.dayOfMonth
                     ).apply { datePicker.maxDate = System.currentTimeMillis() }.show()
@@ -238,7 +279,7 @@ private fun EditarDatosDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onGuardar(nombre.trim(), genero, fecha) }, enabled = nombre.isNotBlank()) {
+            TextButton(onClick = { onGuardar(nombre.trim(), apellidoPaterno.trim(), apellidoMaterno.trim(), genero, fecha) }, enabled = nombre.isNotBlank() && apellidoPaterno.isNotBlank()) {
                 Text("Guardar", color = PurpleButton)
             }
         },
@@ -300,28 +341,27 @@ private fun CampoPassword(etiqueta: String, valor: String, onCambio: (String) ->
 }
 
 @Composable
-fun TarjetaDatosPersonales(usuario: Usuario?, onEditar: () -> Unit = {}) {
+fun TarjetaDatosPersonales(usuario: SesionUsuario, onEditar: () -> Unit = {}) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.secondary).padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-            Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF3E8FF)),contentAlignment = Alignment.Center) {
-                Icon(painter = painterResource(R.drawable.ic_id_badge), contentDescription = "Icono Datos Personales", tint = Color(0xFF6B21A8))
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(colorFondoIconoSuave()),contentAlignment = Alignment.Center) {
+                Icon(painter = painterResource(R.drawable.ic_id_badge), contentDescription = "Icono Datos Personales", tint = PurpleButton)
             }
             Spacer(Modifier.width(12.dp))
             Text("Datos Personales",style = Typography.bodyLarge, color = MaterialTheme.colorScheme.onSecondary
             )
             Spacer(Modifier.weight(1f))
-            Row(Modifier.clickable(enabled = usuario != null, onClick = onEditar), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.clickable(enabled = usuario.estaAutenticado, onClick = onEditar), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painter = painterResource(R.drawable.ic_edit), contentDescription = "Icono Datos Personales", tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(4.dp))
                 Text("Editar", color = MaterialTheme.colorScheme.primary,style = Typography.bodyMedium)
             }
         }
 
-        CampoDatoPersonal("Nombre completo", usuario?.nombre ?: "—")
-        CampoDatoPersonal("Género", usuario?.genero ?: "—")
-        CampoDatoPersonal("Fecha de nacimiento",
-            usuario?.fechaNacimiento?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) ?: "—")
-        CampoDatoPersonal("Correo electrónico", usuario?.correo ?: "—",
+        CampoDatoPersonal("Nombre completo", usuario.nombre.ifBlank { "—" })
+        CampoDatoPersonal("Género", usuario.genero.ifBlank { "—" })
+        CampoDatoPersonal("Fecha de nacimiento", usuario.fechaNacimiento?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) ?: "—")
+        CampoDatoPersonal("Correo electrónico", usuario.correo.ifBlank { "—" },
             true,"El correo electrónico no puede ser modificado por seguridad.")
     }
 }
@@ -339,15 +379,15 @@ fun CampoDatoPersonal(titulo: String, valor: String, esProtegido: Boolean = fals
             }
         }
         Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GrayForm).padding(horizontal = 16.dp, vertical = 14.dp),horizontalArrangement = Arrangement.SpaceBetween,
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 16.dp, vertical = 14.dp),horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
-            Text(valor, fontSize = 16.sp, color = GrayText)
+            Text(valor, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (textoAyuda != null) {
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.width(6.dp))
-                Text(textoAyuda, color = GrayText, fontSize = 13.sp)
+                Text(textoAyuda, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             }
         }
     }
@@ -363,7 +403,7 @@ fun TarjetaSeguridad(
 
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.secondary).padding(24.dp)) {
         Row(Modifier.fillMaxWidth().padding(bottom = 24.dp),verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(36.dp).clip(CircleShape).background(Color(0xFFF3E8FF)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).clip(CircleShape).background(colorFondoIconoSuave()), contentAlignment = Alignment.Center) {
                 Icon(painter = painterResource(id = R.drawable.ic_shield), contentDescription = "Icono Seguridad",
                     tint = PurpleButton, modifier = Modifier.size(20.dp))
             }
@@ -371,7 +411,7 @@ fun TarjetaSeguridad(
             Text("Seguridad y Acceso", style = Typography.titleLarge, color = MaterialTheme.colorScheme.onSecondary)
         }
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.tertiary).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFFEBF3FF)),contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(colorFondoIconoAzul()),contentAlignment = Alignment.Center) {
                 Icon(painter = painterResource(id = R.drawable.ic_fingerprint), contentDescription = "Huella", modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
             }
             Spacer(Modifier.width(12.dp))
@@ -403,7 +443,7 @@ fun TarjetaSeguridad(
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.tertiary)
             .clickable(onClick = onCambiarPassword).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFFF3E8FF)),
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(colorFondoIconoSuave()),
                 contentAlignment = Alignment.Center) {
                 Icon(painter = painterResource(id = R.drawable.ic_key), contentDescription = "Llave",
                     tint = PurpleButton, modifier = Modifier.size(20.dp))
@@ -415,6 +455,38 @@ fun TarjetaSeguridad(
                 Text("Toca para cambiarla", style = Typography.bodySmall, color = MaterialTheme.colorScheme.onSecondary)
             }
         }
+    }
+}
+
+@Composable
+fun TarjetaApariencia(
+    temaOscuroActivo: Boolean,
+    onCambiarTemaOscuro: (Boolean) -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.secondary).padding(18.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.tertiary), contentAlignment = Alignment.Center) {
+            Icon(painter = painterResource(id = R.drawable.ic_tune), contentDescription = null,
+                tint = PurpleButton, modifier = Modifier.size(20.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Modo oscuro", style = Typography.bodyLarge, fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSecondary)
+            Text("Cambia los colores de la aplicación a tonos oscuros.", style = Typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(8.dp))
+        Switch(
+            checked = temaOscuroActivo,
+            onCheckedChange = onCambiarTemaOscuro,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = MaterialTheme.colorScheme.primary
+            )
+        )
     }
 }
 
@@ -432,7 +504,7 @@ fun BotonCerrarSesion(onNavigateToLogin: () -> Unit) {
 @Preview
 @Composable
 fun PreviewPerfil(){
-    PerfilScreen(usuarios.first(), {}, {})
+    PerfilScreen(SesionUsuario(usuarioUuid = "u1", nombre = "Alex", correo = "alex@test.com"), {}, {})
 }
 
 

@@ -20,7 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MiembroGrupo
 import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
 
 private const val MAX_VISIBLES = 3
@@ -28,30 +28,31 @@ private const val MAX_VISIBLES = 3
 @Composable
 fun AvatarStack(
     modifier: Modifier = Modifier,
-    miembros: List<Usuario> = emptyList(),
-    idUsuarioActual: Int? = null
+    miembros: List<MiembroGrupo> = emptyList(),
+    usuarioUuidActual: String = ""
 ){
-    val otros = miembros.filter { it.id != idUsuarioActual }
+    val esActual: (MiembroGrupo) -> Boolean = { miembro ->
+        (usuarioUuidActual.isNotBlank() && miembro.usuarioUuid == usuarioUuidActual) || miembro.esUsuarioActual
+    }
+    val otros = miembros.filterNot(esActual)
     val visibles = otros.take(MAX_VISIBLES)
     val restantes = otros.size - visibles.size
-    val incluyeAlUsuario = miembros.any { it.id == idUsuarioActual }
+    val incluyeAlUsuario = miembros.any(esActual)
     var posicion = 0
 
     Row (
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        visibles.forEach { usuario ->
-            FotoIcono(
-                path = usuario.fotoPath,
-                respaldo = usuario.imgRes,
-                contentDescription = usuario.nombre,
+        visibles.forEach { miembro ->
+            AvatarMiembro(
+                nombre = miembro.nombreMostrar,
+                fotoPath = miembro.fotoPath,
+                tamano = 26.dp,
                 modifier = Modifier
                     .offset(x = (-8).dp * posicion)
                     .zIndex(posicion.toFloat())
-                    .size(26.dp)
                     .border(1.5.dp, OffWhite, CircleShape)
-                    .clip(CircleShape)
             )
             posicion++
         }

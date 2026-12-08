@@ -1,159 +1,139 @@
 package zamudio.ramon.proyectogestorgastos.model.data.repository
 
 import java.time.LocalDate
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MetodoPagoGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.MetodoPagoGrupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Liquidacion
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.LiquidacionDao
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import zamudio.ramon.proyectogestorgastos.model.data.ImagenesLocales
+import kotlinx.coroutines.flow.combine
+import zamudio.ramon.proyectogestorgastos.model.data.local.ImagenesLocales
 import kotlin.math.roundToLong
-import zamudio.ramon.proyectogestorgastos.model.data.categoriasPresupuestoIniciales
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.ConfiguracionPresupuestoDao
+import zamudio.ramon.proyectogestorgastos.model.data.database.dao.LimitePresupuestoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.ConfiguracionPresupuesto
-import zamudio.ramon.proyectogestorgastos.model.data.tiposDisponibles
-import zamudio.ramon.proyectogestorgastos.model.data.database.dao.CategoriaPresupuestoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.DeudaGrupoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.GastoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.GrupoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.TarjetaPagoDao
-import zamudio.ramon.proyectogestorgastos.model.data.database.dao.TipoGrupoDao
-import zamudio.ramon.proyectogestorgastos.model.data.database.dao.UsuarioDao
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.domain.CategoriaPresupuestoUsuario
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.LimitePresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.DeudaGrupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.GrupoUsuario
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MiembroGrupo
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Tipo
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoGrupo
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.TipoGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.relation.GastoDetalle
 import zamudio.ramon.proyectogestorgastos.model.data.database.relation.GrupoCompleto
 
 class AppRepository(
-    private val categoriaDao: CategoriaPresupuestoDao,
-    private val usuarioDao: UsuarioDao,
+    private val limitePresupuestoDao: LimitePresupuestoDao,
     private val tarjetaPagoDao: TarjetaPagoDao,
     private val gastoDao: GastoDao,
     private val grupoDao: GrupoDao,
     private val deudaGrupoDao: DeudaGrupoDao,
-    private val tipoGrupoDao: TipoGrupoDao,
     private val configuracionDao: ConfiguracionPresupuestoDao,
     private val liquidacionDao: LiquidacionDao
 ) {
 
     // ==========================================
-    // 0. DATOS INICIALES
-    // ==========================================
-    // Se llama al abrir la app: solo inserta lo que falte, así que es seguro repetirlo.
-    suspend fun sembrarDatosIniciales() {
-        if (tipoGrupoDao.contarTiposGrupo() == 0) {
-            tipoGrupoDao.insertAllTiposGrupo(tiposDisponibles)
-        }
-    }
-
-    // Cada usuario tiene su propio presupuesto: se crea al iniciar sesión si aún no lo tiene.
-    suspend fun prepararDatosDeUsuario(idUsuario: Int) {
-        if (categoriaDao.contarCategoriasDeUsuario(idUsuario) == 0) {
-            categoriaDao.insertAllCategorias(categoriasPresupuestoIniciales.map { it.copy(idUsuario = idUsuario) })
-        }
-        configuracionDao.insertarSiNoExiste(ConfiguracionPresupuesto(idUsuario = idUsuario))
-    }
-
-    // ==========================================
     // CONFIGURACIÓN DEL PRESUPUESTO
     // ==========================================
-    fun configuracionPresupuesto(idUsuario: Int): Flow<ConfiguracionPresupuesto> =
-        configuracionDao.observar(idUsuario).map { it ?: ConfiguracionPresupuesto(idUsuario = idUsuario) }
+    suspend fun prepararDatosDeUsuario(usuarioUuid: String) {
+        limitePresupuestoDao.insertarTodos(
+            CategoriaPresupuesto.entries.map {
+                LimitePresupuesto(
+                    usuarioUuid = usuarioUuid,
+                    categoria = it,
+                    limite = 0.0
+                )
+            }
+        )
+        configuracionDao.insertarSiNoExiste(
+            ConfiguracionPresupuesto(usuarioUuid = usuarioUuid)
+        )
+    }
+
+    fun configuracionPresupuesto(usuarioUuid: String): Flow<ConfiguracionPresupuesto> =
+    configuracionDao.observar(usuarioUuid).map {
+        it ?: ConfiguracionPresupuesto(usuarioUuid = usuarioUuid)
+    }
 
     suspend fun guardarConfiguracionPresupuesto(configuracion: ConfiguracionPresupuesto) {
-        configuracionDao.guardar(configuracion)
+        configuracionDao.guardar(
+            configuracion.copy(
+                sincronizado = false,
+                updatedAt = System.currentTimeMillis()
+            )
+        )
     }
 
-    fun getCategoriasDeUsuario(idUsuario: Int): Flow<List<CategoriaPresupuesto>> =
-        categoriaDao.getCategoriasDeUsuario(idUsuario)
+    fun getCategoriasDeUsuario(usuarioUuid: String): Flow<List<CategoriaPresupuestoUsuario>> =
+        combine(
+            limitePresupuestoDao.observarDeUsuario(usuarioUuid),
+            gastoDao.getMovimientosDetalleDeUsuario(usuarioUuid)
+        ) { limites, movimientosDetalle ->
+            val mesActual = java.time.YearMonth.now()
+            val gastadoPorCategoria = movimientosDetalle.asSequence()
+                .map { it.gasto }
+                .filter { !it.esIngreso && it.idGrupo == null && java.time.YearMonth.from(it.fecha) == mesActual }
+                .groupBy { it.categoriaPresupuesto }
+                .mapValues { (_, gastos) -> gastos.sumOf { it.cantidad } }
 
-    fun getTarjetasDeUsuario(idUsuario: Int): Flow<List<TarjetaPago>> =
-        tarjetaPagoDao.getTarjetasDeUsuario(idUsuario)
+            val limitesPorCategoria = limites.associateBy { it.categoria }
 
-    fun getMovimientosDeUsuario(idUsuario: Int): Flow<List<Gasto>> =
-        gastoDao.getMovimientosDeUsuario(idUsuario)
+            CategoriaPresupuesto.entries.map { categoria ->
+                CategoriaPresupuestoUsuario(
+                    categoria = categoria,
+                    limite = limitesPorCategoria[categoria]?.limite ?: 0.0,
+                    gastado = gastadoPorCategoria[categoria] ?: 0.0
+                )
+            }
+        }
 
-    // ==========================================
-    // 1. CATEGORÍAS DE PRESUPUESTO
-    // ==========================================
-    val allCategorias: Flow<List<CategoriaPresupuesto>> = categoriaDao.getAllCategorias()
-
-    suspend fun insertCategoria(categoria: CategoriaPresupuesto): Long {
-        return categoriaDao.insertCategoria(categoria)
-    }
-
-    suspend fun updateCategoria(categoria: CategoriaPresupuesto) {
-        categoriaDao.updateCategoria(categoria)
-    }
-
-    suspend fun deleteCategoria(categoria: CategoriaPresupuesto) {
-        categoriaDao.deleteCategoria(categoria)
-    }
-
-    suspend fun getCategoriaById(id: Int): CategoriaPresupuesto? {
-        return categoriaDao.getCategoriaById(id)
-    }
-
-    suspend fun sumarGastoACategoria(idCategoria: Int, monto: Double) {
-        categoriaDao.sumarGastoACategoria(idCategoria, monto)
-    }
-
-    // ==========================================
-    // 2. USUARIOS
-    // ==========================================
-    val allUsuarios: Flow<List<Usuario>> = usuarioDao.getAllUsuarios()
-
-    suspend fun insertUsuario(usuario: Usuario): Long {
-        return usuarioDao.insertUsuario(usuario)
-    }
-
-    suspend fun updateUsuario(usuario: Usuario) {
-        usuarioDao.updateUsuario(usuario)
-    }
-
-    suspend fun deleteUsuario(usuario: Usuario) {
-        usuarioDao.deleteUsuario(usuario)
-    }
-
-    suspend fun getUsuarioById(id: Int): Usuario? {
-        return usuarioDao.getUsuarioById(id)
-    }
-
-    fun observarUsuario(id: Int): Flow<Usuario?> {
-        return usuarioDao.observarUsuarioById(id)
-    }
-
-    suspend fun getUsuarioByCorreo(correo: String): Usuario? {
-        return usuarioDao.getUsuarioByCorreo(correo)
-    }
-
-    suspend fun cambiarFotoUsuario(idUsuario: Int, nuevoPath: String?){
-        val anterior = usuarioDao.getUsuarioById(idUsuario)?.fotoPath
-        usuarioDao.actualizarFoto(idUsuario, nuevoPath)
-        if (anterior != null && anterior != nuevoPath) ImagenesLocales.borrar(anterior)
+    suspend fun actualizarLimiteCategoria(
+        usuarioUuid: String,
+        categoria: CategoriaPresupuesto,
+        limite: Double
+    ) {
+        limitePresupuestoDao.actualizarLimite(
+            usuarioUuid = usuarioUuid,
+            categoria = categoria,
+            limite = limite.coerceAtLeast(0.0)
+        )
     }
 
     // ==========================================
-    // 3. TARJETAS DE PAGO
+    // 2. TARJETAS DE PAGO
     // ==========================================
-    val allTarjetas: Flow<List<TarjetaPago>> = tarjetaPagoDao.getAllTarjetas()
+    fun getTarjetasDeUsuario(usuarioUuid: String): Flow<List<TarjetaPago>> =
+        tarjetaPagoDao.getTarjetasDeUsuario(usuarioUuid)
 
     suspend fun insertTarjeta(tarjeta: TarjetaPago): Long {
-        return tarjetaPagoDao.insertTarjeta(tarjeta)
+        return tarjetaPagoDao.insertTarjeta(
+            tarjeta.copy(
+                sincronizado = false,
+                updatedAt = System.currentTimeMillis(),
+                eliminado = false
+            )
+        )
     }
 
     suspend fun updateTarjeta(tarjeta: TarjetaPago) {
-        tarjetaPagoDao.updateTarjeta(tarjeta)
+        tarjetaPagoDao.updateTarjeta(
+            tarjeta.copy(
+                sincronizado = false,
+                updatedAt = System.currentTimeMillis()
+            )
+        )
     }
 
     suspend fun deleteTarjeta(tarjeta: TarjetaPago) {
-        tarjetaPagoDao.deleteTarjeta(tarjeta)
+        tarjetaPagoDao.deleteTarjeta(tarjeta.id)
     }
 
     suspend fun getTarjetaById(id: Int): TarjetaPago? {
@@ -161,96 +141,117 @@ class AppRepository(
     }
 
     // ==========================================
-    // 4. GASTOS
+    // 3. GASTOS
     // ==========================================
-    val allGastos: Flow<List<Gasto>> = gastoDao.getAllGastos()
+    fun getMovimientosDetalleDeUsuario(usuarioUuid: String): Flow<List<GastoDetalle>> =
+        gastoDao.getMovimientosDetalleDeUsuario(usuarioUuid)
 
-    suspend fun insertGasto(gasto: Gasto): Long {
-        return gastoDao.insertGasto(gasto)
-    }
-
-    // Operación compuesta: Registra el gasto y actualiza el presupuesto de la categoría
-    suspend fun registrarGastoYActualizarPresupuesto(gasto: Gasto, idCategoria: Int?): Long {
-        val idGasto = gastoDao.insertGasto(gasto)
-        if (idCategoria != null) {
-            categoriaDao.sumarGastoACategoria(idCategoria, gasto.cantidad)
-        }
-        return idGasto
-    }
-
-    // Registra un movimiento personal. Si es gasto, lo suma a la categoría del
-    // presupuesto que tenga el mismo nombre (ej. "Alimentos").
-    suspend fun registrarMovimientoPersonal(gasto: Gasto, nombreCategoria: String, idUsuario: Int): Long {
-        val categoria = if (gasto.esIngreso) null else categoriaDao.getCategoriaPersonalPorNombre(idUsuario, nombreCategoria)
-        return registrarGastoYActualizarPresupuesto(gasto.copy(idGrupo = null, idUsuario = idUsuario), categoria?.id)
+    suspend fun registrarMovimientoPersonal(
+        gasto: Gasto,
+        categoria: CategoriaPresupuesto,
+        usuarioUuid: String
+    ): Long {
+        return gastoDao.insertGasto(
+            gasto.copy(
+                usuarioUuid = usuarioUuid,
+                idGrupo = null,
+                idMiembroPagador = null,
+                categoriaPresupuesto = categoria,
+                sincronizado = false,
+                updatedAt = System.currentTimeMillis(),
+                eliminado = false
+            )
+        )
     }
 
     fun getGastosByGrupo(idGrupo: Int): Flow<List<Gasto>> {
         return gastoDao.getGastosByGrupo(idGrupo)
     }
 
-    // Operación compuesta: gasto compartido de un grupo.
-    // 1) guarda el gasto, 2) lo suma al total y al presupuesto del grupo,
-    // 3) reparte el monto en partes iguales y crea una deuda para cada miembro
-    //    que no pagó (quien pagó no se debe a sí mismo).
-    suspend fun registrarGastoDeGrupo(gasto: Gasto, idGrupo: Int, idPagador: Int, idsMiembros: List<Int>): Long {
-        val idGasto = gastoDao.insertGasto(gasto.copy(idGrupo = idGrupo, idPagador = idPagador, esIngreso = false))
-        grupoDao.sumarGastoAGrupo(idGrupo, gasto.cantidad)
-        grupoDao.getGrupoById(idGrupo)?.idPresupuesto?.let { idPresupuesto ->
-            categoriaDao.sumarGastoACategoria(idPresupuesto, gasto.cantidad)
-        }
+    suspend fun registrarGastoDeGrupo(
+        gasto: Gasto,
+        idGrupo: Int,
+        idMiembroPagador: Int,
+        idsMiembros: List<Int>
+    ): Long {
+        val ahora = System.currentTimeMillis()
+        val idGasto = gastoDao.insertGasto(
+            gasto.copy(
+                idGrupo = idGrupo,
+                idMiembroPagador = idMiembroPagador,
+                esIngreso = false,
+                sincronizado = false,
+                updatedAt = ahora,
+                eliminado = false
+            )
+        ).toInt()
 
         if (idsMiembros.isNotEmpty()) {
             val totalCentavos = (gasto.cantidad * 100).roundToLong()
             val base = totalCentavos / idsMiembros.size
             val sobrante = (totalCentavos % idsMiembros.size).toInt()
-            idsMiembros.forEachIndexed { index, idUsuario ->
-                // Los centavos que no se dividen exacto se reparten entre los primeros
+
+            val deudas = idsMiembros.mapIndexedNotNull { index, idMiembro ->
                 val parte = base + if (index < sobrante) 1 else 0
-                if (idUsuario != idPagador && parte > 0) {
-                    deudaGrupoDao.insertDeuda(
-                        DeudaGrupo(idGrupo = idGrupo, idUsuario = idUsuario, monto = parte / 100.0, idAcreedor = idPagador)
+                if (idMiembro != idMiembroPagador && parte > 0) {
+                    DeudaGrupo(
+                        idGasto = idGasto,
+                        idGrupo = idGrupo,
+                        idMiembroDeudor = idMiembro,
+                        idMiembroAcreedor = idMiembroPagador,
+                        monto = parte / 100.0,
+                        saldada = false,
+                        sincronizado = false,
+                        updatedAt = ahora,
+                        eliminado = false
                     )
+                } else {
+                    null
                 }
             }
+            if (deudas.isNotEmpty()) {
+                deudaGrupoDao.insertDeudas(deudas)
+            }
         }
-        return idGasto
+        return idGasto.toLong()
     }
 
     suspend fun updateGasto(gasto: Gasto) {
-        gastoDao.updateGasto(gasto)
+        gastoDao.updateGasto(
+            gasto.copy(
+                sincronizado = false,
+                updatedAt = System.currentTimeMillis()
+            )
+        )
     }
 
-    // Suma (o resta, con monto negativo) un gasto personal a su categoría del presupuesto
-    private suspend fun ajustarCategoria(gasto: Gasto, monto: Double) {
-        val idUsuario = gasto.idUsuario ?: return
-        val nombreCategoria = gasto.categoria ?: return
-        if (gasto.esIngreso || gasto.idGrupo != null) return
-        categoriaDao.getCategoriaPersonalPorNombre(idUsuario, nombreCategoria)?.let { categoria ->
-            categoriaDao.sumarGastoACategoria(categoria.id, monto)
-        }
-    }
-
-    // Edita un movimiento personal: quita el monto viejo de su categoría y suma el nuevo
     suspend fun editarMovimientoPersonal(nuevo: Gasto) {
         val anterior = gastoDao.getGastoById(nuevo.id) ?: return
-        val actualizado = nuevo.copy(idGrupo = null, idUsuario = anterior.idUsuario)
-        ajustarCategoria(anterior, -anterior.cantidad)
+        val actualizado = nuevo.copy(
+            idGrupo = null,
+            idMiembroPagador = null,
+            usuarioUuid = anterior.usuarioUuid,
+            uuid = anterior.uuid,
+            comprobanteUrl = if (nuevo.comprobantePath == anterior.comprobantePath) anterior.comprobanteUrl else null,
+            sincronizado = false,
+            updatedAt = System.currentTimeMillis()
+        )
         gastoDao.updateGasto(actualizado)
-        ajustarCategoria(actualizado, actualizado.cantidad)
         if (anterior.comprobantePath != actualizado.comprobantePath) {
             ImagenesLocales.borrar(anterior.comprobantePath)
         }
     }
 
-    // Borra un movimiento personal y regresa su monto al presupuesto
     suspend fun eliminarMovimientoPersonal(gasto: Gasto) {
-        ajustarCategoria(gasto, -gasto.cantidad)
         deleteGasto(gasto)
     }
 
     suspend fun deleteGasto(gasto: Gasto) {
-        gastoDao.deleteGasto(gasto)
+        val ahora = System.currentTimeMillis()
+        gastoDao.deleteGasto(gasto.id, ahora)
+        if (gasto.idGrupo != null) {
+            deudaGrupoDao.deleteDeudasDeGasto(gasto.id, ahora)
+        }
         gasto.comprobantePath?.let { ImagenesLocales.borrar(it) }
     }
 
@@ -258,8 +259,8 @@ class AppRepository(
         return gastoDao.getGastoById(id)
     }
 
-    fun getGastosByTipo(tipo: Tipo): Flow<List<Gasto>> {
-        return gastoDao.getGastosByTipo(tipo)
+    fun getGastosByCategoria(usuarioUuid: String, categoria: CategoriaPresupuesto): Flow<List<Gasto>> {
+        return gastoDao.getGastosByCategoria(usuarioUuid, categoria)
     }
 
     fun getGastosByTarjeta(idTarjeta: Int): Flow<List<Gasto>> {
@@ -267,72 +268,160 @@ class AppRepository(
     }
 
     // ==========================================
-    // 5. GRUPOS Y RELACIONES
+    // 4. GRUPOS Y RELACIONES
     // ==========================================
     val allGrupos: Flow<List<Grupo>> = grupoDao.getAllGrupos()
     val allGruposCompletos: Flow<List<GrupoCompleto>> = grupoDao.getAllGruposCompletos()
 
-    suspend fun insertGrupo(grupo: Grupo): Long {
-        return grupoDao.insertGrupo(grupo)
-    }
+    suspend fun crearGrupoOffline(
+        grupo: Grupo,
+        nombreUsuarioActual: String,
+        usuarioUuidActual: String,
+        nombresParticipantes: List<String>,
+        fotoUsuarioActual: String? = null
+    ): Long {
+        val ahora = System.currentTimeMillis()
+        val nuevoGrupoId = grupoDao.insertGrupo(
+            grupo.copy(
+                creadorUsuarioUuid = usuarioUuidActual,
+                esOnline = false,
+                inviteCode = null,
+                sincronizado = false,
+                updatedAt = ahora,
+                eliminado = false
+            )
+        ).toInt()
 
-    // Operación compuesta: Crea un grupo y asigna automáticamente a sus miembros iniciales
-    suspend fun crearGrupoConMiembros(grupo: Grupo, idsUsuarios: List<Int>): Long {
-        val nuevoGrupoId = grupoDao.insertGrupo(grupo).toInt()
-        idsUsuarios.forEach { idUsuario ->
-            grupoDao.agregarMiembroAGrupo(GrupoUsuario(nuevoGrupoId, idUsuario))
-        }
-        grupoDao.recalcularNumMiembros(nuevoGrupoId)
+        val miembros = mutableListOf(
+            MiembroGrupo(
+                idGrupo = nuevoGrupoId,
+                nombreMostrar = nombreUsuarioActual,
+                usuarioUuid = usuarioUuidActual,
+                fotoPath = fotoUsuarioActual,
+                esUsuarioActual = true,
+                sincronizado = false,
+                updatedAt = ahora
+            )
+        )
+
+        nombresParticipantes
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .forEach { nombre ->
+                miembros.add(
+                    MiembroGrupo(
+                        idGrupo = nuevoGrupoId,
+                        nombreMostrar = nombre,
+                        usuarioUuid = null,
+                        esUsuarioActual = false,
+                        sincronizado = false,
+                        updatedAt = ahora
+                    )
+                )
+            }
+
+        grupoDao.insertMiembros(miembros)
         return nuevoGrupoId.toLong()
     }
 
-    // Crea el grupo completo: su presupuesto (si se indicó) y al creador como primer miembro.
-    suspend fun crearGrupo(grupo: Grupo, presupuesto: Double?, colorHex: Long, idCreador: Int): Long {
-        val idPresupuesto = if (presupuesto != null && presupuesto > 0) {
-            categoriaDao.insertCategoria(
-                CategoriaPresupuesto(
-                    nombre = grupo.nombre,
-                    descripcion = "Presupuesto del grupo",
-                    icono = grupo.imagen,
-                    limite = presupuesto,
-                    gastado = 0.0,
-                    colorHex = colorHex,
-                    colorClaroHex = (colorHex and 0x00FFFFFFL) or 0x33000000L,
-                    esGrupal = true
-                )
-            ).toInt()
-        } else null
-        return crearGrupoConMiembros(grupo.copy(idPresupuesto = idPresupuesto), listOf(idCreador))
+    suspend fun crearGrupoOnline(
+        grupo: Grupo,
+        nombreCreador: String,
+        usuarioUuidCreador: String,
+        inviteCode: String,
+        fotoCreador: String? = null
+    ): Long {
+        val ahora = System.currentTimeMillis()
+        val nuevoGrupoId = grupoDao.insertGrupo(
+            grupo.copy(
+                creadorUsuarioUuid = usuarioUuidCreador,
+                esOnline = true,
+                inviteCode = inviteCode.uppercase(),
+                sincronizado = false,
+                updatedAt = ahora,
+                eliminado = false
+            )
+        ).toInt()
+
+        grupoDao.insertMiembro(
+            MiembroGrupo(
+                idGrupo = nuevoGrupoId,
+                nombreMostrar = nombreCreador,
+                usuarioUuid = usuarioUuidCreador,
+                fotoPath = fotoCreador,
+                esUsuarioActual = true,
+                sincronizado = false,
+                updatedAt = ahora
+            )
+        )
+        return nuevoGrupoId.toLong()
     }
 
-    /** Devuelve el id del grupo al que se unió, o null si el código no existe. */
-    suspend fun unirseAGrupo(codigo: String, idUsuario: Int): Int? {
+    suspend fun unirseAGrupo(codigo: String, nombreUsuario: String, usuarioUuid: String, fotoUsuario: String? = null): Int? {
         val grupo = grupoDao.getGrupoByInviteCode(codigo.trim()) ?: return null
-        agregarMiembroAGrupo(grupo.id, idUsuario)
+        grupoDao.insertMiembro(
+            MiembroGrupo(
+                idGrupo = grupo.id,
+                nombreMostrar = nombreUsuario,
+                usuarioUuid = usuarioUuid,
+                fotoPath = fotoUsuario,
+                esUsuarioActual = true,
+                sincronizado = false,
+                updatedAt = System.currentTimeMillis()
+            )
+        )
         return grupo.id
+    }
+
+    suspend fun agregarMiembroOffline(idGrupo: Int, nombreMostrar: String): Long {
+        return grupoDao.insertMiembro(
+            MiembroGrupo(
+                idGrupo = idGrupo,
+                nombreMostrar = nombreMostrar.trim(),
+                usuarioUuid = null,
+                esUsuarioActual = false,
+                sincronizado = false,
+                updatedAt = System.currentTimeMillis()
+            )
+        )
+    }
+
+    suspend fun eliminarMiembroDeGrupo(idMiembro: Int) {
+        grupoDao.deleteMiembro(idMiembro)
     }
 
     suspend fun existeCodigoInvitacion(codigo: String): Boolean {
         return grupoDao.getGrupoByInviteCode(codigo) != null
     }
-
     suspend fun updateGrupo(grupo: Grupo) {
-        grupoDao.updateGrupo(grupo)
-        // El presupuesto del grupo lleva el mismo nombre que el grupo
-        grupo.idPresupuesto?.let { idPresupuesto ->
-            categoriaDao.getCategoriaById(idPresupuesto)?.let { categoriaDao.updateCategoria(it.copy(nombre = grupo.nombre)) }
-        }
+        grupoDao.updateGrupo(
+            grupo.copy(
+                sincronizado = false,
+                updatedAt = System.currentTimeMillis()
+            )
+        )
     }
 
-    // Borra el grupo con todo lo suyo: miembros, gastos, deudas, presupuesto y fotos
+    suspend fun actualizarPresupuestoGrupo(idGrupo: Int, nuevoLimite: Double?) {
+        val grupo = grupoDao.getGrupoById(idGrupo) ?: return
+        grupoDao.updateGrupo(
+            grupo.copy(
+                presupuestoGrupo = nuevoLimite?.coerceAtLeast(0.0),
+                sincronizado = false,
+                updatedAt = System.currentTimeMillis()
+            )
+        )
+    }
+
     suspend fun deleteGrupo(grupo: Grupo) {
+        val ahora = System.currentTimeMillis()
         val gastos = gastoDao.getGastosDeGrupo(grupo.id)
         val liquidaciones = liquidacionDao.getLiquidacionesDeGrupo(grupo.id)
-        grupoDao.eliminarMiembrosDeGrupo(grupo.id)
-        grupoDao.deleteGrupo(grupo) // gastos y deudas se borran en cascada
-        grupo.idPresupuesto?.let { idPresupuesto ->
-            categoriaDao.getCategoriaById(idPresupuesto)?.let { categoriaDao.deleteCategoria(it) }
-        }
+
+        grupoDao.deleteMiembrosDeGrupo(grupo.id, ahora)
+        gastoDao.deleteGastosDeGrupo(grupo.id, ahora)
+        grupoDao.deleteGrupo(grupo.id, ahora)
+
         ImagenesLocales.borrar(grupo.fotoPath)
         gastos.forEach { ImagenesLocales.borrar(it.comprobantePath) }
         liquidaciones.forEach { ImagenesLocales.borrar(it.comprobantePath) }
@@ -342,109 +431,178 @@ class AppRepository(
         return grupoDao.getGrupoByInviteCode(code)
     }
 
+    suspend fun confirmarGrupoEnServidor(idGrupo: Int, codigoInvitacion: String?) {
+        val grupo = grupoDao.getGrupoById(idGrupo) ?: return
+        grupoDao.updateGrupo(
+            grupo.copy(
+                inviteCode = codigoInvitacion ?: grupo.inviteCode,
+                sincronizado = true
+            )
+        )
+        grupoDao.marcarGrupoSincronizado(grupo.uuid)
+    }
+
+    suspend fun guardarGrupoDesdeServidor(
+        uuid: String,
+        creadorUsuarioUuid: String,
+        nombre: String,
+        descripcion: String,
+        tipoGrupo: TipoGrupo,
+        inviteCode: String?,
+        presupuestoGrupo: Double?,
+        nombreUsuarioActual: String,
+        usuarioUuidActual: String,
+        fotoUsuarioActual: String? = null
+    ): Int {
+        val ahora = System.currentTimeMillis()
+        val existente = grupoDao.getGrupoByUuid(uuid)
+
+        val idGrupo = if (existente != null) {
+            grupoDao.updateGrupo(
+                existente.copy(
+                    nombre = nombre,
+                    descripcion = descripcion,
+                    tipoGrupo = tipoGrupo,
+                    inviteCode = inviteCode,
+                    presupuestoGrupo = presupuestoGrupo,
+                    esOnline = true,
+                    sincronizado = true,
+                    updatedAt = ahora
+                )
+            )
+            existente.id
+        } else {
+            grupoDao.insertGrupo(
+                Grupo(
+                    uuid = uuid,
+                    creadorUsuarioUuid = creadorUsuarioUuid,
+                    nombre = nombre,
+                    descripcion = descripcion,
+                    tipoGrupo = tipoGrupo,
+                    esOnline = true,
+                    inviteCode = inviteCode,
+                    presupuestoGrupo = presupuestoGrupo,
+                    sincronizado = true,
+                    updatedAt = ahora
+                )
+            ).toInt()
+        }
+
+        val miembros = grupoDao.getMiembrosActivosDeGrupo(idGrupo).first()
+        if (miembros.none { it.usuarioUuid == usuarioUuidActual }) {
+            grupoDao.insertMiembro(
+                MiembroGrupo(
+                    idGrupo = idGrupo,
+                    nombreMostrar = nombreUsuarioActual,
+                    usuarioUuid = usuarioUuidActual,
+                    fotoPath = fotoUsuarioActual,
+                    esUsuarioActual = true,
+                    sincronizado = true,
+                    updatedAt = ahora
+                )
+            )
+        }
+        return idGrupo
+    }
+
     fun getGrupoCompletoById(idGrupo: Int): Flow<GrupoCompleto?> {
         return grupoDao.getGrupoCompletoById(idGrupo)
     }
 
-    suspend fun agregarMiembroAGrupo(idGrupo: Int, idUsuario: Int) {
-        grupoDao.agregarMiembroAGrupo(GrupoUsuario(idGrupo, idUsuario))
-        grupoDao.recalcularNumMiembros(idGrupo)
-    }
-
-    suspend fun eliminarMiembroDeGrupo(idGrupo: Int, idUsuario: Int) {
-        grupoDao.eliminarMiembroDeGrupo(GrupoUsuario(idGrupo, idUsuario))
-        grupoDao.recalcularNumMiembros(idGrupo)
-    }
-
     // ==========================================
-    // 6. DEUDAS DE GRUPO
+    // 5. DEUDAS DE GRUPO
     // ==========================================
-    suspend fun insertDeuda(deuda: DeudaGrupo): Long {
-        return deudaGrupoDao.insertDeuda(deuda)
-    }
-
-    suspend fun updateDeuda(deuda: DeudaGrupo) {
-        deudaGrupoDao.updateDeuda(deuda)
-    }
-
-    suspend fun deleteDeuda(deuda: DeudaGrupo) {
-        deudaGrupoDao.deleteDeuda(deuda)
-    }
 
     fun getDeudasByGrupo(idGrupo: Int): Flow<List<DeudaGrupo>> {
         return deudaGrupoDao.getDeudasByGrupo(idGrupo)
     }
 
-    fun getDeudasByUsuario(idUsuario: Int): Flow<List<DeudaGrupo>> {
-        return deudaGrupoDao.getDeudasByUsuario(idUsuario)
+    fun getDeudasByMiembro(idMiembro: Int): Flow<List<DeudaGrupo>> {
+        return deudaGrupoDao.getDeudasByMiembro(idMiembro)
+    }
+    suspend fun insertDeuda(deuda: DeudaGrupo): Long {
+        return deudaGrupoDao.insertDeuda(
+            deuda.copy(
+                sincronizado = false,
+                updatedAt = System.currentTimeMillis(),
+                eliminado = false
+            )
+        )
+    }
+
+    suspend fun updateDeuda(deuda: DeudaGrupo) {
+        deudaGrupoDao.updateDeuda(
+            deuda.copy(
+                sincronizado = false,
+                updatedAt = System.currentTimeMillis()
+            )
+        )
+    }
+
+    fun getDeudasByUsuario(usuarioUuid: String): Flow<List<DeudaGrupo>> {
+        return deudaGrupoDao.getDeudasByUsuarioUuid(usuarioUuid)
+    }
+
+    suspend fun deleteDeuda(deuda: DeudaGrupo) {
+        deudaGrupoDao.deleteDeuda(deuda.id)
     }
 
     suspend fun actualizarMontoDeuda(idDeuda: Int, nuevoMonto: Double) {
-        deudaGrupoDao.actualizarMontoDeuda(idDeuda, nuevoMonto)
+        val montoLimpio = nuevoMonto.coerceAtLeast(0.0)
+        deudaGrupoDao.actualizarMontoDeuda(
+            idDeuda = idDeuda,
+            nuevoMonto = montoLimpio,
+            saldada = (montoLimpio == 0.0),
+            updatedAt = System.currentTimeMillis()
+        )
     }
 
-    // Operación compuesta: aplica el pago que "deudor" le hizo a "acreedor" dentro del grupo.
-    // Se abona de la deuda más antigua a la más reciente; las que quedan en 0 se eliminan.
-    // Se trabaja en centavos para evitar errores de redondeo con Double.
-    // Al final se guarda la liquidación con su método de pago y comprobante.
     suspend fun liquidarDeuda(
         idGrupo: Int,
-        idDeudor: Int,
-        idAcreedor: Int,
+        idMiembroDeudor: Int,
+        idMiembroAcreedor: Int,
         monto: Double,
         metodo: MetodoPagoGrupo,
         comprobantePath: String?
     ) {
+        val ahora = System.currentTimeMillis()
         var restante = (monto * 100).roundToLong()
-        for (deuda in deudaGrupoDao.getDeudasEntre(idGrupo, idDeudor, idAcreedor)) {
+
+        for (deuda in deudaGrupoDao.getDeudasEntre(idGrupo, idMiembroDeudor, idMiembroAcreedor)) {
             if (restante <= 0) break
             val deudaCentavos = (deuda.monto * 100).roundToLong()
             val abono = minOf(deudaCentavos, restante)
             restante -= abono
             val saldo = deudaCentavos - abono
-            if (saldo == 0L) {
-                deudaGrupoDao.deleteDeuda(deuda)
-            } else {
-                deudaGrupoDao.updateDeuda(deuda.copy(monto = saldo / 100.0))
-            }
+
+            deudaGrupoDao.actualizarMontoDeuda(
+                idDeuda = deuda.id,
+                nuevoMonto = saldo / 100.0,
+                saldada = (saldo == 0L),
+                updatedAt = ahora
+            )
         }
+
         liquidacionDao.insertLiquidacion(
             Liquidacion(
                 idGrupo = idGrupo,
-                idDeudor = idDeudor,
-                idAcreedor = idAcreedor,
+                idMiembroDeudor = idMiembroDeudor,
+                idMiembroAcreedor = idMiembroAcreedor,
                 monto = monto,
                 metodo = metodo,
                 fecha = LocalDate.now(),
-                comprobantePath = comprobantePath
+                comprobantePath = comprobantePath,
+                sincronizado = false,
+                updatedAt = ahora,
+                eliminado = false
             )
         )
     }
 
+
     // ==========================================
-    // 7. TIPOS DE GRUPO
+    // 6. TIPOS DE GRUPO
     // ==========================================
-    val allTiposGrupo: Flow<List<TipoGrupo>> = tipoGrupoDao.getAllTiposGrupo()
-
-    suspend fun insertTipoGrupo(tipoGrupo: TipoGrupo) {
-        tipoGrupoDao.insertTipoGrupo(tipoGrupo)
-    }
-
-    suspend fun insertAllTiposGrupo(tipos: List<TipoGrupo>) {
-        tipoGrupoDao.insertAllTiposGrupo(tipos)
-    }
-
-    suspend fun updateTipoGrupo(tipoGrupo: TipoGrupo) {
-        tipoGrupoDao.updateTipoGrupo(tipoGrupo)
-    }
-
-    suspend fun deleteTipoGrupo(tipoGrupo: TipoGrupo) {
-        tipoGrupoDao.deleteTipoGrupo(tipoGrupo)
-    }
-
-    suspend fun getTipoGrupoById(id: String): TipoGrupo? {
-        return tipoGrupoDao.getTipoGrupoById(id)
-    }
-
+    val allTiposGrupo: Flow<List<TipoGrupo>> = flowOf(TipoGrupo.entries.toList())
 
 }

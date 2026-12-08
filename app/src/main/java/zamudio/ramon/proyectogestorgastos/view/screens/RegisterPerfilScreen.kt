@@ -177,7 +177,7 @@ fun RegisterPerfilScreen(
                         Text(
                             text = "ejemplo@correo.com",
                             style = Typography.bodyMedium,
-                            color = Color(0xFF9CA3AF)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },
                     leadingIcon = {
@@ -191,7 +191,7 @@ fun RegisterPerfilScreen(
                         Icon(
                             painter = painterResource(R.drawable.ic_shield_check),
                             contentDescription = null,
-                            tint = Color(0xFF4B5563)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Email
@@ -214,7 +214,7 @@ fun RegisterPerfilScreen(
                     Text(
                         text = "Te enviaremos un código seguro de validación.",
                         style = Typography.bodyMedium.copy(fontSize = 12.sp),
-                        color = Color(0xFF4B5563)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -252,7 +252,7 @@ fun RegisterPerfilScreen(
                             Text(
                                 text = "DD",
                                 style = Typography.bodyMedium,
-                                color = Color(0xFF9CA3AF),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -272,7 +272,7 @@ fun RegisterPerfilScreen(
                             Text(
                                 text = "MM",
                                 style = Typography.bodyMedium,
-                                color = Color(0xFF9CA3AF),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -292,7 +292,7 @@ fun RegisterPerfilScreen(
                             Text(
                                 text = "AAAA",
                                 style = Typography.bodyMedium,
-                                color = Color(0xFF9CA3AF),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -320,7 +320,7 @@ fun RegisterPerfilScreen(
                     Text(
                         text = "Requerido por regulaciones bancarias y de\nedad.",
                         style = Typography.bodyMedium.copy(fontSize = 12.sp),
-                        color = Color(0xFF4B5563)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -383,7 +383,7 @@ fun RegisterPerfilScreen(
                         Icon(
                             painter = painterResource(R.drawable.ic_chevron_up),
                             contentDescription = null,
-                            tint = Color(0xFF4B5563),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.rotate(if (menuExpandido) 0f else 180f)
                         )
                     }

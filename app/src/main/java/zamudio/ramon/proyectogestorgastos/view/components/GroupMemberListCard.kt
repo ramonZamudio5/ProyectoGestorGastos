@@ -36,13 +36,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.data.usuarios
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MiembroGrupo
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 
 @Composable
 fun GroupMemberListCard(
-    members: List<Usuario>,
+    members: List<MiembroGrupo>,
     inviteCode: String,
     modifier: Modifier = Modifier
 ) {
@@ -82,8 +81,8 @@ fun GroupMemberListCard(
                     )
                 }
             }
-            // Filas dinámicas de usuarios
-            members.forEach { usuario ->
+            // Filas dinámicas de miembros
+            members.forEach { miembro ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -92,78 +91,76 @@ fun GroupMemberListCard(
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    FotoIcono(
-                        path = usuario.fotoPath,
-                        respaldo = usuario.imgRes,
-                        contentDescription = usuario.nombre,
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
+                    AvatarMiembro(
+                        nombre = miembro.nombreMostrar,
+                        fotoPath = miembro.fotoPath,
+                        tamano = 44.dp
                     )
 
                     Spacer(modifier = Modifier.width(12.dp))
 
                     Text(
-
                         style = GroupTextStyles.ActionBold,
-                        text = usuario.nombre,
+                        text = miembro.nombreMostrar,
                         color = GroupTextPrimary
                     )
                 }
             }
 
             // Fila inferior: Esperando nuevos miembros
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(GroupFieldBackground)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
+            if (inviteCode.isNotBlank()) {
+                Row(
                     modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(GroupBorder),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(GroupFieldBackground)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_add_person),
-                        contentDescription = null,
-                        tint = GroupMemberAccent,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        style = GroupTextStyles.SupportingBold,
-                        text = stringResource(R.string.group_waiting_members),
-                        color = GroupMemberText
-                    )
-                    Text(
-                        style = GroupTextStyles.LabelDefault,
-                        text = stringResource(R.string.group_join_code, inviteCode),
-                        color = GroupTextSecondary
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(GroupBorder),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_hourglass_empty),
-                        contentDescription = null,
-                        tint = GroupMemberAccent,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(GroupBorder),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_add_person),
+                            contentDescription = null,
+                            tint = GroupMemberAccent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+    
+                    Spacer(modifier = Modifier.width(12.dp))
+    
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            style = GroupTextStyles.SupportingBold,
+                            text = stringResource(R.string.group_waiting_members),
+                            color = GroupMemberText
+                        )
+                        Text(
+                            style = GroupTextStyles.LabelDefault,
+                            text = stringResource(R.string.group_join_code, inviteCode),
+                            color = GroupTextSecondary
+                        )
+                    }
+    
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(GroupBorder),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_hourglass_empty),
+                            contentDescription = null,
+                            tint = GroupMemberAccent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }
@@ -175,5 +172,5 @@ fun GroupMemberListCard(
 @Preview
 @Composable
 fun GroupMemberListCardPreview() {
-    GroupMemberListCard(usuarios, "ASDFG")
+    GroupMemberListCard(listOf(MiembroGrupo(id = 1, idGrupo = 1, nombreMostrar = "Alex")), "ASDFG")
 }

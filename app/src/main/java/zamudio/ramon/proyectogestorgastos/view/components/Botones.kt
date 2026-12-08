@@ -22,8 +22,9 @@ import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 
 @Composable
-fun BotonPrincipal(texto: String, onClick: ()-> Unit, icon: Int? = null){
+fun BotonPrincipal(texto: String, onClick: ()-> Unit, icon: Int? = null, habilitado: Boolean = true){
     Button(onClick= onClick,
+        enabled = habilitado,
         modifier = Modifier.fillMaxWidth().height(52.dp),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)

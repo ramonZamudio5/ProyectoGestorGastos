@@ -1,6 +1,5 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
-import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,11 +29,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.ui.theme.ProyectoGestorGastosTheme
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
-import zamudio.ramon.proyectogestorgastos.model.data.erroresPassword
+import zamudio.ramon.proyectogestorgastos.model.domain.erroresPassword
 import zamudio.ramon.proyectogestorgastos.view.components.BarraProgreso
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.PasswordHeader
@@ -100,7 +97,7 @@ fun RegisterPasswordScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            PasswordRequirementsCard()
+            PasswordRequirementsCard(password)
 
             Spacer(Modifier.height(24.dp))
 
