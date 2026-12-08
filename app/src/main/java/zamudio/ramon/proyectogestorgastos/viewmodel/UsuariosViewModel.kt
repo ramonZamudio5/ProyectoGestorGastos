@@ -158,8 +158,7 @@ class UsuariosViewModel(
         viewModelScope.launch {
             _sincronizando.value = true
             _mensajeSync.value = when (val resultado = syncRepository.sincronizar()) {
-                is ResultadoSync.Exito ->
-                    "Sincronizado: ${resultado.subidos} enviados, ${resultado.bajados} recibidos"
+                is ResultadoSync.Exito -> null
                 ResultadoSync.SinSesion -> "Inicia sesión para sincronizar"
                 is ResultadoSync.Fallo -> {
                     if (resultado.reintentable) syncWorkScheduler.programarSincronizacion()

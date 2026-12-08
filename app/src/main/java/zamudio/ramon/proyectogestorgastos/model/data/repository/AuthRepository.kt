@@ -53,9 +53,12 @@ class AuthRepository(private val api: AuthApi) {
 
 
     private fun mensajeDeError(r: Response<*>): String {
-        val mensajeApi = runCatching {
-            ApiClient.json.decodeFromString(ErrorResponse.serializer(), r.errorBody()!!.string()).mensaje
-        }.getOrNull()
-        return mensajeApi ?: "Error del servidor (${r.code()})."
+        val errorBodyStr = runCatching { r.errorBody()?.string() }.getOrNull()
+        if (!errorBodyStr.isNullOrBlank()) {
+            val parsed = runCatching { ApiClient.json.decodeFromString(ErrorResponse.serializer(), errorBodyStr) }.getOrNull()
+            val msg = parsed?.mensaje ?: parsed?.error
+            if (!msg.isNullOrBlank()) return msg
+        }
+        return "Error del servidor (${r.code()})."
     }
 }

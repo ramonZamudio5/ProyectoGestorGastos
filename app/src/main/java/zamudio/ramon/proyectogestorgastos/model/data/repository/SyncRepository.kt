@@ -338,7 +338,7 @@ class SyncRepository(
         ingresoMensual = configuracion.ingresoMensual,
         gastosFijos = configuracion.gastosFijos,
         alertaActiva = configuracion.alertaActiva,
-        porcentajeAlerta = configuracion.porcentajeAlerta,
+        porcentajeAlerta = if (configuracion.porcentajeAlerta < 1) 80 else configuracion.porcentajeAlerta.coerceIn(1, 100),
         modoCantidadFija = configuracion.modoCantidadFija,
         actualizadoEn = configuracion.updatedAt
     )

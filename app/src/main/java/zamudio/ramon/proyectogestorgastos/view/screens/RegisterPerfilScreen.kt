@@ -88,13 +88,13 @@ fun RegisterPerfilScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(innerPadding).padding(20.dp)
+            .padding(innerPadding).padding(horizontal = 16.dp, vertical = 12.dp)
             .verticalScroll(rememberScrollState())
     ) {
         Spacer(Modifier.height(10.dp))
         BarraProgreso(2, 3)
 
-        Column(Modifier.padding(24.dp)) {
+        Column(Modifier.padding(16.dp)) {
             Spacer(Modifier.height(18.dp))
 
             // Píldora "Identidad Segura" (Blanca con texto morado en Dark, morado claro en Light)
@@ -147,7 +147,7 @@ fun RegisterPerfilScreen(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(24.dp))
                     .background(MaterialTheme.colorScheme.secondary)
-                    .padding(20.dp)
+                    .padding(16.dp)
             ) {
                 // --- CORREO ELECTRÓNICO ---
                 Row(

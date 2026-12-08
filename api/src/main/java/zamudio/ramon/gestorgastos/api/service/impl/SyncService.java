@@ -205,14 +205,18 @@ public class SyncService implements ISyncService {
     }
 
     private void guardarLimite(LimiteDto dto, String usuarioId) {
-        LimitePresupuesto limite = limitePresupuestoRepository.findById(dto.id()).orElseGet(LimitePresupuesto::new);
+        LimitePresupuesto limite = limitePresupuestoRepository.findById(dto.id())
+                .orElseGet(() -> limitePresupuestoRepository.findByUsuarioIdAndCategoria(usuarioId, dto.categoria())
+                        .orElseGet(LimitePresupuesto::new));
         if (limite.getUsuarioId() != null && !limite.getUsuarioId().equals(usuarioId)) {
             throw new AccesoDenegadoException("No puedes modificar un límite de otra cuenta");
         }
         if (esMasViejo(dto.actualizadoEn(), limite.getFechaModificacion())) {
             return;
         }
-        limite.setId(dto.id());
+        if (limite.getId() == null) {
+            limite.setId(dto.id());
+        }
         limite.setUsuarioId(usuarioId);
         limite.setCategoria(dto.categoria());
         limite.setLimite(dto.limite());

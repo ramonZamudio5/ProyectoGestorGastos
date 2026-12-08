@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import zamudio.ramon.proyectogestorgastos.model.data.local.ImagenesLocales
 import kotlin.math.roundToLong
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.ConfiguracionPresupuestoDao
@@ -39,6 +41,7 @@ class AppRepository(
     private val configuracionDao: ConfiguracionPresupuestoDao,
     private val liquidacionDao: LiquidacionDao
 ) {
+    private val configuracionWriteMutex = Mutex()
 
     // ==========================================
     // CONFIGURACIÓN DEL PRESUPUESTO
@@ -64,12 +67,15 @@ class AppRepository(
     }
 
     suspend fun guardarConfiguracionPresupuesto(configuracion: ConfiguracionPresupuesto) {
-        configuracionDao.guardar(
-            configuracion.copy(
-                sincronizado = false,
-                updatedAt = System.currentTimeMillis()
+        configuracionWriteMutex.withLock {
+            val guardada = configuracionDao.obtenerPorUsuario(configuracion.usuarioUuid)
+            configuracionDao.guardar(
+                configuracion.copy(
+                    sincronizado = false,
+                    updatedAt = maxOf(System.currentTimeMillis(), (guardada?.updatedAt ?: 0L) + 1L)
+                )
             )
-        )
+        }
     }
 
     fun getCategoriasDeUsuario(usuarioUuid: String): Flow<List<CategoriaPresupuestoUsuario>> =

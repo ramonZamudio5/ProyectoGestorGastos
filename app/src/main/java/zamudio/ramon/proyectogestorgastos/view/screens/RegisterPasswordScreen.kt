@@ -61,13 +61,13 @@ fun RegisterPasswordScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(innerPadding).padding(horizontal = 20.dp)
+            .padding(innerPadding).padding(horizontal = 16.dp)
             .verticalScroll(rememberScrollState())
     ) {
         Spacer(Modifier.height(10.dp))
         BarraProgreso(3, 3)
 
-        Column(Modifier.padding(24.dp)) {
+        Column(Modifier.padding(16.dp)) {
             Spacer(Modifier.height(16.dp))
 
             PasswordHeader()
