@@ -1,5 +1,11 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
+import zamudio.ramon.proyectogestorgastos.view.components.FiltroChip
+import zamudio.ramon.proyectogestorgastos.view.components.FotoIcono
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -28,10 +35,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.data.usuarios
-import zamudio.ramon.proyectogestorgastos.model.dominio.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.ImagenesLocales
+import zamudio.ramon.proyectogestorgastos.model.data.categoriasPresupuestoIniciales
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TipoPago
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
+import zamudio.ramon.proyectogestorgastos.model.data.toIconoGasto
+import zamudio.ramon.proyectogestorgastos.model.data.toTipoGasto
 import zamudio.ramon.proyectogestorgastos.ui.theme.*
+import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.ItemMiembroPagador
 import java.time.Instant
 import java.time.LocalDate
@@ -40,31 +55,38 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-fun AñadirGastoScreen() {
-    val categorias = remember {
-        mutableStateListOf(
-            CategoriaPresupuesto(
-                "Alimentos",
-                "Supermercado y despensa",
-                R.drawable.ic_presupuesto,
-                7000.0,
-                4850.0,
-                Color(0xFF6852E8),
-                Color(0xFFE7E1FF)
-            ),
-            CategoriaPresupuesto("Hogar y Servicios", "Luz, agua, internet, gas", R.drawable.ic_energy, 5000.0, 3900.0, Color(0xFFD55B25), Color(0xFFFFE6D8)),
-            CategoriaPresupuesto("Transporte", "Gasolina y viajes diarios", R.drawable.ic_car, 3500.0, 3100.0, Color(0xFFC5A800), Color(0xFFFFF4A8)),
-            CategoriaPresupuesto("Ocio y Salidas", "Restaurantes, cine y cafés", R.drawable.ic_grupos, 3000.0, 2950.0, Color(0xFFC3222B), Color(0xFFFFE1E1))
-        )
-    }
+fun AñadirGastoScreen(
+    nombreGrupo: String = "",
+    miembros: List<Usuario> = emptyList(),
+    categoriasPresupuesto: List<CategoriaPresupuesto> = emptyList(),
+    idUsuarioActual: Int? = null,
+    onAñadirGasto: (gasto: Gasto, idPagador: Int) -> Unit = { _, _ -> },
+    onCancelar: () -> Unit = {}
+) {
+    // Categorías guardadas en Room; mientras cargan se usan las de por defecto
+    val categorias = categoriasPresupuesto.ifEmpty { categoriasPresupuestoIniciales }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
-    var monto by remember { mutableStateOf("2400.00") }
-    var concepto by remember { mutableStateOf("Cena en Puerto Madero") }
-    var categoriaSeleccionadaNombre by remember { mutableStateOf(categorias.firstOrNull()?.nombre ?: "") }
-    var pagadorSeleccionadoId by remember { mutableStateOf(1) }
+    var monto by remember { mutableStateOf("") }
+    var concepto by remember { mutableStateOf("") }
+    var categoriaSeleccionadaNombre by remember(categorias) { mutableStateOf(categorias.firstOrNull()?.nombre ?: "") }
+    // Por defecto pagó el usuario con sesión
+    var pagadorSeleccionadoId by remember(miembros, idUsuarioActual) {
+        mutableStateOf(miembros.firstOrNull { it.id == idUsuarioActual }?.id ?: miembros.firstOrNull()?.id)
+    }
 
     var fechaSeleccionada by remember { mutableStateOf(LocalDate.now()) }
     var mostrarDatePicker by remember { mutableStateOf(false) }
+    var ticketPath by remember { mutableStateOf<String?>(null) }
+    var tipoPagoSeleccionado by remember { mutableStateOf(TipoPago.EFECTIVO) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            ImagenesLocales.borrar(ticketPath)
+            ticketPath = ImagenesLocales.guardarDesdeUri(context, uri)
+        }
+    }
 
     val datePickerState = rememberDatePickerState()
     val formatoFecha = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.getDefault()) }
@@ -94,13 +116,12 @@ fun AñadirGastoScreen() {
         }
     }
 
-    val miembros = usuarios
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(White),
-        contentPadding = PaddingValues(16.dp),
+            .background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -124,13 +145,13 @@ fun AñadirGastoScreen() {
                             tint = GroupBadgeText,
                             modifier = Modifier.size(16.dp)
                         )
-                        Text("Cancún 2025", color = GroupBadgeText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(nombreGrupo, color = GroupBadgeText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Box(modifier = Modifier.size(8.dp).background(PurpleButton, CircleShape))
-                    Text("Gasto compartido", color = GroupTextSecondary, fontSize = 12.sp)
+                    Text("Gasto compartido", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
                 }
             }
         }
@@ -196,7 +217,7 @@ fun AñadirGastoScreen() {
                     ) {
                         Surface(
                             modifier = Modifier.weight(1f),
-                            color = White,
+                            color = OffWhite,
                             shape = RoundedCornerShape(12.dp),
                             border = androidx.compose.foundation.BorderStroke(1.dp, GroupBorder)
                         ) {
@@ -258,8 +279,8 @@ fun AñadirGastoScreen() {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Categoría", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = GroupTextPrimary)
-                    Text("${categorias.size} disponibles", color = GroupBadgeText, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text("Categoría", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text("${categorias.size} disponibles", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 }
 
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -269,7 +290,7 @@ fun AñadirGastoScreen() {
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(if (esSeleccionado) PurpleButton else White)
+                                .background(if (esSeleccionado) PurpleButton else MaterialTheme.colorScheme.secondary)
                                 .border(1.dp, if (esSeleccionado) Color.Transparent else GroupBorder, RoundedCornerShape(16.dp))
                                 .clickable { categoriaSeleccionadaNombre = cat.nombre }
                                 .padding(vertical = 12.dp, horizontal = 16.dp)
@@ -278,7 +299,7 @@ fun AñadirGastoScreen() {
                                 modifier = Modifier
                                     .size(40.dp)
                                     .background(
-                                        if (esSeleccionado) White.copy(alpha = 0.2f) else cat.colorClaro,
+                                        if (esSeleccionado) OffWhite.copy(alpha = 0.2f) else cat.colorClaro,
                                         CircleShape
                                     ),
                                 contentAlignment = Alignment.Center
@@ -286,7 +307,7 @@ fun AñadirGastoScreen() {
                                 Icon(
                                     painter = painterResource(id = cat.icono),
                                     contentDescription = cat.nombre,
-                                    tint = if (esSeleccionado) White else cat.color,
+                                    tint = if (esSeleccionado) OffWhite else cat.color,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
@@ -295,7 +316,7 @@ fun AñadirGastoScreen() {
                                 cat.nombre,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = if (esSeleccionado) White else GroupTextPrimary
+                                color = if (esSeleccionado) OffWhite else MaterialTheme.colorScheme.onSecondary
                             )
                         }
                     }
@@ -305,7 +326,7 @@ fun AñadirGastoScreen() {
 
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = White),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary),
                 shape = RoundedCornerShape(16.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, GroupBorder),
                 modifier = Modifier.fillMaxWidth()
@@ -319,7 +340,7 @@ fun AñadirGastoScreen() {
                             text = "¿Quién pagó el gasto?",
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
-                            color = GroupTextPrimary
+                            color = MaterialTheme.colorScheme.onSecondary
                         )
                         Text(
                             text = "Selecciona quién cubrió el total",
@@ -336,7 +357,8 @@ fun AñadirGastoScreen() {
                             ItemMiembroPagador(
                                 miembro = miembro,
                                 esSeleccionado = miembro.id == pagadorSeleccionadoId,
-                                onClick = { pagadorSeleccionadoId = miembro.id }
+                                onClick = { pagadorSeleccionadoId = miembro.id },
+                                esUsuarioActual = miembro.id == idUsuarioActual
                             )
                         }
                     }
@@ -347,7 +369,7 @@ fun AñadirGastoScreen() {
 
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = White),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary),
                 shape = RoundedCornerShape(16.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, GroupBorder),
                 modifier = Modifier.fillMaxWidth()
@@ -360,7 +382,7 @@ fun AñadirGastoScreen() {
                         text = "Monto por integrante",
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        color = GroupTextPrimary
+                        color = MaterialTheme.colorScheme.onSecondary
                     )
 
                     val montoDouble = monto.toDoubleOrNull() ?: 0.0
@@ -372,7 +394,7 @@ fun AñadirGastoScreen() {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(GroupBalanceBackground, RoundedCornerShape(10.dp))
+                                .background(MaterialTheme.colorScheme.tertiary, RoundedCornerShape(10.dp))
                                 .padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
@@ -392,10 +414,10 @@ fun AñadirGastoScreen() {
                                         .background(GroupImagePlaceholder, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Image(
-                                        painter = painterResource(usuario.imgRes),
+                                    FotoIcono(
+                                        path = usuario.fotoPath,
+                                        respaldo = usuario.imgRes,
                                         contentDescription = null,
-                                        contentScale = ContentScale.Crop, 
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .clip(CircleShape)
@@ -403,10 +425,10 @@ fun AñadirGastoScreen() {
                                 }
                                 Column {
                                     Text(
-                                        text = if (usuario.id == 1) "${usuario.nombre} (Tú)" else usuario.nombre,
+                                        text = if (usuario.id == idUsuarioActual) "${usuario.nombre} (Tú)" else usuario.nombre,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
-                                        color = GroupTextPrimary
+                                        color = MaterialTheme.colorScheme.onTertiary
                                     )
                                     Text(
                                         text = "${String.format("%.0f", porcentajePorPersona)}% del total",
@@ -419,7 +441,7 @@ fun AñadirGastoScreen() {
                                 text = "$${String.format("%.2f", montoPorPersona)} MXN",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
-                                color = GroupTextPrimary
+                                color = MaterialTheme.colorScheme.onTertiary
                             )
                         }
                     }
@@ -452,7 +474,7 @@ fun AñadirGastoScreen() {
                                     color = PurpleButton
                                 )
                             }
-                            Surface(color = White, shape = RoundedCornerShape(10.dp)) {
+                            Surface(color = OffWhite, shape = RoundedCornerShape(10.dp)) {
                                 Text(
                                     text = "$totalMiembros personas",
                                     fontSize = 10.sp,
@@ -476,7 +498,7 @@ fun AñadirGastoScreen() {
                     modifier = Modifier
                         .weight(1f)
                         .clickable { mostrarDatePicker = true },
-                    color = White,
+                    color = MaterialTheme.colorScheme.secondary,
                     shape = RoundedCornerShape(12.dp),
                     border = androidx.compose.foundation.BorderStroke(1.dp, GroupBorder)
                 ) {
@@ -496,20 +518,22 @@ fun AñadirGastoScreen() {
                             }
                         }
                         Column {
-                            Text("Fecha", fontSize = 10.sp, color = GroupTextSecondary)
+                            Text("Fecha", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSecondary)
                             Text(
                                 text = fechaSeleccionada.format(formatoFecha),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = GroupTextPrimary
+                                color = MaterialTheme.colorScheme.onSecondary
                             )
                         }
                     }
                 }
 
                 Surface(
-                    modifier = Modifier.weight(1f),
-                    color = White,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    color = MaterialTheme.colorScheme.secondary,
                     shape = RoundedCornerShape(12.dp),
                     border = androidx.compose.foundation.BorderStroke(1.dp, GroupBorder)
                 ) {
@@ -529,8 +553,8 @@ fun AñadirGastoScreen() {
                             }
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Ticket", fontSize = 10.sp, color = GroupTextSecondary)
-                            Text("recibo_puert", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = GroupTextPrimary, maxLines = 1)
+                            Text("Ticket", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSecondary)
+                            Text(if (ticketPath == null) "Opcional" else "Adjunto", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondary, maxLines = 1)
                         }
                         Icon(
                             painter = painterResource(id = R.drawable.ic_check),
@@ -545,37 +569,54 @@ fun AñadirGastoScreen() {
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = {},
-                    colors = ButtonDefaults.buttonColors(containerColor = PurpleButton),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_recipt),
-                            contentDescription = null,
-                            tint = White,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text("Añadir Gasto Grupal", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = White)
+                Text("Tipo de pago", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(TipoPago.entries) { tipo ->
+                        FiltroChip(tipo.etiqueta, tipo == tipoPagoSeleccionado) { tipoPagoSeleccionado = tipo }
                     }
                 }
+            }
+        }
 
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                BotonPrincipal("Añadir Gasto Grupal", {
+                    val cantidad = monto.toDoubleOrNull()
+                    val pagador = pagadorSeleccionadoId
+                    val error = when {
+                        cantidad == null || cantidad <= 0 -> "Ingresa un monto mayor a 0"
+                        concepto.isBlank() -> "Escribe el concepto del gasto"
+                        categoriaSeleccionadaNombre.isBlank() -> "Selecciona una categoría"
+                        pagador == null -> "Selecciona quién pagó"
+                        else -> null
+                    }
+                    if (error != null || cantidad == null || pagador == null) {
+                        Toast.makeText(context, error ?: "Revisa los datos", Toast.LENGTH_SHORT).show()
+                        return@BotonPrincipal
+                    }
+                    onAñadirGasto(
+                        Gasto(
+                            nombre = concepto.trim(),
+                            tipo = categoriaSeleccionadaNombre.toTipoGasto(),
+                            cantidad = cantidad,
+                            fecha = fechaSeleccionada,
+                            imagen = categoriaSeleccionadaNombre.toIconoGasto(),
+                            tipoPago = tipoPagoSeleccionado,
+                            comprobantePath = ticketPath,
+                            categoria = categoriaSeleccionadaNombre
+                        ),
+                        pagador
+                    )
+                }, R.drawable.ic_recipt)
                 Text(
                     text = "Cancelar",
-                    color = GroupTextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { {}}
+                        .clickable(onClick = onCancelar)
                         .padding(vertical = 8.dp)
                 )
             }

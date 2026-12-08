@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,14 +28,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.usuarios
-import zamudio.ramon.proyectogestorgastos.model.dominio.Usuario
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 import zamudio.ramon.proyectogestorgastos.ui.theme.*
 
 @Composable
 fun ItemMiembroPagador(
     miembro: Usuario,
     esSeleccionado: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    esUsuarioActual: Boolean = false
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -51,10 +53,10 @@ fun ItemMiembroPagador(
                     .background(GroupImagePlaceholder, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Image(
-                    painter = painterResource(miembro.imgRes),
+                FotoIcono(
+                    path = miembro.fotoPath,
+                    respaldo = miembro.imgRes,
                     contentDescription = null,
-                    contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(CircleShape)
@@ -67,16 +69,16 @@ fun ItemMiembroPagador(
                     tint = PurpleButton,
                     modifier = Modifier
                         .size(16.dp)
-                        .background(White, CircleShape)
+                        .background(OffWhite, CircleShape)
                 )
             }
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = if (miembro.id == 1) "${miembro.nombre} (Tú)" else miembro.nombre,
+            text = if (esUsuarioActual) "${miembro.nombre} (Tú)" else miembro.nombre,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
-            color = if (esSeleccionado) PurpleButton else GroupTextPrimary
+            color = if (esSeleccionado) PurpleButton else MaterialTheme.colorScheme.onSecondary
         )
         Text(
             text = if (esSeleccionado) "Pagador" else "Miembro",

@@ -1,5 +1,6 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,14 +19,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupBadgeBackground
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupBadgeText
-import zamudio.ramon.proyectogestorgastos.ui.theme.GroupBlueAccent
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupJoinAccent
-import zamudio.ramon.proyectogestorgastos.ui.theme.GroupSectionText
-import zamudio.ramon.proyectogestorgastos.ui.theme.White
+import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupTextStyles
@@ -36,24 +36,30 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
 import zamudio.ramon.proyectogestorgastos.model.data.grupos
-import zamudio.ramon.proyectogestorgastos.ui.theme.BlueNavy
-import zamudio.ramon.proyectogestorgastos.ui.theme.ScreenBackground
 import zamudio.ramon.proyectogestorgastos.view.components.GroupBalanceSummaryCard
 import zamudio.ramon.proyectogestorgastos.view.components.GroupCardItem
 
 @Composable
 fun MyGroupScreen(
+    grupos: List<Grupo> = emptyList(),
     onNavigateToDetail: (Int) -> Unit = {},
     onCreateGroupClick: () -> Unit = {},
-    onJoinGroupClick: () -> Unit = {}
+    onJoinGroupClick: () -> Unit = {},
+    totalTeDeben: Double = 0.0,
+    totalDebes: Double = 0.0,
+    saldosPorGrupo: Map<Int, Double> = emptyMap(),
+    miembrosPorGrupo: Map<Int, List<Usuario>> = emptyMap(),
+    ultimoGastoPorGrupo: Map<Int, String> = emptyMap(),
+    idUsuarioActual: Int? = null
 ) {
     LazyColumn(
         modifier = Modifier
-            .fillMaxSize().background(color= ScreenBackground)
-            .padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp)
+            .fillMaxSize()
+            .padding(20.dp)
+            .background(MaterialTheme.colorScheme.background),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // 1. TÍTULO Y BADGE DE GRUPOS ACTIVOS
         item {
@@ -66,7 +72,7 @@ fun MyGroupScreen(
                     Text(
                         style = GroupTextStyles.ScreenTitleBold,
                         text = stringResource(R.string.groups_title),
-                        color = BlueNavy
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Surface(
@@ -97,20 +103,20 @@ fun MyGroupScreen(
                         .height(50.dp),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = GroupBlueAccent
+                        containerColor = MaterialTheme.colorScheme.primary
                     )
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_add_person),
                         contentDescription = null,
-                        tint = White,
+                        tint = OffWhite,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         style = GroupTextStyles.ActionBold,
                         text = stringResource(R.string.groups_create),
-                        color = White
+                        color = OffWhite
                     )
                 }
 
@@ -122,7 +128,7 @@ fun MyGroupScreen(
                         .height(50.dp),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = White
+                        containerColor = OffWhite
                     ),
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 1.dp)
                 ) {
@@ -143,7 +149,7 @@ fun MyGroupScreen(
         }
         // 3. TARJETA DE BALANCE TOTAL GRUPAL
         item {
-            GroupBalanceSummaryCard()
+            GroupBalanceSummaryCard(teDeben = totalTeDeben, debes = totalDebes)
         }
         // 4. HEADER DE LA SECCIÓN: GRUPOS EN CURSO
         item {
@@ -157,23 +163,19 @@ fun MyGroupScreen(
                 Text(
                     style = GroupTextStyles.LabelBold,
                     text = stringResource(R.string.groups_in_progress),
-                    color = GroupSectionText
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }
-        // 5. LISTA DE GRUPOS
-        items(grupos) { grupo ->
+        items(items = grupos, key = { it.id }) { grupo ->
             GroupCardItem(
                 grupo = grupo,
-                onClick = { onNavigateToDetail(grupo.id) }
+                onClick = { onNavigateToDetail(grupo.id) },
+                saldo = saldosPorGrupo[grupo.id] ?: 0.0,
+                miembros = miembrosPorGrupo[grupo.id].orEmpty(),
+                idUsuarioActual = idUsuarioActual,
+                ultimoGasto = ultimoGastoPorGrupo[grupo.id]
             )
         }
     }
-}
-
-
-@Preview
-@Composable
-fun MyGroupScreenPreview() {
-    MyGroupScreen()
 }

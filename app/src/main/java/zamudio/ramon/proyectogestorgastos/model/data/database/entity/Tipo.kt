@@ -1,4 +1,4 @@
-package zamudio.ramon.proyectogestorgastos.model.dominio
+package zamudio.ramon.proyectogestorgastos.model.data.database.entity
 
 import androidx.compose.ui.graphics.Color
 import zamudio.ramon.proyectogestorgastos.ui.theme.LightBlue

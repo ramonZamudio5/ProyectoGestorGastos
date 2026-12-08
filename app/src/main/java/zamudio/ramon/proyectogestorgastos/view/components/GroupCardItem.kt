@@ -1,5 +1,6 @@
 package zamudio.ramon.proyectogestorgastos.view.components
 
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,14 +19,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupAccentBackground
-import zamudio.ramon.proyectogestorgastos.ui.theme.GroupBalanceBackground
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupTextPlaceholder
-import zamudio.ramon.proyectogestorgastos.ui.theme.GroupTextPrimary
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupTextSecondary
-import zamudio.ramon.proyectogestorgastos.ui.theme.White
 import androidx.compose.ui.res.stringResource
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupTextStyles
 import androidx.compose.runtime.Composable
@@ -38,20 +37,22 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.grupos
-import zamudio.ramon.proyectogestorgastos.model.dominio.Grupo
-import zamudio.ramon.proyectogestorgastos.ui.theme.BlueNavy
-import zamudio.ramon.proyectogestorgastos.ui.theme.PurplePrimary
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
+import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 
 @Composable
 fun GroupCardItemInfo(
     grupo: Grupo,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    miembros: List<Usuario> = emptyList(),
+    idUsuarioActual: Int? = null,
+    ultimoGasto: String? = null
 ) {
     Card(
         modifier = modifier
             .fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
@@ -71,9 +72,10 @@ fun GroupCardItemInfo(
                         .background(GroupAccentBackground),
                     contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_departamento),
-                        contentDescription = null,
+                    FotoIcono(
+                        path = grupo.fotoPath,
+                        respaldo = grupo.imagen,
+                        contentDescription = grupo.nombre,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -84,7 +86,7 @@ fun GroupCardItemInfo(
                         Text(
                             style = GroupTextStyles.LabelBold,
                             text = grupo.nombre,
-                            color = BlueNavy,
+                            color = MaterialTheme.colorScheme.onSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -96,7 +98,7 @@ fun GroupCardItemInfo(
                             Text(
                                 style = GroupTextStyles.CaptionBold,
                                 text = grupo.tipo.lowercase().replaceFirstChar { it.uppercase() },
-                                color = PurplePrimary,
+                                color = PurpleButton,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
@@ -124,13 +126,13 @@ fun GroupCardItemInfo(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                AvatarStack()
+                AvatarStack(miembros = miembros, idUsuarioActual = idUsuarioActual)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(style = GroupTextStyles.LabelDefault, text = stringResource(R.string.group_last_expense_label), color = GroupTextSecondary)
                     Text(
                         style = GroupTextStyles.LabelBold,
-                        text = stringResource(R.string.group_recent_expense),
-                        color = GroupTextPrimary
+                        text = ultimoGasto ?: "Sin gastos",
+                        color = MaterialTheme.colorScheme.onSecondary
                     )
                 }
             }
@@ -143,14 +145,20 @@ fun GroupCardItemInfo(
 fun GroupCardItem(
     grupo: Grupo,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Tu saldo en el grupo: positivo = te deben, negativo = debes
+    saldo: Double = 0.0,
+    miembros: List<Usuario> = emptyList(),
+    idUsuarioActual: Int? = null,
+    ultimoGasto: String? = null
 ) {
     Card(
         modifier = modifier
             .fillMaxWidth().clickable { onClick() },
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        onClick = onClick
     ) {
         Column(
             modifier = Modifier
@@ -169,9 +177,10 @@ fun GroupCardItem(
                         .background(GroupAccentBackground),
                     contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_departamento),
-                        contentDescription = null,
+                    FotoIcono(
+                        path = grupo.fotoPath,
+                        respaldo = grupo.imagen,
+                        contentDescription = grupo.nombre,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -182,7 +191,7 @@ fun GroupCardItem(
                         Text(
                             style = GroupTextStyles.LabelBold,
                             text = grupo.nombre,
-                            color = BlueNavy,
+                            color = MaterialTheme.colorScheme.onSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -194,7 +203,7 @@ fun GroupCardItem(
                             Text(
                                 style = GroupTextStyles.CaptionBold,
                                 text = grupo.tipo.lowercase().replaceFirstChar { it.uppercase() },
-                                color = PurplePrimary,
+                                color = PurpleButton,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
@@ -222,13 +231,13 @@ fun GroupCardItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                AvatarStack()
+                AvatarStack(miembros = miembros, idUsuarioActual = idUsuarioActual)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(style = GroupTextStyles.LabelDefault, text = stringResource(R.string.group_last_expense_label), color = GroupTextSecondary)
                     Text(
                         style = GroupTextStyles.LabelBold,
-                        text = stringResource(R.string.group_recent_expense),
-                        color = GroupTextPrimary
+                        text = ultimoGasto ?: "Sin gastos",
+                        color = MaterialTheme.colorScheme.onSecondary
                     )
                 }
             }
@@ -236,7 +245,7 @@ fun GroupCardItem(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(GroupBalanceBackground)
+                    .background(MaterialTheme.colorScheme.tertiary)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.End
@@ -252,14 +261,18 @@ fun GroupCardItem(
                         Icon(
                             painter = painterResource(R.drawable.ic_arrow_down),
                             contentDescription = null,
-                            tint = PurplePrimary,
+                            tint = PurpleButton,
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             style = GroupTextStyles.LabelBold,
-                            text = stringResource(R.string.group_amount_owed, "3,000.00"),
-                            color = PurplePrimary
+                            text = when {
+                                saldo > 0.0 -> stringResource(R.string.group_amount_owed, "%,.2f".format(saldo))
+                                saldo < 0.0 -> "Debes $${"%,.2f".format(-saldo)} MXN"
+                                else -> "Al corriente"
+                            },
+                            color = PurpleButton
                         )
                     }
                 }

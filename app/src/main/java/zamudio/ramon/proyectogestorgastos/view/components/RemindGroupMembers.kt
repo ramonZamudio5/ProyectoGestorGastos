@@ -3,12 +3,10 @@ package zamudio.ramon.proyectogestorgastos.view.components
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,7 +16,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,34 +24,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.data.grupo
-import zamudio.ramon.proyectogestorgastos.model.data.repartirDeuda
 import zamudio.ramon.proyectogestorgastos.model.data.usuarios
-import zamudio.ramon.proyectogestorgastos.model.dominio.Grupo
-import zamudio.ramon.proyectogestorgastos.model.dominio.Usuario
-import zamudio.ramon.proyectogestorgastos.ui.theme.GroupAccentBackground
-import zamudio.ramon.proyectogestorgastos.ui.theme.GroupFieldBackground
-import zamudio.ramon.proyectogestorgastos.ui.theme.GroupTextPrimary
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.DeudaGrupo
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Usuario
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupTextStyles
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
-import zamudio.ramon.proyectogestorgastos.ui.theme.PurplePrimary
 import zamudio.ramon.proyectogestorgastos.ui.theme.SecondaryBackgroundColor
-import zamudio.ramon.proyectogestorgastos.ui.theme.White
-import kotlin.collections.forEach
 
 @Composable
-fun RemindGroupMembers(grupo: Grupo,
-                       modifier: Modifier = Modifier
+fun RemindGroupMembers(
+    miembros: List<Usuario>,
+    deudas: List<DeudaGrupo>,
+    idUsuarioActual: Int? = null,
+    modifier: Modifier = Modifier
 ) {
-    repartirDeuda(grupo)
+    val context = LocalContext.current
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
@@ -62,42 +55,49 @@ fun RemindGroupMembers(grupo: Grupo,
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            grupo.miembros.forEach { usuario ->
+            miembros.forEach { usuario ->
+                // Suma de las deudas pendientes de este miembro en el grupo
+                val montoPorPersona = deudas.filter { it.idUsuario == usuario.id }.sumOf { it.monto }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(White)
+                        .background(MaterialTheme.colorScheme.tertiary)
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Image(
-                        painter = painterResource(id = usuario.imgRes),
+                    FotoIcono(
+                        path = usuario.fotoPath,
+                        respaldo = usuario.imgRes,
                         contentDescription = usuario.nombre,
-                        contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .size(44.dp)
                             .clip(CircleShape)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
-                    Column() {
+                    Column {
                         Text(
                             style = GroupTextStyles.ActionBold,
-                            text = usuario.nombre,
-                            color = GroupTextPrimary
+                            text = if (usuario.id == idUsuarioActual) "${usuario.nombre} (Tú)" else usuario.nombre,
+                            color = MaterialTheme.colorScheme.onTertiary
                         )
                         Text(
-
                             style = GroupTextStyles.ActionBold,
-                            text = "Debe: $" + grupo.deuda?.find { it.usuario.id == usuario.id }?.monto.toString(),
-                            color = GroupTextPrimary
+                            text = if (montoPorPersona > 0) "Debe: $${"%.2f".format(montoPorPersona)}" else "Al corriente",
+                            color = MaterialTheme.colorScheme.onTertiary
                         )
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        Button(onClick = { }, colors = ButtonDefaults.buttonColors(
-                            containerColor = SecondaryBackgroundColor,
-                            contentColor = PurpleButton
-                        )) {
+                    // Solo se puede recordar a otros miembros que deben algo
+                    if (montoPorPersona > 0 && usuario.id != idUsuarioActual) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        Button(
+                            onClick = {
+                                Toast.makeText(context, "Recordatorio para ${usuario.nombre}", Toast.LENGTH_SHORT).show()
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = SecondaryBackgroundColor,
+                                contentColor = PurpleButton
+                            )
+                        ) {
                             Text("Recordar")
                         }
                     }
@@ -110,5 +110,5 @@ fun RemindGroupMembers(grupo: Grupo,
 @Preview
 @Composable
 fun RemindGroupMembersPreview() {
-    RemindGroupMembers(grupo)
+    RemindGroupMembers(usuarios, listOf(DeudaGrupo(idGrupo = 1, idUsuario = 2, monto = 500.0)), idUsuarioActual = 1)
 }

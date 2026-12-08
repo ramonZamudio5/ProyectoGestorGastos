@@ -1,5 +1,12 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
+import zamudio.ramon.proyectogestorgastos.view.components.BotonSecundario
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Grupo
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,8 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,14 +27,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.gastosMock
 import zamudio.ramon.proyectogestorgastos.model.data.grupo
-import zamudio.ramon.proyectogestorgastos.model.dominio.Grupo
-import zamudio.ramon.proyectogestorgastos.ui.theme.ScreenBackground
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
+import zamudio.ramon.proyectogestorgastos.model.data.database.relation.GrupoCompleto
+import zamudio.ramon.proyectogestorgastos.model.data.presupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.usuarios
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
+import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 import zamudio.ramon.proyectogestorgastos.view.components.ColumnaGastosPorFiltro
 import zamudio.ramon.proyectogestorgastos.view.components.GroupCardItemInfo
 import zamudio.ramon.proyectogestorgastos.view.components.PosicionDeudaGrupo
@@ -36,40 +46,227 @@ import zamudio.ramon.proyectogestorgastos.view.components.RowDeFiltros
 import zamudio.ramon.proyectogestorgastos.view.components.TarjetaCategoriaPresupuesto
 
 @Composable
-fun InfoGrupoScreen(grupo: Grupo, modifier: Modifier){
+fun InfoGrupoScreen(
+    detalle: GrupoCompleto,
+    gastos: List<Gasto>,
+    idUsuarioActual: Int?,
+    modifier: Modifier,
+    onAñadirGasto: () -> Unit = {},
+    onLiquidarCuentas: () -> Unit = {},
+    onEditarGrupo: (nombre: String, descripcion: String) -> Unit = { _, _ -> },
+    onSalirGrupo: () -> Unit = {},
+    onEliminarGrupo: () -> Unit = {},
+    onActualizarPresupuesto: (Double) -> Unit = {}
+){
+    val grupo = detalle.grupo
     var filtroActual by remember { mutableStateOf("todo") }
+    var mostrarOpciones by remember { mutableStateOf(false) }
+    var editandoPresupuesto by remember { mutableStateOf(false) }
+    val miDeuda = detalle.deudas.filter { it.idUsuario == idUsuarioActual }.sumOf { it.monto }
+    // Mi parte de cada gasto: se reparte entre los miembros actuales
+    val miConsumo = if (detalle.miembros.isNotEmpty()) gastos.sumOf { it.cantidad } / detalle.miembros.size else 0.0
     LazyColumn(
         modifier = Modifier
-            .fillMaxSize().background(color= ScreenBackground)
-            .padding(horizontal = 20.dp),
+            .fillMaxSize().background(MaterialTheme.colorScheme.background)
+            .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp)
     ) {
         item{
-            GroupCardItemInfo(grupo, modifier)
+            GroupCardItemInfo(
+                grupo, modifier,
+                miembros = detalle.miembros,
+                idUsuarioActual = idUsuarioActual,
+                ultimoGasto = gastos.firstOrNull()?.nombre
+            )
         }
         item {
-            PosicionDeudaGrupo()
+            PosicionDeudaGrupo(deudaPendiente = miDeuda, consumoReal = miConsumo)
         }
         item {
-            TarjetaCategoriaPresupuesto(categoria = grupo.presupuesto!!, onClick = {})
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                BotonPrincipal("Añadir Gasto Grupal", onAñadirGasto, R.drawable.ic_recipt)
+                BotonPrincipal("Liquidar Cuentas", onLiquidarCuentas, R.drawable.ic_check)
+                BotonSecundario("Opciones del grupo", { mostrarOpciones = true }, R.drawable.ic_tune)
+            }
+        }
+        // Solo si el grupo tiene presupuesto asignado
+        detalle.presupuesto?.let { presupuestoGrupo ->
+            item {
+                TarjetaCategoriaPresupuesto(categoria = presupuestoGrupo, onClick = { editandoPresupuesto = true })
+            }
         }
         item{
-            RemindGroupMembers(grupo)
+            RemindGroupMembers(detalle.miembros, detalle.deudas, idUsuarioActual)
         }
         item {
             Row(Modifier.fillMaxWidth().padding(5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Gastos Recientes", style = Typography.titleMedium)
-                Row(Modifier.clickable(onClick = {})) {Text("Ver todos", style = Typography.labelMedium) }
+                Text("Gastos Recientes", style = Typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                // Quita el filtro para ver todos los gastos del grupo
+                Row(Modifier.clickable { filtroActual = "todo" }) {Text("Ver todos", style = Typography.labelMedium, color = MaterialTheme.colorScheme.onSurface) }
             }
-            RowDeFiltros(gastosMock, filtroActual, onFiltroSelected = { nuevoFiltro -> filtroActual = nuevoFiltro})
-            ColumnaGastosPorFiltro(filtroActual, gastosMock)
+            RowDeFiltros(gastos, filtroActual, onFiltroSelected = { nuevoFiltro -> filtroActual = nuevoFiltro})
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondary, shape = RoundedCornerShape(10.dp))) {
+                if (gastos.isEmpty()) {
+                    Text("Aún no hay gastos en este grupo.", Modifier.padding(16.dp),
+                        style = Typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondary)
+                } else {
+                    ColumnaGastosPorFiltro(filtroActual, gastos)
+                }
+            }
         }
     }
+
+    if (mostrarOpciones) {
+        val tieneCuentasPendientes = detalle.deudas.any { it.idUsuario == idUsuarioActual || it.idAcreedor == idUsuarioActual }
+        OpcionesGrupoDialog(
+            grupo = grupo,
+            motivoNoSalir = when {
+                detalle.miembros.size <= 1 -> "Eres el único miembro. Si ya no lo usas, elimina el grupo."
+                tieneCuentasPendientes -> "Liquida tus cuentas pendientes antes de salir del grupo."
+                else -> null
+            },
+            onDismiss = { mostrarOpciones = false },
+            onGuardar = { nombre, descripcion ->
+                onEditarGrupo(nombre, descripcion)
+                mostrarOpciones = false
+            },
+            onSalir = {
+                mostrarOpciones = false
+                onSalirGrupo()
+            },
+            onEliminar = {
+                mostrarOpciones = false
+                onEliminarGrupo()
+            }
+        )
+    }
+
+    val presupuestoGrupo = detalle.presupuesto
+    if (editandoPresupuesto && presupuestoGrupo != null) {
+        PresupuestoGrupoDialog(
+            limiteActual = presupuestoGrupo.limite,
+            onDismiss = { editandoPresupuesto = false },
+            onGuardar = { nuevoLimite ->
+                onActualizarPresupuesto(nuevoLimite)
+                editandoPresupuesto = false
+            }
+        )
+    }
+}
+
+private enum class AccionGrupo { SALIR, ELIMINAR }
+
+@Composable
+private fun OpcionesGrupoDialog(
+    grupo: Grupo,
+    motivoNoSalir: String?,
+    onDismiss: () -> Unit,
+    onGuardar: (nombre: String, descripcion: String) -> Unit,
+    onSalir: () -> Unit,
+    onEliminar: () -> Unit
+) {
+    var nombre by remember { mutableStateOf(grupo.nombre) }
+    var descripcion by remember { mutableStateOf(grupo.descripcion) }
+    var accionPorConfirmar by remember { mutableStateOf<AccionGrupo?>(null) }
+
+    val accion = accionPorConfirmar
+    if (accion != null) {
+        AlertDialog(
+            onDismissRequest = { accionPorConfirmar = null },
+            title = { Text(if (accion == AccionGrupo.SALIR) "Salir del grupo" else "Eliminar grupo") },
+            text = {
+                Text(
+                    if (accion == AccionGrupo.SALIR) "Ya no verás este grupo ni sus gastos."
+                    else "Se borrarán el grupo, sus gastos y sus deudas para todos los miembros. Esta acción no se puede deshacer."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    accionPorConfirmar = null
+                    if (accion == AccionGrupo.SALIR) onSalir() else onEliminar()
+                }) { Text("Confirmar", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { accionPorConfirmar = null }) { Text("Cancelar") } }
+        )
+        return
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Opciones del grupo") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = nombre,
+                    onValueChange = { if (it.length <= 30) nombre = it },
+                    label = { Text("Nombre") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = descripcion,
+                    onValueChange = { descripcion = it },
+                    label = { Text("Descripción") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                TextButton(onClick = { accionPorConfirmar = AccionGrupo.SALIR }, enabled = motivoNoSalir == null) {
+                    Text("Salir del grupo")
+                }
+                motivoNoSalir?.let { Text(it, style = Typography.labelSmall) }
+                TextButton(onClick = { accionPorConfirmar = AccionGrupo.ELIMINAR }) {
+                    Text("Eliminar grupo", color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onGuardar(nombre.trim(), descripcion.trim()) }, enabled = nombre.isNotBlank()) {
+                Text("Guardar")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+    )
+}
+
+@Composable
+private fun PresupuestoGrupoDialog(
+    limiteActual: Double,
+    onDismiss: () -> Unit,
+    onGuardar: (Double) -> Unit
+) {
+    var montoTexto by remember { mutableStateOf(limiteActual.toLong().toString()) }
+    val monto = montoTexto.toDoubleOrNull()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Presupuesto del grupo") },
+        text = {
+            OutlinedTextField(
+                value = montoTexto,
+                onValueChange = { nuevo -> if (nuevo.all { it.isDigit() || it == '.' }) montoTexto = nuevo },
+                label = { Text("Límite") },
+                suffix = { Text("MXN") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { monto?.let(onGuardar) }, enabled = monto != null && monto > 0) { Text("Guardar") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+    )
 }
 
 @Preview(showBackground = true)
 @Composable
 fun InfoGrupoScreenPreview(){
-    InfoGrupoScreen(grupo, Modifier)
+    InfoGrupoScreen(
+        detalle = GrupoCompleto(grupo, presupuesto, usuarios, emptyList(), emptyList()),
+        gastos = gastosMock,
+        idUsuarioActual = 1,
+        modifier = Modifier
+    )
 }
+
+
+

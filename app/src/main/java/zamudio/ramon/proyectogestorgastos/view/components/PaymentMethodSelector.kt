@@ -21,18 +21,18 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupFieldBackground
-import zamudio.ramon.proyectogestorgastos.ui.theme.White
+import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupIconSecondary
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupTextSecondary
 import zamudio.ramon.proyectogestorgastos.R
-import zamudio.ramon.proyectogestorgastos.model.dominio.MetodoPago
-import zamudio.ramon.proyectogestorgastos.ui.theme.PurplePrimary
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.MetodoPagoGrupo
+import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 
 @Composable
 fun PaymentMethodSelector(
-    metodoSeleccionado: MetodoPago,
+    metodoSeleccionado: MetodoPagoGrupo,
     modifier: Modifier = Modifier,
-    onMetodoSelected: (MetodoPago) -> Unit = {}
+    onMetodoSelected: (MetodoPagoGrupo) -> Unit = {}
 ){
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -49,19 +49,19 @@ fun PaymentMethodSelector(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            MetodoPago.values().forEach { metodo ->
+            MetodoPagoGrupo.values().forEach { metodo ->
                 val seleccionado = metodo == metodoSeleccionado
                 val iconRes = when (metodo) {
-                    MetodoPago.SPEI -> R.drawable.ic_spei
-                    MetodoPago.EFECTIVO -> R.drawable.ic_efectivo
-                    MetodoPago.MERCADO_PAGO -> R.drawable.ic_mercado_pago
+                    MetodoPagoGrupo.SPEI -> R.drawable.ic_spei
+                    MetodoPagoGrupo.EFECTIVO -> R.drawable.ic_efectivo
+                    MetodoPagoGrupo.MERCADO_PAGO -> R.drawable.ic_mercado_pago
                 }
                 Surface(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
                         .clickable { onMetodoSelected(metodo) },
-                    color = if (seleccionado) PurplePrimary else GroupFieldBackground,
+                    color = if (seleccionado) PurpleButton else GroupFieldBackground,
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Column(
@@ -72,14 +72,14 @@ fun PaymentMethodSelector(
                         Icon(
                             painter = painterResource(iconRes),
                             contentDescription = "${metodo.name} icon",
-                            tint = if (seleccionado) White else GroupIconSecondary,
+                            tint = if (seleccionado) OffWhite else GroupIconSecondary,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
                             text = metodo.name,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (seleccionado) White else GroupIconSecondary
+                            color = if (seleccionado) OffWhite else GroupIconSecondary
                         )
                     }
                 }
@@ -91,8 +91,8 @@ fun PaymentMethodSelector(
 @Preview
 @Composable
 fun PaymentMethodSelectorScreen(){
-    PaymentMethodSelector(MetodoPago.MERCADO_PAGO)
-    PaymentMethodSelector(MetodoPago.EFECTIVO)
-    PaymentMethodSelector(MetodoPago.SPEI)
+    PaymentMethodSelector(MetodoPagoGrupo.MERCADO_PAGO)
+    PaymentMethodSelector(MetodoPagoGrupo.EFECTIVO)
+    PaymentMethodSelector(MetodoPagoGrupo.SPEI)
 
 }
