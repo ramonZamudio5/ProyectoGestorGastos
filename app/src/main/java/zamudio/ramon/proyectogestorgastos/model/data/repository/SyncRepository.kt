@@ -5,12 +5,13 @@ import zamudio.ramon.proyectogestorgastos.model.data.database.dao.ConfiguracionP
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.GastoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.LimitePresupuestoDao
 import zamudio.ramon.proyectogestorgastos.model.data.database.dao.TarjetaPagoDao
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.ConfiguracionPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.LimitePresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
 import zamudio.ramon.proyectogestorgastos.model.data.local.SessionDataStore
 import zamudio.ramon.proyectogestorgastos.model.data.local.ImagenesLocales
+import zamudio.ramon.proyectogestorgastos.model.data.mappers.toDto
+import zamudio.ramon.proyectogestorgastos.model.data.mappers.toEntity
 import zamudio.ramon.proyectogestorgastos.model.data.remote.ArchivosApi
 import zamudio.ramon.proyectogestorgastos.model.data.remote.SyncApi
 import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.ConfiguracionDto
@@ -23,7 +24,6 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import java.io.IOException
-import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -98,19 +98,21 @@ class SyncRepository(
 
         val gastos = gastoDao.getNoSincronizados()
             .filter { it.usuarioUuid == usuarioUuid && it.idGrupo == null }
-            .map { aGastoDto(it) }
+            .map { gasto ->
+                gasto.toDto(gasto.idTarjetaPago?.let { tarjetaPagoDao.getTarjetaById(it)?.uuid })
+            }
 
         val tarjetas = tarjetaPagoDao.getNoSincronizadas()
             .filter { it.usuarioUuid == usuarioUuid }
-            .map { aTarjetaDto(it) }
+            .map { it.toDto() }
 
         val limites = limitePresupuestoDao.getNoSincronizados()
             .filter { it.usuarioUuid == usuarioUuid }
-            .map { aLimiteDto(it) }
+            .map { it.toDto() }
 
         val configuracion = configuracionPresupuestoDao.getNoSincronizadas()
             .firstOrNull { it.usuarioUuid == usuarioUuid }
-            ?.let { aConfiguracionDto(it) }
+            ?.toDto()
 
         return SyncRequest(gastos, tarjetas, limites, configuracion)
     }
@@ -248,42 +250,13 @@ class SyncRepository(
     }
 
     private suspend fun guardarTarjeta(dto: TarjetaDto, local: TarjetaPago?, usuarioUuid: String) {
-        val base = local ?: TarjetaPago(
-            uuid = dto.id,
-            usuarioUuid = usuarioUuid,
-            banco = dto.banco,
-            alias = dto.alias,
-            tipoTarjeta = zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.TipoTarjeta.entries.first(),
-            titular = dto.titular.orEmpty(),
-            ultimosCuatroDigitos = dto.ultimosCuatroDigitos
-        )
-        val actualizada = base.copy(
-            banco = dto.banco,
-            alias = dto.alias,
-            titular = dto.titular.orEmpty(),
-            ultimosCuatroDigitos = dto.ultimosCuatroDigitos,
-            eliminado = dto.eliminado,
-            sincronizado = true,
-            updatedAt = dto.actualizadoEn ?: System.currentTimeMillis()
-        )
+        val actualizada = dto.toEntity(usuarioUuid, local)
         if (local == null) tarjetaPagoDao.insertTarjeta(actualizada)
         else tarjetaPagoDao.updateTarjeta(actualizada)
     }
 
     private suspend fun guardarLimite(dto: LimiteDto, local: LimitePresupuesto?, usuarioUuid: String) {
-        val base = local ?: LimitePresupuesto(
-            uuid = dto.id,
-            usuarioUuid = usuarioUuid,
-            categoria = dto.categoria,
-            limite = dto.limite
-        )
-        val actualizado = base.copy(
-            categoria = dto.categoria,
-            limite = dto.limite,
-            eliminado = dto.eliminado,
-            sincronizado = true,
-            updatedAt = dto.actualizadoEn ?: System.currentTimeMillis()
-        )
+        val actualizado = dto.toEntity(usuarioUuid, local)
         if (local == null) limitePresupuestoDao.insertar(actualizado)
         else limitePresupuestoDao.actualizar(actualizado)
     }
@@ -298,32 +271,7 @@ class SyncRepository(
                 ImagenesLocales.obtenerArchivoParaSubir(local.comprobantePath) != null -> local.comprobantePath
             else -> descargarComprobante(dto.id, dto.comprobanteUrl!!.substringAfterLast('/'))
         }
-        val base = local ?: Gasto(
-            uuid = dto.id,
-            usuarioUuid = usuarioUuid,
-            nombre = dto.nombre,
-            categoriaPresupuesto = dto.categoriaPresupuesto,
-            cantidad = dto.cantidad,
-            fecha = LocalDate.parse(dto.fecha),
-            tipoPago = dto.tipoPago
-        )
-        val actualizado = base.copy(
-            nombre = dto.nombre,
-            categoriaPresupuesto = dto.categoriaPresupuesto,
-            cantidad = dto.cantidad,
-            fecha = LocalDate.parse(dto.fecha),
-            tipoPago = dto.tipoPago,
-            idTarjetaPago = idTarjeta,
-            comprobantePath = comprobantePath,
-            esIngreso = dto.esIngreso,
-            lugarNombre = dto.lugarNombre,
-            latitud = dto.latitud,
-            longitud = dto.longitud,
-            comprobanteUrl = dto.comprobanteUrl,
-            eliminado = dto.eliminado,
-            sincronizado = true,
-            updatedAt = dto.actualizadoEn ?: System.currentTimeMillis()
-        )
+        val actualizado = dto.toEntity(usuarioUuid, local, idTarjeta, comprobantePath)
         if (local == null) gastoDao.insertGasto(actualizado)
         else gastoDao.updateGasto(actualizado)
         if (rutaLocalAnterior != comprobantePath) {
@@ -343,65 +291,8 @@ class SyncRepository(
     }
 
     private suspend fun guardarConfiguracion(dto: ConfiguracionDto, usuarioUuid: String) {
-        configuracionPresupuestoDao.guardar(
-            ConfiguracionPresupuesto(
-                usuarioUuid = usuarioUuid,
-                ingresoMensual = dto.ingresoMensual,
-                gastosFijos = dto.gastosFijos,
-                alertaActiva = dto.alertaActiva,
-                porcentajeAlerta = dto.porcentajeAlerta,
-                modoCantidadFija = dto.modoCantidadFija,
-                sincronizado = true,
-                updatedAt = dto.actualizadoEn ?: System.currentTimeMillis()
-            )
-        )
+        configuracionPresupuestoDao.guardar(dto.toEntity(usuarioUuid))
     }
-
-    private suspend fun aGastoDto(gasto: Gasto) = GastoDto(
-        id = gasto.uuid,
-        nombre = gasto.nombre,
-        categoriaPresupuesto = gasto.categoriaPresupuesto,
-        cantidad = gasto.cantidad,
-        fecha = gasto.fecha.toString(),
-        tipoPago = gasto.tipoPago,
-        tarjetaPagoId = gasto.idTarjetaPago?.let { tarjetaPagoDao.getTarjetaById(it)?.uuid },
-        esIngreso = gasto.esIngreso,
-        grupoId = null,
-        miembroPagadorId = null,
-        lugarNombre = gasto.lugarNombre,
-        latitud = gasto.latitud,
-        longitud = gasto.longitud,
-        comprobanteUrl = gasto.comprobanteUrl,
-        eliminado = gasto.eliminado,
-        actualizadoEn = gasto.updatedAt
-    )
-
-    private fun aTarjetaDto(tarjeta: TarjetaPago) = TarjetaDto(
-        id = tarjeta.uuid,
-        banco = tarjeta.banco,
-        alias = tarjeta.alias,
-        titular = tarjeta.titular.ifBlank { null },
-        ultimosCuatroDigitos = tarjeta.ultimosCuatroDigitos,
-        eliminado = tarjeta.eliminado,
-        actualizadoEn = tarjeta.updatedAt
-    )
-
-    private fun aLimiteDto(limite: LimitePresupuesto) = LimiteDto(
-        id = limite.uuid,
-        categoria = limite.categoria,
-        limite = limite.limite,
-        eliminado = limite.eliminado,
-        actualizadoEn = limite.updatedAt
-    )
-
-    private fun aConfiguracionDto(configuracion: ConfiguracionPresupuesto) = ConfiguracionDto(
-        ingresoMensual = configuracion.ingresoMensual,
-        gastosFijos = configuracion.gastosFijos,
-        alertaActiva = configuracion.alertaActiva,
-        porcentajeAlerta = if (configuracion.porcentajeAlerta < 1) 80 else configuracion.porcentajeAlerta.coerceIn(1, 100),
-        modoCantidadFija = configuracion.modoCantidadFija,
-        actualizadoEn = configuracion.updatedAt
-    )
 
     private fun esMasNuevo(remoto: Long?, local: Long): Boolean =
         remoto != null && remoto > local
