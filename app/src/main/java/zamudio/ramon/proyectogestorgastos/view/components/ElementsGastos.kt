@@ -2,15 +2,16 @@ package zamudio.ramon.proyectogestorgastos.view.components
 
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.animation.core.animateFloatAsState
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.CategoriaPresupuesto
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,11 +39,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -91,7 +96,7 @@ fun ColumnaGastosPorFiltro(
     filtro: String,
     gastos: List<Gasto>,
     onEditar: ((Gasto) -> Unit)? = null,
-    onEliminar: ((Gasto) -> Unit)? = null
+    onSolicitarEliminar: ((Gasto) -> Unit)? = null
 ) {
     val filtroLower = filtro.lowercase()
 
@@ -126,7 +131,7 @@ fun ColumnaGastosPorFiltro(
                     BannerGasto(
                         gasto,
                         onEditar = onEditar?.let { editar -> { editar(gasto) } },
-                        onEliminar = onEliminar?.let { eliminar -> { eliminar(gasto) } }
+                        onSolicitarEliminar = onSolicitarEliminar?.let { solicitar -> { solicitar(gasto) } }
                     )
                 }
             }
@@ -201,22 +206,44 @@ fun FiltroChip(texto: String, seleccionado: Boolean, colorActivo: Color = Purple
 }
 
 @Composable
-fun BannerGasto(gasto: Gasto, onEditar: (() -> Unit)? = null, onEliminar: (() -> Unit)? = null) {
+fun BannerGasto(gasto: Gasto, onEditar: (() -> Unit)? = null, onSolicitarEliminar: (() -> Unit)? = null) {
     var verTicket by remember { mutableStateOf(false) }
     var menuAbierto by remember { mutableStateOf(false) }
-    var confirmarEliminar by remember { mutableStateOf(false) }
-    val tieneAcciones = onEditar != null || onEliminar != null
+    var offsetX by remember(gasto.id) { mutableFloatStateOf(0f) }
+    val offsetAnimado by animateFloatAsState(offsetX, label = "swipe-delete")
+    val umbralDeslizamiento = with(LocalDensity.current) { 88.dp.toPx() }
+    val tieneAcciones = onEditar != null || onSolicitarEliminar != null
+    val forma = RoundedCornerShape(10.dp)
 
-    Row(
+    Box(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp, horizontal = 2.dp)
+            .clip(forma).background(MaterialTheme.colorScheme.errorContainer)
+    ) {
+        if (onSolicitarEliminar != null) {
+            Row(Modifier.align(Alignment.CenterStart).padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { onSolicitarEliminar() }) {
+                    Icon(painter = painterResource(R.drawable.ic_delete), contentDescription = "Solicitar eliminación de ${gasto.nombre}",
+                        tint = MaterialTheme.colorScheme.onErrorContainer)
+                }
+                Text("Eliminar", color = MaterialTheme.colorScheme.onErrorContainer, style = Typography.labelMedium)
+            }
+        }
+
+        Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp, horizontal = 2.dp)
-            .background(color = MaterialTheme.colorScheme.secondary, shape = RoundedCornerShape(10.dp))
+            .offset { IntOffset(offsetAnimado.roundToInt(), 0) }
+            .background(color = MaterialTheme.colorScheme.secondary, shape = forma)
             .clickable(enabled = tieneAcciones) { menuAbierto = true }
             .draggable(
                 orientation = Orientation.Horizontal,
-                enabled = true,
-                state = DraggableState {}
+                enabled = onSolicitarEliminar != null,
+                state = rememberDraggableState { delta ->
+                    offsetX = (offsetX + delta).coerceIn(0f, umbralDeslizamiento * 1.25f)
+                },
+                onDragStopped = {
+                    offsetX = if (offsetX >= umbralDeslizamiento) umbralDeslizamiento else 0f
+                }
             ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -254,25 +281,12 @@ fun BannerGasto(gasto: Gasto, onEditar: (() -> Unit)? = null, onEliminar: (() ->
                 onEditar?.let { editar ->
                     DropdownMenuItem(text = { Text("Editar") }, onClick = { menuAbierto = false; editar() })
                 }
-                if (onEliminar != null) {
-                    DropdownMenuItem(text = { Text("Eliminar") }, onClick = { menuAbierto = false; confirmarEliminar = true })
+                if (onSolicitarEliminar != null) {
+                    DropdownMenuItem(text = { Text("Eliminar") }, onClick = { menuAbierto = false; onSolicitarEliminar() })
                 }
             }
         }
-    }
-
-    if (confirmarEliminar && onEliminar != null) {
-        AlertDialog(
-            onDismissRequest = { confirmarEliminar = false },
-            title = { Text("Eliminar movimiento") },
-            text = { Text("¿Seguro que quieres eliminar \"${gasto.nombre}\"? Esta acción no se puede deshacer.") },
-            confirmButton = {
-                TextButton(onClick = { confirmarEliminar = false; onEliminar() }) {
-                    Text("Eliminar", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = { TextButton(onClick = { confirmarEliminar = false }) { Text("Cancelar") } }
-        )
+        }
     }
 
     if (verTicket) {

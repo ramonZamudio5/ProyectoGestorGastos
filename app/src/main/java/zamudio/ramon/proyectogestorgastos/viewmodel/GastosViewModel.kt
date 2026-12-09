@@ -27,9 +27,13 @@ class GastosViewModel(private val repository: AppRepository) : ViewModel() {
     }
 
     // Gastos e ingresos personales del usuario (los de grupo se ven dentro de su grupo)
-    private val movimientos = _idUsuario.flatMapLatest { id ->
+    private val movimientosPorUsuario = _idUsuario.flatMapLatest { id ->
         if (id != null) repository.getMovimientosDeUsuario(id) else flowOf(emptyList())
     }
+
+    /** Todos los movimientos personales, incluidos gastos e ingresos, para el historial. */
+    val movimientos: StateFlow<List<Gasto>> = movimientosPorUsuario
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Solo egresos: los ingresos no deben contar en totales ni gráficas de gastos
     val gastos: StateFlow<List<Gasto>> = movimientos

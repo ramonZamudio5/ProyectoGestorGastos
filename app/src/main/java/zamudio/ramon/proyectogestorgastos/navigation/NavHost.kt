@@ -92,6 +92,7 @@ fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
     val perfilViewModel: UsuariosViewModel = viewModel(factory = factory)
 
     val gastos by gastosViewModel.gastos.collectAsStateWithLifecycle()
+    val movimientos by gastosViewModel.movimientos.collectAsStateWithLifecycle()
     val totalIngresos by gastosViewModel.totalIngresos.collectAsStateWithLifecycle()
     val tarjetasPago by perfilViewModel.tarjetas.collectAsStateWithLifecycle()
     val usuarios by perfilViewModel.usuarios.collectAsStateWithLifecycle()
@@ -346,7 +347,7 @@ fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
             }
             composable<Historial> {
                 HistorialScreen(
-                    innerPadding, gastos, navigateToPerfil, navigateToGraficos,
+                    innerPadding, movimientos, navigateToPerfil, navigateToGraficos,
                     onEditarGasto = { gasto ->
                         gastosViewModel.seleccionarGasto(gasto)
                         navController.navigate(EditarMovimiento)

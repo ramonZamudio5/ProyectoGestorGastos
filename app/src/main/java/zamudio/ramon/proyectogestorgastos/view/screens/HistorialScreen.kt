@@ -14,9 +14,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,11 +35,12 @@ import zamudio.ramon.proyectogestorgastos.view.components.ColumnaGastosPorFiltro
 import zamudio.ramon.proyectogestorgastos.view.components.RowDeFiltros
 
 @Composable
-fun HistorialScreen(innerPadding: PaddingValues, gastos:List<Gasto>, onNavigateToPerfil:()-> Unit, onNavigateToGraficos: ()-> Unit,
+fun HistorialScreen(innerPadding: PaddingValues, movimientos: List<Gasto>, onNavigateToPerfil:()-> Unit, onNavigateToGraficos: ()-> Unit,
                     onEditarGasto: (Gasto) -> Unit = {}, onEliminarGasto: (Gasto) -> Unit = {}){
     var filtroActual by remember { mutableStateOf("todo") }
     var busqueda by remember { mutableStateOf("") }
-    val gastosEncontrados = buscarGastos(gastos, busqueda)
+    var movimientoPendienteEliminar by remember { mutableStateOf<Gasto?>(null) }
+    val movimientosEncontrados = buscarGastos(movimientos, busqueda)
     Column(Modifier.background(MaterialTheme.colorScheme.background).fillMaxHeight().padding(20.dp),
         verticalArrangement = Arrangement.SpaceBetween) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
@@ -54,19 +57,41 @@ fun HistorialScreen(innerPadding: PaddingValues, gastos:List<Gasto>, onNavigateT
                 unfocusedBorderColor = Color.Transparent, disabledBorderColor = Color.Transparent,
                 errorBorderColor = Color.Transparent), shape = RoundedCornerShape(10.dp))
             Spacer(Modifier.size(10.dp))
-            RowDeFiltros(gastos, filtroActual, onFiltroSelected = { nuevoFiltro -> filtroActual = nuevoFiltro})
+            RowDeFiltros(movimientos, filtroActual, onFiltroSelected = { nuevoFiltro -> filtroActual = nuevoFiltro})
             Spacer(Modifier.size(10.dp))
             Column(modifier = Modifier.background(color= MaterialTheme.colorScheme.secondary, shape= RoundedCornerShape(10.dp)).padding(10.dp)) {
-                if (gastosEncontrados.isEmpty()) {
+                if (movimientosEncontrados.isEmpty()) {
                     Text(
-                        if (gastos.isEmpty()) "Aún no registras gastos." else "No hay movimientos que coincidan con \"$busqueda\".",
+                        if (movimientos.isEmpty()) "Aún no registras movimientos." else "No hay movimientos que coincidan con \"$busqueda\".",
                         Modifier.padding(6.dp), color = MaterialTheme.colorScheme.onSecondary
                     )
                 } else {
-                    ColumnaGastosPorFiltro(filtroActual, gastosEncontrados, onEditarGasto, onEliminarGasto)
+                    ColumnaGastosPorFiltro(
+                        filtroActual,
+                        movimientosEncontrados,
+                        onEditarGasto,
+                        onSolicitarEliminar = { movimiento -> movimientoPendienteEliminar = movimiento }
+                    )
                 }
             }
         }
+    }
+
+    movimientoPendienteEliminar?.let { movimiento ->
+        AlertDialog(
+            onDismissRequest = { movimientoPendienteEliminar = null },
+            title = { Text("Eliminar movimiento") },
+            text = { Text("¿Seguro que quieres eliminar \"${movimiento.nombre}\"? Esta acción no se puede deshacer.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    movimientoPendienteEliminar = null
+                    onEliminarGasto(movimiento)
+                }) { Text("Eliminar", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { movimientoPendienteEliminar = null }) { Text("Cancelar") }
+            }
+        )
     }
 }
 
