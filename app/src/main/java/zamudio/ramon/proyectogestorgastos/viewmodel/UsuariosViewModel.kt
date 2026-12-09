@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -119,8 +120,6 @@ class UsuariosViewModel(
                     _borrador.value = _borrador.value.copy(correo = correoLimpio)
                     _perfilPendiente.value = true
                     onResultado("Tu cuenta requiere completar la vinculación del perfil.")
-                } else if (e.code() == 409) {
-                    onResultado("Tu cuenta anterior necesita ser vinculada.")
                 } else {
                     onResultado(obtenerMensajeError(e))
                 }
@@ -276,11 +275,7 @@ class UsuariosViewModel(
                 return@launch
             } catch (e: HttpException) {
                 _perfilPendiente.value = true
-                if (e.code() == 409) {
-                    onResultado("Tu cuenta anterior necesita ser vinculada.")
-                } else {
-                    onResultado(obtenerMensajeError(e))
-                }
+                onResultado(obtenerMensajeError(e))
                 return@launch
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -342,11 +337,7 @@ class UsuariosViewModel(
                 onResultado(null)
                 sincronizar()
             } catch (e: HttpException) {
-                if (e.code() == 409) {
-                    onResultado("Tu cuenta anterior necesita ser vinculada.")
-                } else {
-                    onResultado(obtenerMensajeError(e))
-                }
+                onResultado(obtenerMensajeError(e))
             } catch (e: Exception) {
                 onResultado(obtenerMensajeError(e))
             }
@@ -369,7 +360,7 @@ class UsuariosViewModel(
                 } else {
                     when (e.code()) {
                         403 -> "Falta completar la vinculación del perfil."
-                        409 -> "Tu cuenta anterior necesita ser vinculada."
+                        409 -> "El servidor detectó un conflicto con los datos guardados."
                         else -> "Error del servidor (${e.code()})."
                     }
                 }
@@ -438,20 +429,29 @@ class UsuariosViewModel(
             onResultado("La nueva contraseña necesita " + errores.joinToString(", ") + ".")
             return
         }
-        viewModelScope.launch {
-            try {
-                val usuario = FirebaseAuth.getInstance().currentUser
-                    ?: error("Inicia sesión para continuar")
-                val correo = usuario.email ?: error("La cuenta no tiene correo")
 
-                val credencial = EmailAuthProvider.getCredential(correo, actual)
-                usuario.reauthenticate(credencial).await()
-                usuario.updatePassword(nueva).await()
-                onResultado(null)
+        viewModelScope.launch {
+            val error = try {
+                actualizarContrasenaFirebase(actual, nueva)
+                null
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                onResultado(e.message ?: "No se pudo cambiar la contraseña.")
+                e.localizedMessage ?: "No se pudo cambiar la contraseña."
             }
+            onResultado(error)
         }
+    }
+
+    //aqui esta lo de actualizar contra se me paso
+    private suspend fun actualizarContrasenaFirebase(actual: String, nueva: String) {
+        val usuario = FirebaseAuth.getInstance().currentUser
+            ?: error("Inicia sesión para continuar")
+        val correo = usuario.email ?: error("La cuenta no tiene correo")
+        val credencial = EmailAuthProvider.getCredential(correo, actual)
+
+        usuario.reauthenticate(credencial).await()
+        usuario.updatePassword(nueva).await()
     }
 
     fun cambiarFotoPerfil(localPath: String?, onResultado: (String?) -> Unit) {
