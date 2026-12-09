@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -153,8 +154,46 @@ class GruposViewModel(
         _idGrupoActual.value = idGrupo
     }
 
-    val gastosGrupoActual: StateFlow<List<Gasto>> = _idGrupoActual
-        .flatMapLatest { id -> if (id != null) repository.getGastosByGrupo(id) else flowOf(emptyList()) }
+    private val revisionGrupo = MutableStateFlow(0)
+    private val _actualizandoGrupo = MutableStateFlow(false)
+    val actualizandoGrupo = _actualizandoGrupo.asStateFlow()
+    private val _errorActualizacion = MutableStateFlow<String?>(null)
+    val errorActualizacion = _errorActualizacion.asStateFlow()
+
+    fun actualizarDetalle() {
+        revisionGrupo.value++
+    }
+
+    val gastosGrupoActual: StateFlow<List<Gasto>> = combine(
+        _idGrupoActual, revisionGrupo
+    ) { id, revision -> id to revision }.flatMapLatest { (id, _) ->
+        if (id == null) return@flatMapLatest flowOf(emptyList<Gasto>())
+        val locales = repository.getGastosByGrupo(id)
+        kotlinx.coroutines.flow.flow {
+            emit(locales.first())
+            _actualizandoGrupo.value = true
+            _errorActualizacion.value = null
+            val remotos = try {
+                val grupo = repository.getGrupoCompletoById(id).first()?.grupo
+                if (grupo?.esOnline == true) {
+                    val detalle = gruposRemote.obtenerDetalle(grupo.uuid)
+                    if (detalle == null) _errorActualizacion.value = "No se pudieron actualizar los gastos del grupo."
+                    detalle?.gastos.orEmpty().filterNot { it.eliminado || it.esIngreso }.map { gasto ->
+                        Gasto(uuid = gasto.id, usuarioUuid = "", nombre = gasto.nombre,
+                            categoriaPresupuesto = gasto.categoriaPresupuesto, cantidad = gasto.cantidad,
+                            fecha = java.time.LocalDate.parse(gasto.fecha), tipoPago = gasto.tipoPago,
+                            idGrupo = id, updatedAt = gasto.actualizadoEn ?: 0L)
+                    }
+                } else emptyList()
+            } finally {
+                _actualizandoGrupo.value = false
+            }
+            locales.collect { actuales ->
+                emit((actuales + remotos).distinctBy { it.uuid }
+                    .sortedWith(compareByDescending<Gasto> { it.fecha }.thenByDescending { it.updatedAt }))
+            }
+        }
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val pantallaGrupo: StateFlow<GrupoDetalleUiState> = combine(

@@ -30,16 +30,22 @@ interface LimitePresupuestoDao {
     @Query("SELECT * FROM LimitesPresupuesto WHERE idLimite = :id AND eliminado = 0")
     suspend fun obtenerPorId(id: Int): LimitePresupuesto?
 
-    @Query("UPDATE LimitesPresupuesto SET limite = :limite, sincronizado = 0, updatedAt = :updatedAt WHERE usuarioUuid = :usuarioUuid AND categoria = :categoria AND eliminado = 0")
+    @Query("UPDATE LimitesPresupuesto SET limite = :limite, sincronizado = 0, updatedAt = MAX(updatedAt + 1, :updatedAt) WHERE usuarioUuid = :usuarioUuid AND categoria = :categoria AND eliminado = 0")
     suspend fun actualizarLimite(usuarioUuid: String, categoria: CategoriaPresupuesto, limite: Double, updatedAt: Long = System.currentTimeMillis())
 
     //para la sicnronización
     @Query("SELECT * FROM LimitesPresupuesto WHERE uuid = :uuid LIMIT 1")
     suspend fun getLimiteByUuid(uuid: String): LimitePresupuesto?
 
+    @Query("SELECT * FROM LimitesPresupuesto WHERE usuarioUuid = :usuarioUuid AND categoria = :categoria LIMIT 1")
+    suspend fun getLimiteByUsuarioYCategoria(usuarioUuid: String, categoria: CategoriaPresupuesto): LimitePresupuesto?
+
     @Query("SELECT * FROM LimitesPresupuesto WHERE sincronizado = 0")
     suspend fun getNoSincronizados(): List<LimitePresupuesto>
 
     @Query("UPDATE LimitesPresupuesto SET sincronizado = 1 WHERE uuid = :uuid AND updatedAt = :updatedAt")
     suspend fun marcarSincronizado(uuid: String, updatedAt: Long)
+
+    @Query("UPDATE LimitesPresupuesto SET sincronizado = 0, updatedAt = MAX(updatedAt + 1, :updatedAt) WHERE uuid = :uuid")
+    suspend fun reintentarTrasConflicto(uuid: String, updatedAt: Long)
 }

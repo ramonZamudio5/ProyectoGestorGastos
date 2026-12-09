@@ -466,6 +466,9 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                     InfoGrupoScreen(
                         detalle = detalle,
                         gastos = grupoUiState.gastos,
+                        actualizando = gruposViewModel.actualizandoGrupo.collectAsStateWithLifecycle().value,
+                        errorActualizacion = gruposViewModel.errorActualizacion.collectAsStateWithLifecycle().value,
+                        onActualizar = gruposViewModel::actualizarDetalle,
                         idMiembroActual = grupoUiState.idMiembroActual,
                         usuarioUuidActual = grupoUiState.usuarioUuidActual,
                         deudaPendiente = grupoUiState.deudaPendiente,

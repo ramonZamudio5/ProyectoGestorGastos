@@ -27,4 +27,7 @@ interface ConfiguracionPresupuestoDao {
 
     @Query("UPDATE ConfiguracionPresupuesto SET sincronizado = 1 WHERE usuarioUuid = :usuarioUuid AND updatedAt = :updatedAt")
     suspend fun marcarSincronizada(usuarioUuid: String, updatedAt: Long)
+
+    @Query("UPDATE ConfiguracionPresupuesto SET sincronizado = 0, updatedAt = MAX(updatedAt + 1, :updatedAt) WHERE usuarioUuid = :usuarioUuid")
+    suspend fun reintentarTrasConflicto(usuarioUuid: String, updatedAt: Long)
 }

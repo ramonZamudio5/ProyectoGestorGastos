@@ -1,7 +1,9 @@
 package zamudio.ramon.proyectogestorgastos.view.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.Image
+import androidx.compose.material3.Icon
+import zamudio.ramon.proyectogestorgastos.ui.theme.LocalTemaOscuro
+import zamudio.ramon.proyectogestorgastos.ui.theme.Purple80
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,9 +42,10 @@ fun AlertaPresupuesto(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(
+            Icon(
                 painter = painterResource(R.drawable.ic_notificaciones),
                 contentDescription = null,
+                tint = colorTextoAlertaFuerte(),
                 modifier = Modifier.background(colorFondoAlerta(), RoundedCornerShape(9.dp)).padding(7.dp)
             )
             Column(Modifier.weight(1f).padding(start = 8.dp)) {
@@ -60,7 +63,7 @@ fun AlertaPresupuesto(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Avisarme cuando supere el:", style = Typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSecondary)
-                Text("$porcentaje%", Modifier.weight(1f), style = Typography.titleSmall, color = PurpleButton, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                Text("$porcentaje%", Modifier.weight(1f), style = Typography.titleSmall, color = if (LocalTemaOscuro.current) Purple80 else PurpleButton, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.End)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(70, 80, 90).forEach { value ->

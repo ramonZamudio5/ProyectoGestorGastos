@@ -135,7 +135,7 @@ fun ColumnaGastosPorFiltro(
                         modifier = Modifier.padding(vertical = 4.dp)
                     )
                 }
-                items(gastosDelGrupo) { gasto ->
+                items(gastosDelGrupo, key = { it.uuid }) { gasto ->
                     BannerGasto(
                         gasto,
                         onEditar = onEditar?.let { editar -> { editar(gasto) } },
@@ -228,7 +228,7 @@ fun BannerGasto(gasto: Gasto, onEditar: (() -> Unit)? = null, onEliminar: (() ->
     var confirmarEliminar by remember { mutableStateOf(false) }
     var offsetX by remember(gasto.uuid) { mutableFloatStateOf(0f) }
     val offsetAnimado by animateFloatAsState(offsetX, label = "swipe-delete")
-    val umbralDeslizamiento = with(LocalDensity.current) { 88.dp.toPx() }
+    val umbralDeslizamiento = with(LocalDensity.current) { 64.dp.toPx() }
     val tieneAcciones = onEditar != null || onEliminar != null || gasto.comprobantePath != null
     val forma = RoundedCornerShape(10.dp)
 
@@ -237,11 +237,22 @@ fun BannerGasto(gasto: Gasto, onEditar: (() -> Unit)? = null, onEliminar: (() ->
             .fillMaxWidth()
             .padding(vertical = 4.dp, horizontal = 2.dp)
             .clip(forma)
+            .draggable(
+                orientation = Orientation.Horizontal,
+                enabled = onEliminar != null,
+                state = rememberDraggableState { delta ->
+                    offsetX = (offsetX + delta).coerceIn(-umbralDeslizamiento * 1.25f, umbralDeslizamiento * 1.25f)
+                },
+                onDragStopped = {
+                    if (kotlin.math.abs(offsetX) >= umbralDeslizamiento) confirmarEliminar = true
+                    offsetX = 0f
+                }
+            )
             .background(MaterialTheme.colorScheme.errorContainer)
     ) {
         if (onEliminar != null) {
             Row(
-                Modifier.align(Alignment.CenterStart).padding(start = 16.dp),
+                Modifier.align(if (offsetX < 0) Alignment.CenterEnd else Alignment.CenterStart).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -261,17 +272,6 @@ fun BannerGasto(gasto: Gasto, onEditar: (() -> Unit)? = null, onEliminar: (() ->
                 .background(color = MaterialTheme.colorScheme.secondary, shape = forma)
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, forma)
                 .clickable(enabled = tieneAcciones) { menuAbierto = true }
-                .draggable(
-                    orientation = Orientation.Horizontal,
-                    enabled = onEliminar != null,
-                    state = rememberDraggableState { delta ->
-                        offsetX = (offsetX + delta).coerceIn(0f, umbralDeslizamiento * 1.25f)
-                    },
-                    onDragStopped = {
-                        if (offsetX >= umbralDeslizamiento) confirmarEliminar = true
-                        offsetX = 0f
-                    }
-                )
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)

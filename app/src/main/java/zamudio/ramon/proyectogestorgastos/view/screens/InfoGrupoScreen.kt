@@ -6,6 +6,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import zamudio.ramon.proyectogestorgastos.view.components.GroupInviteCodeCard
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,6 +50,7 @@ import zamudio.ramon.proyectogestorgastos.view.components.RemindGroupMembers
 import zamudio.ramon.proyectogestorgastos.view.components.RowDeFiltros
 import zamudio.ramon.proyectogestorgastos.view.components.TarjetaCategoriaPresupuesto
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun InfoGrupoScreen(
     detalle: GrupoCompleto,
@@ -59,6 +64,9 @@ fun InfoGrupoScreen(
     categoriasDisponibles: List<CategoriaPresupuesto> = emptyList(),
     modifier: Modifier = Modifier,
     onAñadirGasto: () -> Unit = {},
+    actualizando: Boolean = false,
+    errorActualizacion: String? = null,
+    onActualizar: () -> Unit = {},
     onLiquidarCuentas: () -> Unit = {},
     onEditarGrupo: (nombre: String, descripcion: String) -> Unit = { _, _ -> },
     onSalirGrupo: () -> Unit = {},
@@ -71,63 +79,66 @@ fun InfoGrupoScreen(
     var mostrarOpciones by remember { mutableStateOf(false) }
     var editandoPresupuesto by remember { mutableStateOf(false) }
     var agregandoIntegrante by remember { mutableStateOf(false) }
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize().background(MaterialTheme.colorScheme.background)
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp)
-    ) {
-        item{
-            GroupCardItemInfo(
-                grupo, modifier,
-                miembros = detalle.miembros,
-                usuarioUuidActual = usuarioUuidActual,
-                ultimoGasto = ultimoGasto,
-                totalGastado = totalGastado
-            )
-        }
-        item {
-            PosicionDeudaGrupo(deudaPendiente = deudaPendiente, consumoReal = consumoPorMiembro)
-        }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                BotonPrincipal("Añadir Gasto Grupal", onAñadirGasto, R.drawable.ic_recipt)
-                BotonPrincipal("Liquidar Cuentas", onLiquidarCuentas, R.drawable.ic_check)
-                if (!grupo.esOnline) {
-                    BotonSecundario(
-                        "Agregar integrante",
-                        { agregandoIntegrante = true },
-                        R.drawable.ic_person_add
-                    )
-                }
-                BotonSecundario("Opciones del grupo", { mostrarOpciones = true }, R.drawable.ic_tune)
+    PullToRefreshBox(isRefreshing = actualizando, onRefresh = onActualizar) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize().background(MaterialTheme.colorScheme.background)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp)
+        ) {
+            errorActualizacion?.let { mensaje -> item { Text(mensaje, color = MaterialTheme.colorScheme.error) } }
+            item{
+                GroupCardItemInfo(
+                    grupo, modifier,
+                    miembros = detalle.miembros,
+                    usuarioUuidActual = usuarioUuidActual,
+                    ultimoGasto = ultimoGasto,
+                    totalGastado = totalGastado
+                )
             }
-        }
-        // Solo si el grupo tiene presupuesto asignado
-        grupo.presupuestoGrupo?.let { presupuestoGrupo ->
             item {
-                androidx.compose.material3.Card(onClick = { editandoPresupuesto = true }) {
-                    Text("Presupuesto del grupo: $$presupuestoGrupo", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurface)
+                PosicionDeudaGrupo(deudaPendiente = deudaPendiente, consumoReal = consumoPorMiembro)
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BotonPrincipal("Añadir Gasto Grupal", onAñadirGasto, R.drawable.ic_recipt)
+                    BotonPrincipal("Liquidar Cuentas", onLiquidarCuentas, R.drawable.ic_check)
+                    if (!grupo.esOnline) {
+                        BotonSecundario(
+                            "Agregar integrante",
+                            { agregandoIntegrante = true },
+                            R.drawable.ic_person_add
+                        )
+                    }
+                    BotonSecundario("Opciones del grupo", { mostrarOpciones = true }, R.drawable.ic_tune)
                 }
             }
-        }
-        item{
-            RemindGroupMembers(detalle.miembros, detalle.deudas, idMiembroActual)
-        }
-        item {
-            Row(Modifier.fillMaxWidth().padding(5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Gastos Recientes", style = Typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                // Quita el filtro para ver todos los gastos del grupo
-                Row(Modifier.clickable { filtroActual = "todo" }) {Text("Ver todos", style = Typography.labelMedium, color = MaterialTheme.colorScheme.onSurface) }
+            // Solo si el grupo tiene presupuesto asignado
+            grupo.presupuestoGrupo?.let { presupuestoGrupo ->
+                item {
+                    androidx.compose.material3.Card(onClick = { editandoPresupuesto = true }) {
+                        Text("Presupuesto del grupo: $$presupuestoGrupo", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
             }
-            RowDeFiltros(categoriasDisponibles, filtroActual, onFiltroSelected = { nuevoFiltro -> filtroActual = nuevoFiltro})
-            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondary, shape = RoundedCornerShape(10.dp))) {
-                if (gastos.isEmpty()) {
-                    Text("Aún no hay gastos en este grupo.", Modifier.padding(16.dp),
-                        style = Typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondary)
-                } else {
-                    ColumnaGastosPorFiltro(filtroActual, gastos)
+            item{
+                RemindGroupMembers(detalle.miembros, detalle.deudas, idMiembroActual)
+            }
+            item {
+                Row(Modifier.fillMaxWidth().padding(5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Gastos Recientes", style = Typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                    // Quita el filtro para ver todos los gastos del grupo
+                    Row(Modifier.clickable { filtroActual = "todo" }) {Text("Ver todos", style = Typography.labelMedium, color = MaterialTheme.colorScheme.onSurface) }
+                }
+                RowDeFiltros(categoriasDisponibles, filtroActual, onFiltroSelected = { nuevoFiltro -> filtroActual = nuevoFiltro})
+                Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondary, shape = RoundedCornerShape(10.dp))) {
+                    if (gastos.isEmpty()) {
+                        Text("Aún no hay gastos en este grupo.", Modifier.padding(16.dp),
+                            style = Typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondary)
+                    } else {
+                        ColumnaGastosPorFiltro(filtroActual, gastos)
+                    }
                 }
             }
         }
@@ -270,7 +281,10 @@ private fun OpcionesGrupoDialog(
         onDismissRequest = onDismiss,
         title = { Text("Opciones del grupo") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (grupo.esOnline) {
+                    grupo.inviteCode?.takeIf { it.isNotBlank() }?.let { GroupInviteCodeCard(code = it) }
+                }
                 OutlinedTextField(
                     value = nombre,
                     onValueChange = { if (it.length <= 30) nombre = it },
@@ -332,6 +346,7 @@ private fun PresupuestoGrupoDialog(
 }
 
 @Preview(showBackground = true)
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun InfoGrupoScreenPreview(){
     InfoGrupoScreen(

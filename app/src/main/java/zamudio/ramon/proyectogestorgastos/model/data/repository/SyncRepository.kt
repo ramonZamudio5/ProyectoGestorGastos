@@ -72,11 +72,15 @@ class SyncRepository(
                 )
             }
 
-            marcarComoSincronizado(peticion, usuarioUuid)
+            val conflictoPresupuesto = marcarComoSincronizado(peticion, usuarioUuid, cuerpo)
             val bajados = aplicar(cuerpo, usuarioUuid)
             sesion.guardarUltimoSync(usuarioUuid, cuerpo.servidorEn)
 
-            ResultadoSync.Exito(subidos = contar(peticion), bajados = bajados)
+            if (conflictoPresupuesto) {
+                ResultadoSync.Fallo("Se reintentará sincronizar el presupuesto", reintentable = true)
+            } else {
+                ResultadoSync.Exito(subidos = contar(peticion), bajados = bajados)
+            }
         } catch (e: ErrorHttpSync) {
             val reintentable = e.codigo == 408 || e.codigo == 429 || e.codigo >= 500
             ResultadoSync.Fallo("El servidor respondió ${e.codigo} ${e.operacion}", reintentable)
@@ -137,7 +141,13 @@ class SyncRepository(
         }
     }
 
-    private suspend fun marcarComoSincronizado(peticion: SyncRequest, usuarioUuid: String) {
+    private suspend fun marcarComoSincronizado(
+        peticion: SyncRequest,
+        usuarioUuid: String,
+        respuesta: SyncResponse
+    ): Boolean {
+        var conflictoPresupuesto = false
+
         peticion.gastos.forEach { gasto ->
             gasto.actualizadoEn?.let { gastoDao.marcarSincronizado(gasto.id, it) }
         }
@@ -145,11 +155,35 @@ class SyncRepository(
             tarjeta.actualizadoEn?.let { tarjetaPagoDao.marcarSincronizada(tarjeta.id, it) }
         }
         peticion.limites.forEach { limite ->
-            limite.actualizadoEn?.let { limitePresupuestoDao.marcarSincronizado(limite.id, it) }
+            val remoto = respuesta.limites.firstOrNull { it.id == limite.id }
+                ?: respuesta.limites.firstOrNull { it.categoria == limite.categoria }
+            if (remoto != null && mismoContenido(limite, remoto)) {
+                limite.actualizadoEn?.let { limitePresupuestoDao.marcarSincronizado(limite.id, it) }
+            } else {
+                conflictoPresupuesto = true
+                limitePresupuestoDao.reintentarTrasConflicto(
+                    limite.id,
+                    siguienteActualizacion(remoto?.actualizadoEn)
+                )
+            }
         }
-        peticion.configuracion?.actualizadoEn?.let { actualizadoEn ->
-            configuracionPresupuestoDao.marcarSincronizada(usuarioUuid, actualizadoEn)
+
+        peticion.configuracion?.let { configuracion ->
+            val remoto = respuesta.configuracion
+            if (remoto != null && mismoContenido(configuracion, remoto)) {
+                configuracion.actualizadoEn?.let {
+                    configuracionPresupuestoDao.marcarSincronizada(usuarioUuid, it)
+                }
+            } else {
+                conflictoPresupuesto = true
+                configuracionPresupuestoDao.reintentarTrasConflicto(
+                    usuarioUuid,
+                    siguienteActualizacion(remoto?.actualizadoEn)
+                )
+            }
         }
+
+        return conflictoPresupuesto
     }
 
     private suspend fun aplicar(respuesta: SyncResponse, usuarioUuid: String): Int {
@@ -165,6 +199,7 @@ class SyncRepository(
 
         respuesta.limites.forEach { dto ->
             val local = limitePresupuestoDao.getLimiteByUuid(dto.id)
+                ?: limitePresupuestoDao.getLimiteByUsuarioYCategoria(usuarioUuid, dto.categoria)
             if (local == null || (local.sincronizado && esMasNuevo(dto.actualizadoEn, local.updatedAt))) {
                 guardarLimite(dto, local, usuarioUuid)
                 aplicados++
@@ -348,6 +383,21 @@ class SyncRepository(
 
     private fun esMasNuevo(remoto: Long?, local: Long): Boolean =
         remoto != null && remoto > local
+
+    private fun siguienteActualizacion(remota: Long?): Long =
+        maxOf(System.currentTimeMillis(), remota ?: 0L) + 1L
+
+    private fun mismoContenido(local: LimiteDto, remoto: LimiteDto): Boolean =
+        local.categoria == remoto.categoria &&
+            local.limite == remoto.limite &&
+            local.eliminado == remoto.eliminado
+
+    private fun mismoContenido(local: ConfiguracionDto, remoto: ConfiguracionDto): Boolean =
+        local.ingresoMensual == remoto.ingresoMensual &&
+            local.gastosFijos == remoto.gastosFijos &&
+            local.alertaActiva == remoto.alertaActiva &&
+            local.porcentajeAlerta == remoto.porcentajeAlerta &&
+            local.modoCantidadFija == remoto.modoCantidadFija
 
     private fun contar(peticion: SyncRequest): Int =
         peticion.gastos.size +
