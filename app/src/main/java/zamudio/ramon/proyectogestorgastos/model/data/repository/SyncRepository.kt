@@ -72,12 +72,12 @@ class SyncRepository(
                 )
             }
 
-            val conflictoPresupuesto = marcarComoSincronizado(peticion, usuarioUuid, cuerpo)
+            val hayConflicto = marcarComoSincronizado(peticion, usuarioUuid, cuerpo)
             val bajados = aplicar(cuerpo, usuarioUuid)
             sesion.guardarUltimoSync(usuarioUuid, cuerpo.servidorEn)
 
-            if (conflictoPresupuesto) {
-                ResultadoSync.Fallo("Se reintentará sincronizar el presupuesto", reintentable = true)
+            if (hayConflicto) {
+                ResultadoSync.Fallo("Se reintentará sincronizar los cambios locales", reintentable = true)
             } else {
                 ResultadoSync.Exito(subidos = contar(peticion), bajados = bajados)
             }
@@ -146,10 +146,23 @@ class SyncRepository(
         usuarioUuid: String,
         respuesta: SyncResponse
     ): Boolean {
-        var conflictoPresupuesto = false
+        var hayConflicto = false
 
         peticion.gastos.forEach { gasto ->
-            gasto.actualizadoEn?.let { gastoDao.marcarSincronizado(gasto.id, it) }
+            val remoto = if (gasto.eliminado) {
+                respuesta.gastos.firstOrNull { it.id == gasto.id }
+            } else {
+                null
+            }
+            if (gasto.eliminado && remoto?.eliminado != true) {
+                hayConflicto = true
+                gastoDao.reintentarTrasConflicto(
+                    gasto.id,
+                    siguienteActualizacion(remoto?.actualizadoEn)
+                )
+            } else {
+                gasto.actualizadoEn?.let { gastoDao.marcarSincronizado(gasto.id, it) }
+            }
         }
         peticion.tarjetas.forEach { tarjeta ->
             tarjeta.actualizadoEn?.let { tarjetaPagoDao.marcarSincronizada(tarjeta.id, it) }
@@ -160,7 +173,7 @@ class SyncRepository(
             if (remoto != null && mismoContenido(limite, remoto)) {
                 limite.actualizadoEn?.let { limitePresupuestoDao.marcarSincronizado(limite.id, it) }
             } else {
-                conflictoPresupuesto = true
+                hayConflicto = true
                 limitePresupuestoDao.reintentarTrasConflicto(
                     limite.id,
                     siguienteActualizacion(remoto?.actualizadoEn)
@@ -175,7 +188,7 @@ class SyncRepository(
                     configuracionPresupuestoDao.marcarSincronizada(usuarioUuid, it)
                 }
             } else {
-                conflictoPresupuesto = true
+                hayConflicto = true
                 configuracionPresupuestoDao.reintentarTrasConflicto(
                     usuarioUuid,
                     siguienteActualizacion(remoto?.actualizadoEn)
@@ -183,7 +196,7 @@ class SyncRepository(
             }
         }
 
-        return conflictoPresupuesto
+        return hayConflicto
     }
 
     private suspend fun aplicar(respuesta: SyncResponse, usuarioUuid: String): Int {

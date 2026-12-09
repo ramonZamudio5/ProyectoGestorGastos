@@ -20,7 +20,7 @@ interface GastoDao {
     @Update
     suspend fun updateGasto(gasto: Gasto)
 
-    @Query("UPDATE Gastos SET eliminado = 1, sincronizado = 0, updatedAt = :updatedAt WHERE idGasto = :idGasto")
+    @Query("UPDATE Gastos SET eliminado = 1, sincronizado = 0, updatedAt = MAX(updatedAt + 1, :updatedAt) WHERE idGasto = :idGasto")
     suspend fun deleteGasto(idGasto: Int, updatedAt: Long = System.currentTimeMillis())
 
     @Query("UPDATE Gastos SET eliminado = 1, sincronizado = 0, updatedAt = :updatedAt WHERE idGrupo = :idGrupo AND eliminado = 0")
@@ -76,4 +76,7 @@ interface GastoDao {
 
     @Query("UPDATE Gastos SET sincronizado = 1 WHERE uuid = :uuid AND updatedAt = :updatedAt")
     suspend fun marcarSincronizado(uuid: String, updatedAt: Long)
+
+    @Query("UPDATE Gastos SET sincronizado = 0, updatedAt = MAX(updatedAt + 1, :updatedAt) WHERE uuid = :uuid")
+    suspend fun reintentarTrasConflicto(uuid: String, updatedAt: Long)
 }
