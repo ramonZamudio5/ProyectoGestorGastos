@@ -18,32 +18,31 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import zamudio.ramon.proyectogestorgastos.view.preview.gastosMock
+import zamudio.ramon.proyectogestorgastos.model.data.gastosMock
+import zamudio.ramon.proyectogestorgastos.model.data.buscarGastos
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
-import zamudio.ramon.proyectogestorgastos.viewmodel.HistorialUiState
 import zamudio.ramon.proyectogestorgastos.view.components.ColumnaGastosPorFiltro
 import zamudio.ramon.proyectogestorgastos.view.components.RowDeFiltros
 
 @Composable
-fun HistorialScreen(
-    innerPadding: PaddingValues,
-    uiState: HistorialUiState,
-    onBusquedaChange: (String) -> Unit,
-    onFiltroChange: (String) -> Unit,
-    onNavigateToPerfil: () -> Unit,
-    onNavigateToGraficos: () -> Unit,
-    onEditarGasto: (Gasto) -> Unit = {},
-    onEliminarGasto: (Gasto) -> Unit = {}
-) {
+fun HistorialScreen(innerPadding: PaddingValues, gastos:List<Gasto>, onNavigateToPerfil:()-> Unit, onNavigateToGraficos: ()-> Unit,
+                    onEditarGasto: (Gasto) -> Unit = {}, onEliminarGasto: (Gasto) -> Unit = {}){
+    var filtroActual by remember { mutableStateOf("todo") }
+    var busqueda by remember { mutableStateOf("") }
+    val gastosEncontrados = buscarGastos(gastos, busqueda)
     Column(Modifier.background(MaterialTheme.colorScheme.background).fillMaxHeight().padding(20.dp),
         verticalArrangement = Arrangement.SpaceBetween) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
             , verticalArrangement = Arrangement.SpaceBetween) {
-            OutlinedTextField(value = uiState.textoBusqueda, onValueChange = onBusquedaChange, singleLine = true,
+            OutlinedTextField(value = busqueda, onValueChange = { busqueda = it }, singleLine = true,
                 label = {
                     Text("Buscar movimiento, tienda o concepto...")
                 },
@@ -55,42 +54,26 @@ fun HistorialScreen(
                 unfocusedBorderColor = Color.Transparent, disabledBorderColor = Color.Transparent,
                 errorBorderColor = Color.Transparent), shape = RoundedCornerShape(10.dp))
             Spacer(Modifier.size(10.dp))
-            RowDeFiltros(uiState.categoriasDisponibles, uiState.filtro, mostrarFiltroIngresos = true, onFiltroSelected = onFiltroChange)
+            RowDeFiltros(gastos, filtroActual, onFiltroSelected = { nuevoFiltro -> filtroActual = nuevoFiltro})
             Spacer(Modifier.size(10.dp))
             Column(modifier = Modifier.background(color= MaterialTheme.colorScheme.secondary, shape= RoundedCornerShape(10.dp)).padding(10.dp)) {
-                if (uiState.movimientosFiltrados.isEmpty()) {
+                if (gastosEncontrados.isEmpty()) {
                     Text(
-                        obtenerMensajeHistorialVacio(uiState),
+                        if (gastos.isEmpty()) "Aún no registras gastos." else "No hay movimientos que coincidan con \"$busqueda\".",
                         Modifier.padding(6.dp), color = MaterialTheme.colorScheme.onSecondary
                     )
                 } else {
-                    ColumnaGastosPorFiltro(uiState.filtro, uiState.movimientosFiltrados, onEditarGasto, onEliminarGasto)
+                    ColumnaGastosPorFiltro(filtroActual, gastosEncontrados, onEditarGasto, onEliminarGasto)
                 }
             }
         }
     }
 }
 
-private fun obtenerMensajeHistorialVacio(uiState: HistorialUiState): String = when {
-    uiState.movimientos.isEmpty() -> "Aún no registras movimientos."
-    uiState.textoBusqueda.isNotBlank() -> "No hay movimientos que coincidan con \"${uiState.textoBusqueda}\"."
-    uiState.filtro.equals("dia", ignoreCase = true) -> "No tienes movimientos registrados hoy."
-    uiState.filtro.equals("mes", ignoreCase = true) -> "No tienes movimientos registrados este mes."
-    uiState.filtro.equals("ingresos", ignoreCase = true) -> "Aún no registras ingresos."
-    else -> "No tienes gastos en esta categoría."
-}
-
 @Preview(showBackground = true)
 @Composable
 fun PreviewHistorialScreen(){
-    HistorialScreen(
-        innerPadding = PaddingValues(),
-        uiState = HistorialUiState(movimientos = gastosMock, movimientosFiltrados = gastosMock),
-        onBusquedaChange = {},
-        onFiltroChange = {},
-        onNavigateToPerfil = {},
-        onNavigateToGraficos = {}
-    )
+    HistorialScreen(PaddingValues(), gastosMock, {},{})
 }
 
 

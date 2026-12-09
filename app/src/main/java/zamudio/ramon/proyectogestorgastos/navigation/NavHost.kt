@@ -2,8 +2,10 @@ package zamudio.ramon.proyectogestorgastos.navigation
 
 import zamudio.ramon.proyectogestorgastos.view.screens.BloqueoHuellaScreen
 import androidx.compose.runtime.saveable.rememberSaveable
+import zamudio.ramon.proyectogestorgastos.model.data.categoriasGasto
+import zamudio.ramon.proyectogestorgastos.model.data.SesionGuardada
 import android.app.Activity
-import zamudio.ramon.proyectogestorgastos.ui.theme.LocalTemaOscuro
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
@@ -11,54 +13,51 @@ import androidx.core.view.WindowCompat
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import zamudio.ramon.proyectogestorgastos.view.screens.GraficosScreen
+import zamudio.ramon.proyectogestorgastos.view.screens.HistorialScreen
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
-import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
-import zamudio.ramon.proyectogestorgastos.model.data.local.SessionDataStore
-import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
-import zamudio.ramon.proyectogestorgastos.model.data.sync.SyncWorkScheduler
 import zamudio.ramon.proyectogestorgastos.model.data.database.AppDatabase
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
+import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 import zamudio.ramon.proyectogestorgastos.view.components.Header
 import zamudio.ramon.proyectogestorgastos.view.components.NavBar
 import zamudio.ramon.proyectogestorgastos.view.components.UnirseGrupoDialog
 import zamudio.ramon.proyectogestorgastos.view.screens.AñadirGastoScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.CompleteGroupDataScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.CreateEditGroupScreen
-import zamudio.ramon.proyectogestorgastos.view.screens.GraficosScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.GroupCreatedSuccessScreen
-import zamudio.ramon.proyectogestorgastos.view.screens.HistorialScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.InfoGrupoScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.LoginScreen
-import zamudio.ramon.proyectogestorgastos.view.screens.MetodosPagoScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.PerfilScreen
+import zamudio.ramon.proyectogestorgastos.view.screens.PrincipalScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.RegisterPasswordScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.RegisterPerfilScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.RegisterScreen
-import zamudio.ramon.proyectogestorgastos.view.screens.MyGroupScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.PresupuestoScreen
-import zamudio.ramon.proyectogestorgastos.view.screens.PrincipalScreen
+import zamudio.ramon.proyectogestorgastos.view.screens.MetodosPagoScreen
+import zamudio.ramon.proyectogestorgastos.view.screens.MyGroupScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.RegistrarTarjetaScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.RegistroGastoScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.SettleGroupAccountsScreen
 import zamudio.ramon.proyectogestorgastos.viewmodel.GastosViewModel
 import zamudio.ramon.proyectogestorgastos.viewmodel.GruposViewModel
 import zamudio.ramon.proyectogestorgastos.viewmodel.PresupuestosViewModel
-import zamudio.ramon.proyectogestorgastos.viewmodel.PrincipalUiState
 import zamudio.ramon.proyectogestorgastos.viewmodel.UsuariosViewModel
 import zamudio.ramon.proyectogestorgastos.viewmodel.factory.AppViewModelFactory
 
@@ -82,73 +81,65 @@ val topLevelRoutes = setOf(
 )
 
 @Composable
-fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionDataStore) {
+fun Myapp(repositorio: AppRepository, sesion: SesionGuardada) {
     val navController = rememberNavController()
-    val appContext = LocalContext.current.applicationContext
-    val syncWorkScheduler = remember(appContext) { SyncWorkScheduler(appContext) }
-    val factory = remember(database, repositorio, sesion, syncWorkScheduler) {
-        AppViewModelFactory(appContext, database, repositorio, sesion, syncWorkScheduler)
-    }
+    // Se usa el repositorio que crea MainActivity (una sola base de datos)
+    val factory = remember { AppViewModelFactory(repositorio, sesion) }
 
     val gastosViewModel: GastosViewModel = viewModel(factory = factory)
     val presupuestosViewModel: PresupuestosViewModel = viewModel(factory = factory)
     val gruposViewModel: GruposViewModel = viewModel(factory = factory)
     val perfilViewModel: UsuariosViewModel = viewModel(factory = factory)
 
-    val misGruposUiState by gruposViewModel.misGrupos.collectAsStateWithLifecycle()
-    val grupoUiState by gruposViewModel.pantallaGrupo.collectAsStateWithLifecycle()
-    val sesionActual by perfilViewModel.sesionActual.collectAsStateWithLifecycle()
-    val usuarioUuidActual by perfilViewModel.usuarioUuidActual.collectAsStateWithLifecycle()
+    val gastos by gastosViewModel.gastos.collectAsStateWithLifecycle()
+    val totalIngresos by gastosViewModel.totalIngresos.collectAsStateWithLifecycle()
+    val tarjetasPago by perfilViewModel.tarjetas.collectAsStateWithLifecycle()
+    val usuarios by perfilViewModel.usuarios.collectAsStateWithLifecycle()
+    val gruposCompletos by gruposViewModel.gruposCompletos.collectAsStateWithLifecycle()
+    val grupoDetalleActual by gruposViewModel.grupoDetalleActual.collectAsStateWithLifecycle()
+    val usuarioActual by perfilViewModel.usuarioActual.collectAsStateWithLifecycle()
+    val idUsuarioActual by perfilViewModel.idUsuarioActual.collectAsStateWithLifecycle()
     val biometriaActiva by perfilViewModel.biometriaActiva.collectAsStateWithLifecycle()
-    val mensajeSyncPerfil by perfilViewModel.mensajeSync.collectAsStateWithLifecycle()
-    val mensajeSyncGastos by gastosViewModel.mensajeSync.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
-    var tieneCuentaHuella by remember { mutableStateOf(false) }
-
-    LaunchedEffect(sesionActual) {
-        tieneCuentaHuella = perfilViewModel.obtenerCuentaHuella() != null
-    }
-
-    LaunchedEffect(usuarioUuidActual) {
-        gastosViewModel.establecerUsuario(usuarioUuidActual)
-        presupuestosViewModel.establecerUsuario(usuarioUuidActual)
-        gruposViewModel.establecerUsuario(usuarioUuidActual)
-        if (usuarioUuidActual.isBlank() && topLevelRoutes.any { navController.currentDestination?.hasRoute(it::class) == true }) {
+    val idUsuarioHuella by perfilViewModel.idUsuarioHuella.collectAsStateWithLifecycle()
+    // Al iniciar o cerrar sesión, los datos personales cambian al nuevo usuario
+    LaunchedEffect(idUsuarioActual) {
+        gastosViewModel.establecerUsuario(idUsuarioActual)
+        presupuestosViewModel.establecerUsuario(idUsuarioActual)
+        // Si la sesión guardada ya no es válida, se regresa al login
+        if (idUsuarioActual == null && topLevelRoutes.any { navController.currentDestination?.hasRoute(it::class) == true }) {
             navController.navigate(Login) {
                 popUpTo(navController.graph.id) { inclusive = true }
             }
         }
     }
-
+    // Con la huella activa, al abrir la app con sesión se pide la huella antes de mostrar los datos
     var bloqueada by rememberSaveable {
-        mutableStateOf(perfilViewModel.sesionActual.value.estaAutenticado && perfilViewModel.biometriaActiva.value)
+        mutableStateOf(perfilViewModel.idUsuarioActual.value != null && perfilViewModel.biometriaActiva.value)
     }
     if (bloqueada) {
         BloqueoHuellaScreen(
             onDesbloquear = { bloqueada = false },
             onUsarPassword = {
+                // Se cierra la sesión para que entre con su correo y contraseña
                 perfilViewModel.cerrarSesion()
                 bloqueada = false
             }
         )
         return
     }
-
-    LaunchedEffect(mensajeSyncPerfil, mensajeSyncGastos) {
-        val mensaje = mensajeSyncGastos ?: mensajeSyncPerfil ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(mensaje)
-        if (mensajeSyncGastos != null) gastosViewModel.limpiarMensajeSync()
-        else perfilViewModel.limpiarMensajeSync()
-    }
-
-    val pantallaInicial: Any = remember { if (perfilViewModel.sesionActual.value.estaAutenticado) Inicio else Login }
+    // Con sesión guardada se abre directo en Inicio
+    val pantallaInicial: Any = remember { if (perfilViewModel.idUsuarioActual.value != null) Inicio else Login }
     val borradorRegistro by perfilViewModel.borrador.collectAsStateWithLifecycle()
     val borradorGrupo by gruposViewModel.borrador.collectAsStateWithLifecycle()
     val tiposGrupo by gruposViewModel.tiposGrupo.collectAsStateWithLifecycle()
+    val gastosGrupoActual by gruposViewModel.gastosGrupoActual.collectAsStateWithLifecycle()
     val gastoEditando by gastosViewModel.gastoSeleccionado.collectAsStateWithLifecycle()
-    val presupuestoUiState by presupuestosViewModel.pantallaPresupuesto.collectAsStateWithLifecycle()
-    val gastosRegistrados by gastosViewModel.gastos.collectAsStateWithLifecycle()
+    // Tarjeta que se abre en RegistrarTarjeta para editarla (null = tarjeta nueva)
     var tarjetaEditando by remember { mutableStateOf<TarjetaPago?>(null) }
+    val categoriasPresupuesto by presupuestosViewModel.categorias.collectAsStateWithLifecycle()
+    val configuracionPresupuesto by presupuestosViewModel.configuracion.collectAsStateWithLifecycle()
+    // Al registrar un gasto se ofrecen las categorías del presupuesto del usuario
+    val nombresCategoriasGasto = categoriasPresupuesto.map { it.nombre }.ifEmpty { categoriasGasto }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
@@ -156,7 +147,7 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
         currentDestination?.hasRoute(route::class) == true
     }
 
-    val darkTheme = LocalTemaOscuro.current
+    val darkTheme = isSystemInDarkTheme()
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
@@ -168,7 +159,6 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (shouldShow) {
                 NavBar(navController)
@@ -176,7 +166,7 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
         },
         topBar = {
             if (shouldShow) {
-                Header(navController, sesionActual.fotoUrl)
+                Header(navController, usuarioActual?.fotoPath)
             }
         }
     ) { innerPadding ->
@@ -192,6 +182,7 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
         val navigateToRegistroMovimiento = { navController.navigate(route = RegistrarMovimiento) }
         val navigateToPresupuesto = { navController.navigate(route = Presupuesto) }
         val navigateToGraficos = { navController.navigate(route = Graficos) }
+        // Tras iniciar sesión o registrarse se quitan Login/Registro del historial
         val entrarALaApp = {
             navController.navigate(Inicio) {
                 popUpTo<Login> { inclusive = true }
@@ -215,7 +206,7 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                         }
                     },
                     error = errorLogin,
-                    mostrarHuella = tieneCuentaHuella,
+                    mostrarHuella = idUsuarioHuella != null,
                     onHuellaCorrecta = {
                         perfilViewModel.iniciarSesionConHuella { error ->
                             errorLogin = error
@@ -226,22 +217,20 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
             }
             composable<Perfil> {
                 PerfilScreen(
-                    usuario = sesionActual,
+                    usuario = usuarioActual,
                     onCerrarSesion = {
                         perfilViewModel.cerrarSesion()
+                        // Se limpia todo el historial para que "atrás" no regrese a la app
                         navController.navigate(Login) {
                             popUpTo(navController.graph.id) { inclusive = true }
                         }
                     },
                     navigateToMetodosPago = navigateToMetodosPago,
-                    onFotoElegida = { ruta, resultado -> perfilViewModel.cambiarFotoPerfil(ruta, resultado) },
-                    onGuardarDatos = { nombre, paterno, materno, genero, fecha, resultado ->
-                        perfilViewModel.actualizarDatosPersonales(nombre, paterno, materno, genero, fecha, resultado)
-                    },
+                    onFotoElegida = perfilViewModel::cambiarFotoPerfil,
+                    onGuardarDatos = perfilViewModel::actualizarDatosPersonales,
                     onCambiarPassword = perfilViewModel::cambiarPassword,
                     biometriaActiva = biometriaActiva,
-                    onCambiarBiometria = perfilViewModel::cambiarBiometria,
-                    onCambiarTemaOscuro = perfilViewModel::cambiarTemaOscuro
+                    onCambiarBiometria = perfilViewModel::cambiarBiometria
                 )
             }
             composable<Register> {
@@ -289,30 +278,31 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                 )
             }
             composable<Inicio> {
-                val uiState by gastosViewModel.pantallaPrincipal.collectAsStateWithLifecycle()
                 PrincipalScreen(
-                    uiState = uiState,
-                    presupuestoMensual = presupuestoUiState.configuracion.ingresoMensual,
+                    gastos = gastos,
+                    totalIngresos = totalIngresos,
                     onNavigateToRegistroGasto = navigateToRegistroMovimiento,
                     onNavigateToHistorial = navigateToHistorial
                 )
             }
             composable<Presupuesto> {
-                val uiState by presupuestosViewModel.pantallaPresupuesto.collectAsStateWithLifecycle()
                 PresupuestoScreen(
-                    uiState = uiState,
+                    innerPadding = PaddingValues(),
+                    categorias = categoriasPresupuesto,
+                    configuracion = configuracionPresupuesto,
                     onGuardarConfiguracion = presupuestosViewModel::guardarConfiguracion,
-                    onActualizarLimite = presupuestosViewModel::actualizarLimite
+                    onActualizarLimite = presupuestosViewModel::actualizarLimite,
+                    onCrearCategoria = presupuestosViewModel::crearCategoria,
+                    onEliminarCategoria = presupuestosViewModel::eliminarCategoria
                 )
             }
             composable<MetodosPago> {
-                val tarjetas by perfilViewModel.tarjetas.collectAsStateWithLifecycle()
                 MetodosPagoScreen(
-                    tarjetas = tarjetas,
                     onRegistrarTarjeta = {
                         tarjetaEditando = null
                         navController.navigate(RegistrarTarjeta)
                     },
+                    tarjetas = tarjetasPago,
                     onEditarTarjeta = { tarjeta ->
                         tarjetaEditando = tarjeta
                         navController.navigate(RegistrarTarjeta)
@@ -341,17 +331,13 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                 )
             }
             composable<RegistrarMovimiento> {
-                val tarjetas by perfilViewModel.tarjetas.collectAsStateWithLifecycle()
                 RegistroGastoScreen(
                     innerPadding = PaddingValues(),
-                    tarjetasDisponibles = tarjetas,
-                    gastoInicial = null,
-                    presupuestoMensual = presupuestoUiState.configuracion.ingresoMensual,
-                    gastosRegistrados = gastosRegistrados,
-                    onAgregarTarjeta = {
-                        tarjetaEditando = null
-                        navController.navigate(RegistrarTarjeta)
-                    },
+                    onNavigateToPerfil = navigateToPerfil,
+                    onNavigateToPrincipal = navigateToPrincipal,
+                    onNavigateToPresupuesto = navigateToPresupuesto,
+                    tarjetasDisponibles = tarjetasPago,
+                    categoriasDeGasto = nombresCategoriasGasto,
                     onGuardar = { gasto, categoria ->
                         gastosViewModel.registrarMovimiento(gasto, categoria)
                         navController.popBackStack()
@@ -359,14 +345,8 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                 )
             }
             composable<Historial> {
-                val uiState by gastosViewModel.pantallaHistorial.collectAsStateWithLifecycle()
                 HistorialScreen(
-                    innerPadding = PaddingValues(),
-                    uiState = uiState,
-                    onBusquedaChange = gastosViewModel::actualizarBusquedaHistorial,
-                    onFiltroChange = gastosViewModel::actualizarFiltroHistorial,
-                    onNavigateToPerfil = navigateToPerfil,
-                    onNavigateToGraficos = navigateToGraficos,
+                    innerPadding, gastos, navigateToPerfil, navigateToGraficos,
                     onEditarGasto = { gasto ->
                         gastosViewModel.seleccionarGasto(gasto)
                         navController.navigate(EditarMovimiento)
@@ -375,18 +355,12 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                 )
             }
             composable<EditarMovimiento> {
-                val tarjetas by perfilViewModel.tarjetas.collectAsStateWithLifecycle()
                 gastoEditando?.let { gasto ->
                     RegistroGastoScreen(
                         innerPadding = PaddingValues(),
-                        tarjetasDisponibles = tarjetas,
+                        tarjetasDisponibles = tarjetasPago,
+                        categoriasDeGasto = nombresCategoriasGasto,
                         gastoInicial = gasto,
-                        presupuestoMensual = presupuestoUiState.configuracion.ingresoMensual,
-                        gastosRegistrados = gastosRegistrados,
-                        onAgregarTarjeta = {
-                            tarjetaEditando = null
-                            navController.navigate(RegistrarTarjeta)
-                        },
                         onGuardar = { gastoEditado, _ ->
                             gastosViewModel.actualizarGasto(gastoEditado)
                             navController.popBackStack()
@@ -395,20 +369,30 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                 }
             }
             composable<Graficos> {
-                val uiState by gastosViewModel.pantallaGraficos.collectAsStateWithLifecycle()
-                GraficosScreen(
-                    innerPadding = PaddingValues(),
-                    uiState = uiState,
-                    onFiltroChange = gastosViewModel::actualizarFiltroGraficos,
-                    onNavigateToPerfil = navigateToPerfil,
-                    onNavigateToGraficos = navigateToGraficos
-                )
+                GraficosScreen(innerPadding, gastos, navigateToPerfil, navigateToGraficos, categoriasPresupuesto)
             }
             composable<MyGroups> {
                 var mostrarUnirse by remember { mutableStateOf(false) }
                 var errorUnirse by remember { mutableStateOf<String?>(null) }
+                // Solo los grupos de los que el usuario con sesión es miembro
+                val misGrupos = gruposCompletos.filter { grupo ->
+                    grupo.miembros.any { it.id == usuarioActual?.id }
+                }
+                val deudasDeMisGrupos = misGrupos.flatMap { it.deudas }
                 MyGroupScreen(
-                    uiState = misGruposUiState,
+                    grupos = misGrupos.map { it.grupo },
+                    totalTeDeben = deudasDeMisGrupos.filter { it.idAcreedor == usuarioActual?.id }.sumOf { it.monto },
+                    totalDebes = deudasDeMisGrupos.filter { it.idUsuario == usuarioActual?.id }.sumOf { it.monto },
+                    // Por grupo: lo que me deben menos lo que debo
+                    saldosPorGrupo = misGrupos.associate { g ->
+                        g.grupo.id to (g.deudas.filter { it.idAcreedor == usuarioActual?.id }.sumOf { it.monto } -
+                            g.deudas.filter { it.idUsuario == usuarioActual?.id }.sumOf { it.monto })
+                    },
+                    miembrosPorGrupo = misGrupos.associate { g -> g.grupo.id to g.miembros },
+                    ultimoGastoPorGrupo = misGrupos.mapNotNull { g ->
+                        g.gastos.maxWithOrNull(compareBy<Gasto>({ it.fecha }, { it.id }))?.let { g.grupo.id to it.nombre }
+                    }.toMap(),
+                    idUsuarioActual = usuarioActual?.id,
                     onCreateGroupClick = {
                         navController.navigate(CreateEditGroup)
                     },
@@ -425,15 +409,11 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                     UnirseGrupoDialog(
                         error = errorUnirse,
                         onUnirse = { codigo ->
-                            if (usuarioUuidActual.isBlank()) {
+                            val idUsuario = usuarioActual?.id
+                            if (idUsuario == null) {
                                 errorUnirse = "Inicia sesión para unirte a un grupo."
                             } else {
-                                gruposViewModel.unirseConCodigo(
-                                    codigo = codigo,
-                                    nombreUsuario = sesionActual.nombre.ifBlank { "Usuario" },
-                                    usuarioUuid = usuarioUuidActual,
-                                    fotoUsuario = sesionActual.fotoUrl
-                                ) { error ->
+                                gruposViewModel.unirseConCodigo(codigo, idUsuario) { error ->
                                     errorUnirse = error
                                     if (error == null) {
                                         mostrarUnirse = false
@@ -447,17 +427,11 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                 }
             }
             composable<InfoGrupo> {
-                grupoUiState.detalle?.let { detalle ->
+                grupoDetalleActual?.let { detalle ->
                     InfoGrupoScreen(
                         detalle = detalle,
-                        gastos = grupoUiState.gastos,
-                        idMiembroActual = grupoUiState.idMiembroActual,
-                        usuarioUuidActual = grupoUiState.usuarioUuidActual,
-                        deudaPendiente = grupoUiState.deudaPendiente,
-                        consumoPorMiembro = grupoUiState.consumoPorMiembro,
-                        totalGastado = grupoUiState.totalGastado,
-                        ultimoGasto = grupoUiState.ultimoGasto,
-                        categoriasDisponibles = grupoUiState.categoriasDisponibles,
+                        gastos = gastosGrupoActual,
+                        idUsuarioActual = usuarioActual?.id,
                         modifier = Modifier,
                         onAñadirGasto = { navController.navigate(AñadirGasto) },
                         onLiquidarCuentas = { navController.navigate(SettleGroupAccounts) },
@@ -465,7 +439,7 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                             gruposViewModel.actualizarGrupo(detalle.grupo.copy(nombre = nombre, descripcion = descripcion))
                         },
                         onSalirGrupo = {
-                            grupoUiState.idMiembroActual?.let { gruposViewModel.eliminarMiembro(it) }
+                            usuarioActual?.id?.let { gruposViewModel.eliminarMiembro(detalle.grupo.id, it) }
                             navController.popBackStack()
                         },
                         onEliminarGrupo = {
@@ -473,10 +447,7 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                             navController.popBackStack()
                         },
                         onActualizarPresupuesto = { nuevoLimite ->
-                            gruposViewModel.actualizarPresupuesto(detalle.grupo.id, nuevoLimite)
-                        },
-                        onAgregarIntegrante = { nombre ->
-                            gruposViewModel.agregarMiembroOffline(detalle.grupo.id, nombre)
+                            detalle.presupuesto?.let { presupuestosViewModel.actualizarLimite(it, nuevoLimite) }
                         }
                     )
                 }
@@ -493,7 +464,7 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                         navController.navigate(CompleteGroupData)
                     },
                     onCancel = {
-                        gruposViewModel.guardarFotoBorrador(null)
+                        gruposViewModel.guardarFotoBorrador(null)// esto borra la foto si se cancela
                         navController.popBackStack()
                     }
                 )
@@ -502,19 +473,10 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                 CompleteGroupDataScreen(
                     nombreGrupo = borradorGrupo.nombre,
                     tipoGrupo = borradorGrupo.tipo,
-                    nombreUsuarioActual = sesionActual.nombre,
-                    fotoUsuarioActual = sesionActual.fotoUrl,
-                    onCrearGrupo = { presupuesto, descripcion, esOnline, participantesOffline ->
-                        if (usuarioUuidActual.isNotBlank()) {
-                            gruposViewModel.crearGrupoDesdeBorrador(
-                                presupuesto = presupuesto,
-                                descripcion = descripcion,
-                                creadorUuid = usuarioUuidActual,
-                                creadorNombre = sesionActual.nombre.ifBlank { "Usuario" },
-                                creadorFoto = sesionActual.fotoUrl,
-                                esOnline = esOnline,
-                                participantesOffline = participantesOffline
-                            ) {
+                    onCrearGrupo = { presupuesto, descripcion ->
+                        val creador = usuarioActual
+                        if (creador != null) {
+                            gruposViewModel.crearGrupoDesdeBorrador(presupuesto, descripcion, creador) {
                                 navController.navigate(GroupCreatedSuccess) {
                                     popUpTo<CreateEditGroup> {
                                         inclusive = true
@@ -529,7 +491,8 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                 )
             }
             composable<GroupCreatedSuccess> {
-                grupoUiState.detalle?.let { grupoCreado ->
+                // crearGrupoDesdeBorrador deja seleccionado el grupo recién creado
+                grupoDetalleActual?.let { grupoCreado ->
                     GroupCreatedSuccessScreen(
                         group = grupoCreado.grupo,
                         miembros = grupoCreado.miembros,
@@ -545,11 +508,12 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                 }
             }
             composable<AñadirGasto> {
-                grupoUiState.detalle?.let { detalle ->
+                grupoDetalleActual?.let { detalle ->
                     AñadirGastoScreen(
                         nombreGrupo = detalle.grupo.nombre,
                         miembros = detalle.miembros,
-                        idMiembroActual = grupoUiState.idMiembroActual,
+                        categoriasPresupuesto = categoriasPresupuesto,
+                        idUsuarioActual = usuarioActual?.id,
                         onAñadirGasto = { gasto, idPagador ->
                             gruposViewModel.registrarGastoDeGrupo(
                                 gasto = gasto,
@@ -564,13 +528,13 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                 }
             }
             composable<SettleGroupAccounts> {
-                grupoUiState.detalle?.let { detalle ->
+                grupoDetalleActual?.let { detalle ->
                     SettleGroupAccountsScreen(
                         innerPadding = PaddingValues(),
                         nombreGrupo = detalle.grupo.nombre,
                         miembros = detalle.miembros,
                         deudas = detalle.deudas,
-                        idMiembroActual = grupoUiState.idMiembroActual,
+                        idUsuarioActual = usuarioActual?.id,
                         onConfirmarLiquidacion = { idQuienSalda, idQuienRecibe, monto, metodo, comprobantePath ->
                             gruposViewModel.liquidarDeuda(detalle.grupo.id, idQuienSalda, idQuienRecibe, monto, metodo, comprobantePath)
                             navController.popBackStack()
