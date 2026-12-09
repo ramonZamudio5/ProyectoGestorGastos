@@ -10,7 +10,6 @@ import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.POST
 import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.request.ActualizarPerfilRequest
-import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.request.CambiarPasswordRequest
 import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.response.ArchivoResponse
 import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.response.PerfilResponse
 
@@ -20,9 +19,6 @@ interface UsuariosApi {
 
     @PUT("api/usuarios/perfil")
     suspend fun actualizarPerfil(@Body request: ActualizarPerfilRequest): Response<PerfilResponse>
-
-    @PUT("api/usuarios/password")
-    suspend fun cambiarPassword(@Body request: CambiarPasswordRequest): Response<Unit>
 
     @Multipart
     @POST("api/archivos/perfil")

@@ -73,11 +73,10 @@ class PresupuestosViewModel(
 
     fun guardarConfiguracion(configuracion: ConfiguracionPresupuesto) {
         val uuid = _usuarioUuid.value
-        val configFinal = if (configuracion.usuarioUuid.isBlank() && uuid.isNotBlank()) {
-            configuracion.copy(usuarioUuid = uuid)
-        } else {
-            configuracion
-        }
+        val configFinal = configuracion.copy(
+            usuarioUuid = if (configuracion.usuarioUuid.isBlank() && uuid.isNotBlank()) uuid else configuracion.usuarioUuid,
+            porcentajeAlerta = if (configuracion.porcentajeAlerta < 1) 80 else configuracion.porcentajeAlerta.coerceIn(1, 100)
+        )
         viewModelScope.launch {
             repository.guardarConfiguracionPresupuesto(configFinal)
             syncWorkScheduler.programarSincronizacion()

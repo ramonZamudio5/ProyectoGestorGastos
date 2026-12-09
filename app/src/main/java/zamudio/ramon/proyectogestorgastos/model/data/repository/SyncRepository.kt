@@ -25,8 +25,10 @@ import okhttp3.RequestBody.Companion.asRequestBody
 import java.io.IOException
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 sealed interface ResultadoSync {
     data class Exito(val subidos: Int, val bajados: Int) : ResultadoSync
@@ -51,8 +53,8 @@ class SyncRepository(
 
     suspend fun sincronizar(): ResultadoSync = syncMutex.withLock {
         val usuarioUuid = sesion.obtenerUuidActual()
-        val token = sesion.obtenerTokenActual()
-        if (usuarioUuid.isNullOrBlank() || token.isNullOrBlank() || token == SessionDataStore.TOKEN_BIOMETRICO_LOCAL) {
+        val firebaseUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+        if (usuarioUuid.isNullOrBlank() || firebaseUser == null) {
             return@withLock ResultadoSync.SinSesion
         }
 
@@ -276,8 +278,9 @@ class SyncRepository(
         val respuesta = archivosApi.obtenerComprobante(gastoUuid, versionId)
         if (respuesta.code() == 404) return null
         if (!respuesta.isSuccessful) throw ErrorHttpSync(respuesta.code(), "al descargar el comprobante")
-        val bytes = respuesta.body()?.bytes()
+        val body = respuesta.body()
             ?: throw IOException("La API devolvió vacío el comprobante")
+        val bytes = withContext(Dispatchers.IO) { body.bytes() }
         return ImagenesLocales.guardarDesdeBytes(context, bytes)
             ?: throw IOException("No se pudo guardar el comprobante descargado")
     }
@@ -338,7 +341,7 @@ class SyncRepository(
         ingresoMensual = configuracion.ingresoMensual,
         gastosFijos = configuracion.gastosFijos,
         alertaActiva = configuracion.alertaActiva,
-        porcentajeAlerta = configuracion.porcentajeAlerta,
+        porcentajeAlerta = if (configuracion.porcentajeAlerta < 1) 80 else configuracion.porcentajeAlerta.coerceIn(1, 100),
         modoCantidadFija = configuracion.modoCantidadFija,
         actualizadoEn = configuracion.updatedAt
     )

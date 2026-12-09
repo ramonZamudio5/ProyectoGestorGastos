@@ -57,7 +57,7 @@ class AppViewModelFactory(
                 UsuariosViewModel(
                     repository,
                     sesion,
-                    AuthRepository(apiClient.authApi),
+                    AuthRepository(apiClient.authApi, apiClient.usuariosApi),
                     UsuariosRemoteRepository(context.applicationContext, apiClient.usuariosApi, apiClient.archivosApi),
                     syncRepository,
                     syncWorkScheduler

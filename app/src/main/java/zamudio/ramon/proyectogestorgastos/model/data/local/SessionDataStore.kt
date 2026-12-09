@@ -10,8 +10,12 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
@@ -19,8 +23,8 @@ import java.time.LocalDate
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "sesion_usuario_prefs")
 
 data class SesionUsuario(
-    val token: String = "",
     val usuarioUuid: String = "",
+    val firebaseUid: String = "",
     val nombre: String = "",
     val correo: String = "",
     val fotoUrl: String? = null,
@@ -33,18 +37,20 @@ data class SesionUsuario(
     val apellidoMaterno: String = ""
 ){
     val estaAutenticado: Boolean
-        get() = token.isNotBlank() && usuarioUuid.isNotBlank()
+        get() {
+            val firebaseUsuario = FirebaseAuth.getInstance().currentUser
+            return firebaseUsuario != null &&
+                    firebaseUsuario.uid == firebaseUid &&
+                    firebaseUid.isNotBlank() &&
+                    usuarioUuid.isNotBlank()
+        }
 }
 
 class SessionDataStore(private val context: Context){
 
-    companion object {
-        const val TOKEN_BIOMETRICO_LOCAL = "token_biometrico_local"
-    }
-
     private object Keys {
-        val TOKEN = stringPreferencesKey("auth_token")
         val USUARIO_UUID = stringPreferencesKey("usuario_uuid")
+        val FIREBASE_UID = stringPreferencesKey("firebase_uid")
         val NOMBRE = stringPreferencesKey("nombre")
         val CORREO = stringPreferencesKey("correo")
         val FOTO_URL = stringPreferencesKey("foto_url")
@@ -54,36 +60,44 @@ class SessionDataStore(private val context: Context){
         val BIOMETRIA_ACTIVA = booleanPreferencesKey("biometria_activa")
         val TEMA_OSCURO = booleanPreferencesKey("tema_oscuro")
 
-        /*
-        Voy a explicarlo de q mejor esto por si no la entienden, solo sirve para recordar que cuenta abrir con la biometría
-         */
         val HUELLA_USUARIO_UUID = stringPreferencesKey("huella_usuario_uuid")
         fun claveUltimoSync(usuarioUuid: String) = longPreferencesKey("ultimo_sync_$usuarioUuid")
         val HUELLA_NOMBRE = stringPreferencesKey("huella_nombre")
     }
 
-    val sesionFlow: Flow<SesionUsuario> = context.dataStore.data
-        .catch { exception ->
-            if (exception is IOException) emit(emptyPreferences())
-            else throw exception
+    private val firebaseAuthFlow: Flow<String?> = callbackFlow {
+        val auth = FirebaseAuth.getInstance()
+        val listener = FirebaseAuth.AuthStateListener { fireAuth ->
+            trySend(fireAuth.currentUser?.uid)
         }
-        .map { prefs ->
-            val uuid = prefs[Keys.USUARIO_UUID].orEmpty()
-            SesionUsuario(
-                token = prefs[Keys.TOKEN].orEmpty(),
-                usuarioUuid = uuid,
-                nombre = prefs[Keys.NOMBRE].orEmpty(),
-                correo = prefs[Keys.CORREO].orEmpty(),
-                fotoUrl = prefs[Keys.FOTO_URL],
-                biometriaActiva = prefs[Keys.BIOMETRIA_ACTIVA] ?: false,
-                temaOscuro = prefs[Keys.TEMA_OSCURO] ?: false,
-                genero = prefs[claveGenero(uuid)].orEmpty(),
-                fechaNacimiento = prefs[claveFechaNacimiento(uuid)]?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
-                nombrePila = prefs[Keys.NOMBRE_PILA].orEmpty(),
-                apellidoPaterno = prefs[Keys.APELLIDO_PATERNO].orEmpty(),
-                apellidoMaterno = prefs[Keys.APELLIDO_MATERNO].orEmpty()
-            )
-        }
+        auth.addAuthStateListener(listener)
+        awaitClose { auth.removeAuthStateListener(listener) }
+    }
+
+    val sesionFlow: Flow<SesionUsuario> = combine(
+        context.dataStore.data,
+        firebaseAuthFlow
+    ) { prefs, _ ->
+        val uuid = prefs[Keys.USUARIO_UUID].orEmpty()
+        val storedFirebaseUid = prefs[Keys.FIREBASE_UID].orEmpty()
+        SesionUsuario(
+            usuarioUuid = uuid,
+            firebaseUid = storedFirebaseUid,
+            nombre = prefs[Keys.NOMBRE].orEmpty(),
+            correo = prefs[Keys.CORREO].orEmpty(),
+            fotoUrl = prefs[Keys.FOTO_URL],
+            biometriaActiva = prefs[Keys.BIOMETRIA_ACTIVA] ?: false,
+            temaOscuro = prefs[Keys.TEMA_OSCURO] ?: false,
+            genero = prefs[claveGenero(uuid)].orEmpty(),
+            fechaNacimiento = prefs[claveFechaNacimiento(uuid)]?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+            nombrePila = prefs[Keys.NOMBRE_PILA].orEmpty(),
+            apellidoPaterno = prefs[Keys.APELLIDO_PATERNO].orEmpty(),
+            apellidoMaterno = prefs[Keys.APELLIDO_MATERNO].orEmpty()
+        )
+    }.catch { exception ->
+        if (exception is IOException) emit(SesionUsuario())
+        else throw exception
+    }
 
     private fun claveGenero(usuarioUuid: String) = stringPreferencesKey("genero_$usuarioUuid")
 
@@ -110,8 +124,8 @@ class SessionDataStore(private val context: Context){
 
     //Guarda los datos después del login o registro a la api
     suspend fun guardarSesion(
-        token: String,
         usuarioUuid: String,
+        firebaseUid: String,
         nombre: String,
         correo: String,
         fotoUrl: String? = null,
@@ -120,8 +134,8 @@ class SessionDataStore(private val context: Context){
         apellidoMaterno: String? = null
     ) {
         context.dataStore.edit { prefs ->
-            prefs[Keys.TOKEN] = token
             prefs[Keys.USUARIO_UUID] = usuarioUuid
+            prefs[Keys.FIREBASE_UID] = firebaseUid
             prefs[Keys.NOMBRE] = nombre
             prefs[Keys.CORREO] = correo
             if (fotoUrl != null) prefs[Keys.FOTO_URL] = fotoUrl else prefs.remove(Keys.FOTO_URL)
@@ -190,13 +204,9 @@ class SessionDataStore(private val context: Context){
         return if (!uuid.isNullOrBlank()) uuid to nombre.orEmpty() else null
     }
 
-    suspend fun obtenerTokenActual(): String? =
-        context.dataStore.data.first()[Keys.TOKEN]?.takeIf { it.isNotBlank() }
-
     suspend fun obtenerUuidActual(): String? =
         context.dataStore.data.first()[Keys.USUARIO_UUID]?.takeIf { it.isNotBlank() }
 
-    //cierra la sesion, borra el jwt, deja la huella usuario uuid y el tema oscuro para cuando vuelva a iniciar sesion con la cuenta
     suspend fun obtenerUltimoSync(usuarioUuid: String): Long? =
         context.dataStore.data.first()[Keys.claveUltimoSync(usuarioUuid)]
 
@@ -206,8 +216,8 @@ class SessionDataStore(private val context: Context){
 
     suspend fun cerrarSesion() {
         context.dataStore.edit { prefs ->
-            prefs.remove(Keys.TOKEN)
             prefs.remove(Keys.USUARIO_UUID)
+            prefs.remove(Keys.FIREBASE_UID)
             prefs.remove(Keys.NOMBRE)
             prefs.remove(Keys.CORREO)
             prefs.remove(Keys.FOTO_URL)

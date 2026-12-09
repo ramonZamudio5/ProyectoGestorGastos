@@ -1,6 +1,8 @@
 package zamudio.ramon.proyectogestorgastos.model.data.remote
 
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.tasks.await
 import kotlinx.serialization.json.Json
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
@@ -11,6 +13,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import zamudio.ramon.proyectogestorgastos.model.data.local.SessionDataStore
 import java.util.concurrent.TimeUnit
 import zamudio.ramon.proyectogestorgastos.BuildConfig
+import java.io.IOException
 
 class ApiClient(private val sesion: SessionDataStore){
     companion object{
@@ -21,18 +24,28 @@ class ApiClient(private val sesion: SessionDataStore){
 
     }
     private val tokenInterceptor = Interceptor { chain ->
-        val token = runBlocking { sesion.obtenerTokenActual() }
-        val request = if (token != null) {
-            chain.request().newBuilder()
-                .header("Authorization", "Bearer $token")
-                .build()
-        } else {
-            chain.request()
-        }
-        chain.proceed(request)
+        val usuario = FirebaseAuth.getInstance().currentUser
+            ?: throw IOException("Inicia sesión para continuar")
+
+        val token = try {
+            runBlocking { usuario.getIdToken(false).await().token }
+        } catch (e: Exception) {
+            throw IOException("No se pudo obtener la credencial de Firebase", e)
+        } ?: throw IOException("Firebase devolvió una credencial vacía")
+
+        val peticion = chain.request().newBuilder()
+            .header("Authorization", "Bearer $token")
+            .build()
+
+        chain.proceed(peticion)
     }
     private val logging = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BODY
+        redactHeader("Authorization")
+        level = if (BuildConfig.DEBUG) {
+            HttpLoggingInterceptor.Level.BASIC
+        } else {
+            HttpLoggingInterceptor.Level.NONE
+        }
     }
 
     private val okHttp = OkHttpClient.Builder()

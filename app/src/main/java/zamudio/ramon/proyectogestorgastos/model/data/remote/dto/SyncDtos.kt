@@ -1,5 +1,7 @@
 package zamudio.ramon.proyectogestorgastos.model.data.remote.dto
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.TipoPago
@@ -70,11 +72,15 @@ data class LimiteDto(
 )
 
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 data class ConfiguracionDto(
     val ingresoMensual: Double,
     val gastosFijos: Double,
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val alertaActiva: Boolean = true,
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val porcentajeAlerta: Int = 80,
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val modoCantidadFija: Boolean = true,
     val actualizadoEn: Long? = null
 )

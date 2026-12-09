@@ -12,7 +12,6 @@ import zamudio.ramon.proyectogestorgastos.model.data.remote.UsuariosApi
 import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.response.ErrorResponse
 import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.response.PerfilResponse
 import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.request.ActualizarPerfilRequest
-import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.request.CambiarPasswordRequest
 import java.io.IOException
 
 class UsuariosRemoteRepository(
@@ -42,15 +41,7 @@ class UsuariosRemoteRepository(
         Result.failure(Exception("El servidor respondió algo inesperado."))
     }
 
-    suspend fun cambiarPassword(actual: String, nueva: String): Result<Unit> = try {
-        val respuesta = usuariosApi.cambiarPassword(CambiarPasswordRequest(actual, nueva))
-        if (respuesta.isSuccessful) Result.success(Unit)
-        else Result.failure(Exception(mensajeError(respuesta.code(), respuesta.errorBody()?.string())))
-    } catch (e: IOException) {
-        Result.failure(Exception("No se pudo conectar con el servidor."))
-    } catch (e: SerializationException) {
-        Result.failure(Exception("El servidor respondió algo inesperado."))
-    }
+
 
     suspend fun subirFotoPerfil(rutaLocal: String): Result<String> {
         return try {

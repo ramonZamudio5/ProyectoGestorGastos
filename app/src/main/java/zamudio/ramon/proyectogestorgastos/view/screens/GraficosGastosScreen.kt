@@ -41,7 +41,7 @@ fun GraficosScreen(
             Spacer(Modifier.size(10.dp))
             BannerPromedioDiario(uiState.promedioDiario)
             Spacer(Modifier.size(10.dp))
-            ColumnaGastosVSEstimado(uiState.categorias)
+            ColumnaGastosVSEstimado(uiState.categoriasVsPresupuesto)
         }
     }
 }

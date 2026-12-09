@@ -1,9 +1,11 @@
 package zamudio.ramon.proyectogestorgastos.viewmodel
 
-import zamudio.ramon.proyectogestorgastos.model.domain.erroresPassword
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.auth.EmailAuthProvider
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -13,17 +15,24 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import retrofit2.HttpException
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
+import zamudio.ramon.proyectogestorgastos.model.data.local.ImagenesLocales
 import zamudio.ramon.proyectogestorgastos.model.data.local.SesionUsuario
 import zamudio.ramon.proyectogestorgastos.model.data.local.SessionDataStore
-import zamudio.ramon.proyectogestorgastos.model.data.local.ImagenesLocales
+import zamudio.ramon.proyectogestorgastos.model.data.remote.ApiClient
+import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.request.ActualizarPerfilRequest
+import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.request.CompletarPerfilRequest
+import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.response.ErrorResponse
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AuthRepository
-import zamudio.ramon.proyectogestorgastos.model.data.repository.UsuariosRemoteRepository
-import zamudio.ramon.proyectogestorgastos.model.data.remote.dto.request.ActualizarPerfilRequest
-import zamudio.ramon.proyectogestorgastos.model.data.repository.SyncRepository
+import zamudio.ramon.proyectogestorgastos.model.data.repository.ErrorCreacionCuentaFirebase
 import zamudio.ramon.proyectogestorgastos.model.data.repository.ResultadoSync
+import zamudio.ramon.proyectogestorgastos.model.data.repository.SyncRepository
+import zamudio.ramon.proyectogestorgastos.model.data.repository.UsuariosRemoteRepository
 import zamudio.ramon.proyectogestorgastos.model.data.sync.SyncWorkScheduler
+import zamudio.ramon.proyectogestorgastos.model.domain.erroresPassword
 import java.time.LocalDate
 
 /** Datos que se van juntando en los 3 pasos del registro antes de crear la cuenta. */
@@ -73,6 +82,8 @@ class UsuariosViewModel(
     val temaOscuro: StateFlow<Boolean> = sessionDataStore.temaOscuroFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    private val _perfilPendiente = MutableStateFlow(false)
+    val perfilPendiente: StateFlow<Boolean> = _perfilPendiente.asStateFlow()
 
     /** Devuelve null si entró, o el mensaje de error a mostrar. */
     fun iniciarSesion(correo: String, password: String, onResultado: (String?) -> Unit) {
@@ -82,25 +93,39 @@ class UsuariosViewModel(
             return
         }
         viewModelScope.launch {
-            val r = authRepository.login(correoLimpio, password)
-                .getOrElse { onResultado(it.message); return@launch }
+            try {
+                val perfil = authRepository.login(correoLimpio, password)
+                val firebaseUid = FirebaseAuth.getInstance().currentUser?.uid ?: ""
+                val usuarioUuid = perfil.id
 
-            sessionDataStore.guardarSesion(
-                token = r.token,
-                usuarioUuid = r.usuarioId,
-                nombre = r.nombre,
-                correo = r.correo,
-                fotoUrl = null,
-                nombrePila = r.nombrePila,
-                apellidoPaterno = r.apellidoPaterno,
-                apellidoMaterno = r.apellidoMaterno
-            )
-            usuariosRemoteRepository.descargarFotoPerfil(r.fotoUrl).getOrNull()?.let { fotoLocal ->
-                sessionDataStore.actualizarPerfil(nombre = r.nombre, fotoUrl = fotoLocal)
+                sessionDataStore.guardarSesion(
+                    usuarioUuid = usuarioUuid,
+                    firebaseUid = firebaseUid,
+                    nombre = perfil.nombre,
+                    correo = perfil.correo,
+                    fotoUrl = perfil.fotoUrl,
+                    nombrePila = perfil.nombre,
+                    apellidoPaterno = perfil.apellidoPaterno,
+                    apellidoMaterno = perfil.apellidoMaterno
+                )
+                usuariosRemoteRepository.descargarFotoPerfil(perfil.fotoUrl).getOrNull()?.let { fotoLocal ->
+                    sessionDataStore.actualizarPerfil(nombre = perfil.nombre, fotoUrl = fotoLocal)
+                }
+                repository.prepararDatosDeUsuario(usuarioUuid)
+                _perfilPendiente.value = false
+                onResultado(null)
+                sincronizar()
+            } catch (e: HttpException) {
+                if (e.code() == 403) {
+                    _borrador.value = _borrador.value.copy(correo = correoLimpio)
+                    _perfilPendiente.value = true
+                    onResultado("Tu cuenta requiere completar la vinculación del perfil.")
+                } else {
+                    onResultado(obtenerMensajeError(e))
+                }
+            } catch (e: Exception) {
+                onResultado(obtenerMensajeError(e))
             }
-            repository.prepararDatosDeUsuario(r.usuarioId)
-            onResultado(null)
-            sincronizar()
         }
     }
 
@@ -116,20 +141,23 @@ class UsuariosViewModel(
 
     //Entra con el usuario que activo la huella. Devuelve null si entro, o el mensaje de error
     fun iniciarSesionConHuella(onResultado: (String?) -> Unit) {
+        val currentUser = FirebaseAuth.getInstance().currentUser
+        if (currentUser == null) {
+            onResultado("No hay una sesión activa de Firebase. Por favor inicia sesión con tu correo y contraseña.")
+            return
+        }
         viewModelScope.launch {
             val cuentaHuella = sessionDataStore.obtenerUsuarioHuella()
             if (cuentaHuella == null) {
                 onResultado("No hay ninguna cuenta vinculada con huella en este dispositivo.")
                 return@launch
             }
-            val (uuid, nombre) = cuentaHuella
-            //todo: ver para renovar el tokjen
-            sessionDataStore.guardarSesion(
-                token = SessionDataStore.TOKEN_BIOMETRICO_LOCAL,
-                usuarioUuid = uuid,
-                nombre = nombre,
-                correo = ""
-            )
+            val (uuid, _) = cuentaHuella
+            val firebaseUidActual = sesionActual.value.firebaseUid
+            if (currentUser.uid != firebaseUidActual && firebaseUidActual.isNotBlank()) {
+                onResultado("La sesión activa no coincide con la cuenta configurada para huella.")
+                return@launch
+            }
             repository.prepararDatosDeUsuario(uuid)
             onResultado(null)
         }
@@ -143,7 +171,11 @@ class UsuariosViewModel(
 
     fun cerrarSesion() {
         viewModelScope.launch {
+            FirebaseAuth.getInstance().signOut()
             sessionDataStore.cerrarSesion()
+            _borrador.value = BorradorRegistro()
+            _perfilPendiente.value = false
+            _mensajeSync.value = null
         }
     }
 
@@ -158,8 +190,7 @@ class UsuariosViewModel(
         viewModelScope.launch {
             _sincronizando.value = true
             _mensajeSync.value = when (val resultado = syncRepository.sincronizar()) {
-                is ResultadoSync.Exito ->
-                    "Sincronizado: ${resultado.subidos} enviados, ${resultado.bajados} recibidos"
+                is ResultadoSync.Exito -> null
                 ResultadoSync.SinSesion -> "Inicia sesión para sincronizar"
                 is ResultadoSync.Fallo -> {
                     if (resultado.reintentable) syncWorkScheduler.programarSincronizacion()
@@ -201,7 +232,6 @@ class UsuariosViewModel(
             onResultado("Ingresa un correo válido.")
             return
         }
-        //todo:validar si ya existe el correo (GET /api/auth/existe-correo)
         _borrador.value = _borrador.value.copy(
             correo = correoLimpio,
             fechaNacimiento = fechaNacimiento,
@@ -210,7 +240,7 @@ class UsuariosViewModel(
         onResultado(null)
     }
 
-    /** Paso 3: RegisterPasswordScreen. Crea el usuario en Room e inicia sesión. */
+    /** Paso 3: RegisterPasswordScreen. Crea el usuario en Firebase y completa perfil en API. */
     fun registrarUsuario(password: String, onResultado: (String?) -> Unit) {
         val datos = _borrador.value
         if (datos.nombreCompleto.isBlank() || datos.correo.isBlank() || datos.fechaNacimiento == null) {
@@ -223,35 +253,119 @@ class UsuariosViewModel(
             return
         }
 
-        viewModelScope.launch {
-            val r = authRepository.registrar(
-                nombre = datos.nombre.trim(),
-                apellidoPaterno = datos.primerApellido.trim(),
-                apellidoMaterno = datos.segundoApellido.trim().ifBlank { null },
-                correo = datos.correo.trim().lowercase(),
-                password = password,
-                fechaNacimiento = datos.fechaNacimiento,
-                genero = datos.genero
-            ).getOrElse { onResultado(it.message); return@launch }
+        val completarReq = CompletarPerfilRequest(
+            nombre = datos.nombre.trim(),
+            apellidoPaterno = datos.primerApellido.trim(),
+            apellidoMaterno = datos.segundoApellido.trim().ifBlank { null },
+            fechaNacimiento = datos.fechaNacimiento.toString(),
+            genero = datos.genero
+        )
 
-            sessionDataStore.guardarSesion(
-                token = r.token,
-                usuarioUuid = r.usuarioId,
-                nombre = r.nombre,
-                correo = r.correo,
-                fotoUrl = null,
-                nombrePila = r.nombrePila,
-                apellidoPaterno = r.apellidoPaterno,
-                apellidoMaterno = r.apellidoMaterno
-            )
-            usuariosRemoteRepository.descargarFotoPerfil(r.fotoUrl).getOrNull()?.let { fotoLocal ->
-                sessionDataStore.actualizarPerfil(nombre = r.nombre, fotoUrl = fotoLocal)
+        viewModelScope.launch {
+            try {
+                authRepository.registrar(
+                    correo = datos.correo.trim().lowercase(),
+                    password = password,
+                    datos = completarReq
+                )
+            } catch (e: ErrorCreacionCuentaFirebase) {
+                // Solo se puede reintentar completar el perfil cuando Firebase sí creó la cuenta.
+                _perfilPendiente.value = false
+                onResultado(obtenerMensajeError(e.cause ?: e))
+                return@launch
+            } catch (e: HttpException) {
+                _perfilPendiente.value = true
+                onResultado(obtenerMensajeError(e))
+                return@launch
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _perfilPendiente.value = true
+                onResultado(obtenerMensajeError(e))
+                return@launch
             }
-            sessionDataStore.guardarGeneroYFechaNacimiento(r.usuarioId, datos.genero, datos.fechaNacimiento)
-            repository.prepararDatosDeUsuario(r.usuarioId)
+
+            // Firebase inicia sesión automáticamente al crear la cuenta. El usuario debe
+            // autenticarse desde la pantalla de login antes de entrar a la aplicación.
+            FirebaseAuth.getInstance().signOut()
+            sessionDataStore.cerrarSesion()
             _borrador.value = BorradorRegistro()
+            _perfilPendiente.value = false
             onResultado(null)
-            sincronizar()
+        }
+    }
+
+    /** Si Firebase creó la cuenta pero la API falló, reintenta completar el perfil sin pedir contraseña. */
+    fun completarPerfilPendiente(onResultado: (String?) -> Unit) {
+        val datos = _borrador.value
+        if (datos.nombreCompleto.isBlank() || datos.correo.isBlank() || datos.fechaNacimiento == null) {
+            onResultado("Faltan datos del perfil para completar el registro.")
+            return
+        }
+
+        val completarReq = CompletarPerfilRequest(
+            nombre = datos.nombre.trim(),
+            apellidoPaterno = datos.primerApellido.trim(),
+            apellidoMaterno = datos.segundoApellido.trim().ifBlank { null },
+            fechaNacimiento = datos.fechaNacimiento.toString(),
+            genero = datos.genero
+        )
+
+        viewModelScope.launch {
+            try {
+                val perfil = authRepository.completarPerfilPendiente(completarReq)
+                val firebaseUid = FirebaseAuth.getInstance().currentUser?.uid ?: ""
+                val usuarioUuid = perfil.id
+
+                sessionDataStore.guardarSesion(
+                    usuarioUuid = usuarioUuid,
+                    firebaseUid = firebaseUid,
+                    nombre = perfil.nombre,
+                    correo = perfil.correo,
+                    fotoUrl = perfil.fotoUrl,
+                    nombrePila = perfil.nombre,
+                    apellidoPaterno = perfil.apellidoPaterno,
+                    apellidoMaterno = perfil.apellidoMaterno
+                )
+                usuariosRemoteRepository.descargarFotoPerfil(perfil.fotoUrl).getOrNull()?.let { fotoLocal ->
+                    sessionDataStore.actualizarPerfil(nombre = perfil.nombre, fotoUrl = fotoLocal)
+                }
+                sessionDataStore.guardarGeneroYFechaNacimiento(usuarioUuid, datos.genero, datos.fechaNacimiento)
+                repository.prepararDatosDeUsuario(usuarioUuid)
+                _borrador.value = BorradorRegistro()
+                _perfilPendiente.value = false
+                onResultado(null)
+                sincronizar()
+            } catch (e: HttpException) {
+                onResultado(obtenerMensajeError(e))
+            } catch (e: Exception) {
+                onResultado(obtenerMensajeError(e))
+            }
+        }
+    }
+
+    private fun obtenerMensajeError(e: Throwable): String {
+        return when (e) {
+            is com.google.firebase.auth.FirebaseAuthUserCollisionException ->
+                "Este correo ya está registrado en Firebase. Intenta iniciar sesión con tu contraseña."
+            is com.google.firebase.auth.FirebaseAuthInvalidCredentialsException ->
+                "El correo o la contraseña no tienen un formato válido."
+            is com.google.firebase.auth.FirebaseAuthException ->
+                e.localizedMessage ?: "Error de autenticación (${e.errorCode})."
+            is HttpException -> {
+                val body = runCatching { e.response()?.errorBody()?.string() }.getOrNull()
+                if (!body.isNullOrBlank()) {
+                    val parsed = runCatching { ApiClient.json.decodeFromString(ErrorResponse.serializer(), body) }.getOrNull()
+                    parsed?.mensaje ?: parsed?.error ?: "Error del servidor (${e.code()})."
+                } else {
+                    when (e.code()) {
+                        403 -> "Falta completar la vinculación del perfil."
+                        409 -> "El servidor detectó un conflicto con los datos guardados."
+                        else -> "Error del servidor (${e.code()})."
+                    }
+                }
+            }
+            else -> e.message ?: "No se pudo conectar con el servidor."
         }
     }
 
@@ -268,7 +382,7 @@ class UsuariosViewModel(
         onResultado: (String?) -> Unit
     ) {
         val actual = sesionActual.value
-        if (!actual.estaAutenticado || actual.token == SessionDataStore.TOKEN_BIOMETRICO_LOCAL) {
+        if (!actual.estaAutenticado) {
             onResultado("Inicia sesión con tu contraseña para actualizar el perfil.")
             return
         }
@@ -306,8 +420,7 @@ class UsuariosViewModel(
     }
 
     fun cambiarPassword(actual: String, nueva: String, onResultado: (String?) -> Unit) {
-        if (!sesionActual.value.estaAutenticado ||
-            sesionActual.value.token == SessionDataStore.TOKEN_BIOMETRICO_LOCAL) {
+        if (!sesionActual.value.estaAutenticado) {
             onResultado("Vuelve a iniciar sesión.")
             return
         }
@@ -316,15 +429,34 @@ class UsuariosViewModel(
             onResultado("La nueva contraseña necesita " + errores.joinToString(", ") + ".")
             return
         }
+
         viewModelScope.launch {
-            val resultado = usuariosRemoteRepository.cambiarPassword(actual, nueva)
-            onResultado(resultado.exceptionOrNull()?.message)
+            val error = try {
+                actualizarContrasenaFirebase(actual, nueva)
+                null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                e.localizedMessage ?: "No se pudo cambiar la contraseña."
+            }
+            onResultado(error)
         }
+    }
+
+    //aqui esta lo de actualizar contra se me paso
+    private suspend fun actualizarContrasenaFirebase(actual: String, nueva: String) {
+        val usuario = FirebaseAuth.getInstance().currentUser
+            ?: error("Inicia sesión para continuar")
+        val correo = usuario.email ?: error("La cuenta no tiene correo")
+        val credencial = EmailAuthProvider.getCredential(correo, actual)
+
+        usuario.reauthenticate(credencial).await()
+        usuario.updatePassword(nueva).await()
     }
 
     fun cambiarFotoPerfil(localPath: String?, onResultado: (String?) -> Unit) {
         val actual = sesionActual.value
-        if (!actual.estaAutenticado || actual.token == SessionDataStore.TOKEN_BIOMETRICO_LOCAL) {
+        if (!actual.estaAutenticado) {
             onResultado("Inicia sesión con tu contraseña para cambiar la foto.")
             return
         }
