@@ -36,6 +36,7 @@ import zamudio.ramon.proyectogestorgastos.model.data.database.AppDatabase
 import zamudio.ramon.proyectogestorgastos.view.components.Header
 import zamudio.ramon.proyectogestorgastos.view.components.NavBar
 import zamudio.ramon.proyectogestorgastos.view.components.UnirseGrupoDialog
+import zamudio.ramon.proyectogestorgastos.view.components.huellaFuerteDisponible
 import zamudio.ramon.proyectogestorgastos.view.screens.AñadirGastoScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.CompleteGroupDataScreen
 import zamudio.ramon.proyectogestorgastos.view.screens.CreateEditGroupScreen
@@ -86,6 +87,7 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
     val navController = rememberNavController()
     val appContext = LocalContext.current.applicationContext
     val syncWorkScheduler = remember(appContext) { SyncWorkScheduler(appContext) }
+    val biometricHardwareReady = huellaFuerteDisponible(appContext)
     val factory = remember(database, repositorio, sesion, syncWorkScheduler) {
         AppViewModelFactory(appContext, database, repositorio, sesion, syncWorkScheduler)
     }
@@ -105,7 +107,7 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
     val snackbarHostState = remember { SnackbarHostState() }
     var tieneCuentaHuella by remember { mutableStateOf(false) }
 
-    LaunchedEffect(sesionActual) {
+    LaunchedEffect(sesionActual.usuarioUuid, biometriaActiva) {
         tieneCuentaHuella = perfilViewModel.obtenerCuentaHuella() != null
     }
 
@@ -219,9 +221,10 @@ fun Myapp(database: AppDatabase, repositorio: AppRepository, sesion: SessionData
                         }
                     },
                     error = errorLogin,
-                    mostrarHuella = tieneCuentaHuella,
-                    onHuellaCorrecta = {
-                        perfilViewModel.iniciarSesionConHuella { error ->
+                    mostrarHuella = tieneCuentaHuella && biometriaActiva && biometricHardwareReady,
+                    onPrepararHuella = perfilViewModel::prepararCifradoHuella,
+                    onHuellaCorrecta = { cipher ->
+                        perfilViewModel.iniciarSesionConHuella(cipher) { error ->
                             errorLogin = error
                             if (error == null) entrarALaApp()
                         }

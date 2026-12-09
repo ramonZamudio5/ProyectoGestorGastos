@@ -63,6 +63,8 @@ class SessionDataStore(private val context: Context){
         val HUELLA_USUARIO_UUID = stringPreferencesKey("huella_usuario_uuid")
         fun claveUltimoSync(usuarioUuid: String) = longPreferencesKey("ultimo_sync_$usuarioUuid")
         val HUELLA_NOMBRE = stringPreferencesKey("huella_nombre")
+        val HUELLA_IV = stringPreferencesKey("huella_credential_iv")
+        val HUELLA_CIPHERTEXT = stringPreferencesKey("huella_credential_ciphertext")
     }
 
     private val firebaseAuthFlow: Flow<String?> = callbackFlow {
@@ -172,21 +174,36 @@ class SessionDataStore(private val context: Context){
         }
     }
 
-    //activa o desactiva la biometria
-    suspend fun configurarBiometria(activa: Boolean) {
+    suspend fun guardarCredencialBiometrica(credencial: EncryptedBiometricCredential, nombre: String) {
         context.dataStore.edit { prefs ->
-            prefs[Keys.BIOMETRIA_ACTIVA] = activa
-            if (activa) {
-                val uuid = prefs[Keys.USUARIO_UUID]
-                val nombre = prefs[Keys.NOMBRE]
-                if (!uuid.isNullOrBlank()) {
-                    prefs[Keys.HUELLA_USUARIO_UUID] = uuid
-                    prefs[Keys.HUELLA_NOMBRE] = nombre.orEmpty()
-                }
-            } else {
-                prefs.remove(Keys.HUELLA_USUARIO_UUID)
-                prefs.remove(Keys.HUELLA_NOMBRE)
-            }
+            prefs[Keys.BIOMETRIA_ACTIVA] = true
+            prefs[Keys.HUELLA_USUARIO_UUID] = credencial.usuarioUuid
+            prefs[Keys.HUELLA_NOMBRE] = nombre
+            prefs[Keys.HUELLA_IV] = credencial.iv
+            prefs[Keys.HUELLA_CIPHERTEXT] = credencial.ciphertext
+        }
+    }
+
+    suspend fun obtenerCredencialBiometrica(): EncryptedBiometricCredential? {
+        val prefs = context.dataStore.data.first()
+        if (prefs[Keys.BIOMETRIA_ACTIVA] != true) return null
+        val uuid = prefs[Keys.HUELLA_USUARIO_UUID].orEmpty()
+        val iv = prefs[Keys.HUELLA_IV].orEmpty()
+        val ciphertext = prefs[Keys.HUELLA_CIPHERTEXT].orEmpty()
+        return if (uuid.isNotBlank() && iv.isNotBlank() && ciphertext.isNotBlank()) {
+            EncryptedBiometricCredential(uuid, iv, ciphertext)
+        } else {
+            null
+        }
+    }
+
+    suspend fun eliminarCredencialBiometrica() {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.BIOMETRIA_ACTIVA] = false
+            prefs.remove(Keys.HUELLA_USUARIO_UUID)
+            prefs.remove(Keys.HUELLA_NOMBRE)
+            prefs.remove(Keys.HUELLA_IV)
+            prefs.remove(Keys.HUELLA_CIPHERTEXT)
         }
     }
 
@@ -201,7 +218,11 @@ class SessionDataStore(private val context: Context){
         val prefs = context.dataStore.data.first()
         val uuid = prefs[Keys.HUELLA_USUARIO_UUID]
         val nombre = prefs[Keys.HUELLA_NOMBRE]
-        return if (!uuid.isNullOrBlank()) uuid to nombre.orEmpty() else null
+        val iv = prefs[Keys.HUELLA_IV]
+        val ciphertext = prefs[Keys.HUELLA_CIPHERTEXT]
+        return if (prefs[Keys.BIOMETRIA_ACTIVA] == true &&
+            !uuid.isNullOrBlank() && !iv.isNullOrBlank() && !ciphertext.isNullOrBlank()
+        ) uuid to nombre.orEmpty() else null
     }
 
     suspend fun obtenerUuidActual(): String? =

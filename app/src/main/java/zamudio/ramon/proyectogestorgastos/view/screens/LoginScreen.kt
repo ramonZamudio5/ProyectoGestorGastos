@@ -1,6 +1,6 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
-import zamudio.ramon.proyectogestorgastos.view.components.pedirHuella
+import zamudio.ramon.proyectogestorgastos.view.components.pedirHuellaCifrada
 import zamudio.ramon.proyectogestorgastos.view.components.BotonSecundario
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
@@ -48,6 +48,7 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.GroupFieldBackground
 import zamudio.ramon.proyectogestorgastos.ui.theme.OffBlack
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
+import javax.crypto.Cipher
 import zamudio.ramon.proyectogestorgastos.view.components.BotonPrincipal
 
 @Composable
@@ -58,7 +59,8 @@ fun LoginScreen(
     error: String? = null,
     // Solo se muestra si algún usuario activó la huella en este teléfono
     mostrarHuella: Boolean = false,
-    onHuellaCorrecta: () -> Unit = {}
+    onPrepararHuella: ((Cipher?) -> Unit) -> Unit = { it(null) },
+    onHuellaCorrecta: (Cipher) -> Unit = {}
 ) {
     val context = LocalContext.current
     var errorHuella by remember { mutableStateOf<String?>(null) }
@@ -156,7 +158,19 @@ fun LoginScreen(
                     Spacer(Modifier.height(8.dp))
                     BotonSecundario("Iniciar sesión con huella", {
                         errorHuella = null
-                        pedirHuella(context, onExito = onHuellaCorrecta, onError = { errorHuella = it })
+                        onPrepararHuella { cipher ->
+                            if (cipher == null) {
+                                errorHuella = "No se pudo preparar el inicio biométrico. Inicia sesión con tu contraseña."
+                            } else {
+                                pedirHuellaCifrada(
+                                    context = context,
+                                    cipher = cipher,
+                                    paraGuardar = false,
+                                    onExito = onHuellaCorrecta,
+                                    onError = { errorHuella = it }
+                                )
+                            }
+                        }
                     }, R.drawable.ic_fingerprint)
                 }
             }

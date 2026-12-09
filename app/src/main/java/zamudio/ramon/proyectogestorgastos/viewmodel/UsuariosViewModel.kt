@@ -19,6 +19,8 @@ import kotlinx.coroutines.tasks.await
 import retrofit2.HttpException
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.TarjetaPago
 import zamudio.ramon.proyectogestorgastos.model.data.local.ImagenesLocales
+import zamudio.ramon.proyectogestorgastos.model.data.local.BiometricCredentialCipher
+import zamudio.ramon.proyectogestorgastos.model.data.local.BiometricLoginCredential
 import zamudio.ramon.proyectogestorgastos.model.data.local.SesionUsuario
 import zamudio.ramon.proyectogestorgastos.model.data.local.SessionDataStore
 import zamudio.ramon.proyectogestorgastos.model.data.remote.ApiClient
@@ -34,6 +36,7 @@ import zamudio.ramon.proyectogestorgastos.model.data.repository.UsuariosRemoteRe
 import zamudio.ramon.proyectogestorgastos.model.data.sync.SyncWorkScheduler
 import zamudio.ramon.proyectogestorgastos.model.domain.erroresPassword
 import java.time.LocalDate
+import javax.crypto.Cipher
 
 /** Datos que se van juntando en los 3 pasos del registro antes de crear la cuenta. */
 data class BorradorRegistro(
@@ -58,8 +61,12 @@ class UsuariosViewModel(
     private val authRepository: AuthRepository,
     private val usuariosRemoteRepository: UsuariosRemoteRepository,
     private val syncRepository: SyncRepository,
-    private val syncWorkScheduler: SyncWorkScheduler
+    private val syncWorkScheduler: SyncWorkScheduler,
+    private val biometricCredentialCipher: BiometricCredentialCipher
 ) : ViewModel() {
+
+    private data class CredencialesPendientes(val email: String, val password: String, val usuarioUuid: String)
+    private var credencialesPendientes: CredencialesPendientes? = null
 
     // ==========================================
     // SESIÓN con datastore
@@ -87,6 +94,7 @@ class UsuariosViewModel(
 
     /** Devuelve null si entró, o el mensaje de error a mostrar. */
     fun iniciarSesion(correo: String, password: String, onResultado: (String?) -> Unit) {
+        credencialesPendientes = null
         val correoLimpio = correo.trim().lowercase()
         if (correoLimpio.isBlank() || password.isBlank()) {
             onResultado("Ingresa tu correo y contraseña.")
@@ -95,23 +103,8 @@ class UsuariosViewModel(
         viewModelScope.launch {
             try {
                 val perfil = authRepository.login(correoLimpio, password)
-                val firebaseUid = FirebaseAuth.getInstance().currentUser?.uid ?: ""
-                val usuarioUuid = perfil.id
-
-                sessionDataStore.guardarSesion(
-                    usuarioUuid = usuarioUuid,
-                    firebaseUid = firebaseUid,
-                    nombre = perfil.nombre,
-                    correo = perfil.correo,
-                    fotoUrl = perfil.fotoUrl,
-                    nombrePila = perfil.nombre,
-                    apellidoPaterno = perfil.apellidoPaterno,
-                    apellidoMaterno = perfil.apellidoMaterno
-                )
-                usuariosRemoteRepository.descargarFotoPerfil(perfil.fotoUrl).getOrNull()?.let { fotoLocal ->
-                    sessionDataStore.actualizarPerfil(nombre = perfil.nombre, fotoUrl = fotoLocal)
-                }
-                repository.prepararDatosDeUsuario(usuarioUuid)
+                inicializarSesion(perfil.id, perfil.nombre, perfil.correo, perfil.fotoUrl, perfil.apellidoPaterno, perfil.apellidoMaterno)
+                credencialesPendientes = CredencialesPendientes(correoLimpio, password, perfil.id)
                 _perfilPendiente.value = false
                 onResultado(null)
                 sincronizar()
@@ -129,38 +122,174 @@ class UsuariosViewModel(
         }
     }
 
-    fun cambiarBiometria(activa: Boolean) {
+    fun cambiarBiometria(activa: Boolean, cipher: Cipher?, onResultado: (String?) -> Unit = {}) {
         viewModelScope.launch {
-            sessionDataStore.configurarBiometria(activa)
+            if (!activa) {
+                try {
+                    invalidarCredencialBiometrica()
+                    credencialesPendientes = null
+                    onResultado(null)
+                } catch (_: Exception) {
+                    onResultado("No se pudo quitar el acceso biométrico. Inténtalo de nuevo.")
+                }
+                return@launch
+            }
+
+            val pendientes = credencialesPendientes
+            val firebaseUser = FirebaseAuth.getInstance().currentUser
+            val pendingAccountUuid = runCatching { sessionDataStore.obtenerUuidActual() }.getOrNull()
+            if (cipher == null || pendientes == null || firebaseUser == null ||
+                firebaseUser.email?.equals(pendientes.email, ignoreCase = true) != true ||
+                pendingAccountUuid != pendientes.usuarioUuid
+            ) {
+                onResultado("Vuelve a iniciar sesión con tu contraseña antes de activar la biometría.")
+                return@launch
+            }
+
+            try {
+                val encrypted = biometricCredentialCipher.cifrarCredenciales(
+                    cipher = cipher,
+                    usuarioUuid = pendientes.usuarioUuid,
+                    email = pendientes.email,
+                    password = pendientes.password
+                )
+                sessionDataStore.guardarCredencialBiometrica(
+                    encrypted,
+                    sesionActual.value.nombre
+                )
+                credencialesPendientes = null
+                onResultado(null)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                onResultado("No se pudieron proteger las credenciales. La biometría no se activó.")
+            }
         }
     }
 
     suspend fun obtenerCuentaHuella(): Pair<String, String>? {
-        return sessionDataStore.obtenerUsuarioHuella()
+        val saved = sessionDataStore.obtenerUsuarioHuella() ?: return null
+        val encrypted = sessionDataStore.obtenerCredencialBiometrica() ?: return null
+        return saved.takeIf { encrypted.estaVinculadaA(it.first) }
     }
 
-    //Entra con el usuario que activo la huella. Devuelve null si entro, o el mensaje de error
-    fun iniciarSesionConHuella(onResultado: (String?) -> Unit) {
-        val currentUser = FirebaseAuth.getInstance().currentUser
-        if (currentUser == null) {
-            onResultado("No hay una sesión activa de Firebase. Por favor inicia sesión con tu correo y contraseña.")
-            return
-        }
+    fun prepararCifradoHuella(onResultado: (Cipher?) -> Unit) {
         viewModelScope.launch {
-            val cuentaHuella = sessionDataStore.obtenerUsuarioHuella()
-            if (cuentaHuella == null) {
-                onResultado("No hay ninguna cuenta vinculada con huella en este dispositivo.")
-                return@launch
+            try {
+                val encrypted = sessionDataStore.obtenerCredencialBiometrica()
+                if (encrypted == null) {
+                    onResultado(null)
+                    return@launch
+                }
+                val boundAccount = sessionDataStore.obtenerUsuarioHuella()
+                if (boundAccount == null || !encrypted.estaVinculadaA(boundAccount.first)) {
+                    invalidarCredencialBiometrica()
+                    onResultado(null)
+                    return@launch
+                }
+                onResultado(biometricCredentialCipher.nuevaCifraParaLeer(encrypted.iv))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                runCatching { invalidarCredencialBiometrica() }
+                onResultado(null)
             }
-            val (uuid, _) = cuentaHuella
-            val firebaseUidActual = sesionActual.value.firebaseUid
-            if (currentUser.uid != firebaseUidActual && firebaseUidActual.isNotBlank()) {
-                onResultado("La sesión activa no coincide con la cuenta configurada para huella.")
-                return@launch
-            }
-            repository.prepararDatosDeUsuario(uuid)
-            onResultado(null)
         }
+    }
+
+    fun iniciarSesionConHuella(cipher: Cipher, onResultado: (String?) -> Unit) {
+        viewModelScope.launch {
+            val encrypted = try {
+                sessionDataStore.obtenerCredencialBiometrica()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                onResultado("No se pudo acceder al inicio biométrico. Usa tu contraseña.")
+                return@launch
+            }
+            if (encrypted == null) {
+                onResultado("El acceso biométrico ya no está disponible. Inicia sesión con tu contraseña.")
+                return@launch
+            }
+
+            val credential: BiometricLoginCredential = try {
+                biometricCredentialCipher.descifrarCredenciales(cipher, encrypted.ciphertext)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                FirebaseAuth.getInstance().signOut()
+                runCatching { invalidarCredencialBiometrica() }
+                onResultado("El acceso biométrico ya no está disponible. Inicia sesión con tu contraseña.")
+                return@launch
+            }
+
+            if (credential.email.isBlank() || credential.password.isBlank()) {
+                runCatching { invalidarCredencialBiometrica() }
+                onResultado("El acceso biométrico ya no está disponible. Inicia sesión con tu contraseña.")
+                return@launch
+            }
+
+            try {
+                val perfil = authRepository.login(credential.email, credential.password)
+                if (perfil.id != encrypted.usuarioUuid) {
+                    FirebaseAuth.getInstance().signOut()
+                    runCatching { invalidarCredencialBiometrica() }
+                    onResultado("La cuenta biométrica no coincide. Inicia sesión con tu contraseña.")
+                    return@launch
+                }
+                inicializarSesion(perfil.id, perfil.nombre, perfil.correo, perfil.fotoUrl, perfil.apellidoPaterno, perfil.apellidoMaterno)
+                onResultado(null)
+                sincronizar()
+            } catch (_: com.google.firebase.auth.FirebaseAuthInvalidCredentialsException) {
+                FirebaseAuth.getInstance().signOut()
+                runCatching { invalidarCredencialBiometrica() }
+                onResultado("No se pudo iniciar sesión con biometría. Inicia sesión con tu contraseña.")
+            } catch (_: com.google.firebase.auth.FirebaseAuthInvalidUserException) {
+                FirebaseAuth.getInstance().signOut()
+                runCatching { invalidarCredencialBiometrica() }
+                onResultado("No se pudo iniciar sesión con biometría. Inicia sesión con tu contraseña.")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                FirebaseAuth.getInstance().signOut()
+                onResultado("No se pudo iniciar sesión con biometría. Inténtalo de nuevo o usa tu contraseña.")
+            }
+        }
+    }
+
+    private suspend fun inicializarSesion(
+        usuarioUuid: String,
+        nombre: String,
+        correo: String,
+        fotoUrl: String?,
+        apellidoPaterno: String?,
+        apellidoMaterno: String?
+    ) {
+        val firebaseUid = FirebaseAuth.getInstance().currentUser?.uid
+            ?: error("No se pudo completar la autenticación.")
+        val biometricAccount = sessionDataStore.obtenerCredencialBiometrica()?.usuarioUuid
+        if (biometricAccount != null && biometricAccount != usuarioUuid) {
+            invalidarCredencialBiometrica()
+        }
+        sessionDataStore.guardarSesion(
+            usuarioUuid = usuarioUuid,
+            firebaseUid = firebaseUid,
+            nombre = nombre,
+            correo = correo,
+            fotoUrl = fotoUrl,
+            nombrePila = nombre,
+            apellidoPaterno = apellidoPaterno,
+            apellidoMaterno = apellidoMaterno
+        )
+        usuariosRemoteRepository.descargarFotoPerfil(fotoUrl).getOrNull()?.let { fotoLocal ->
+            sessionDataStore.actualizarPerfil(nombre = nombre, fotoUrl = fotoLocal)
+        }
+        repository.prepararDatosDeUsuario(usuarioUuid)
+    }
+
+    private suspend fun invalidarCredencialBiometrica() {
+        runCatching { biometricCredentialCipher.eliminarClave() }
+        sessionDataStore.eliminarCredencialBiometrica()
     }
 
     fun cambiarTemaOscuro(oscuro: Boolean) {
@@ -173,6 +302,7 @@ class UsuariosViewModel(
         viewModelScope.launch {
             FirebaseAuth.getInstance().signOut()
             sessionDataStore.cerrarSesion()
+            credencialesPendientes = null
             _borrador.value = BorradorRegistro()
             _perfilPendiente.value = false
             _mensajeSync.value = null
@@ -433,11 +563,13 @@ class UsuariosViewModel(
         viewModelScope.launch {
             val error = try {
                 actualizarContrasenaFirebase(actual, nueva)
+                credencialesPendientes = null
+                runCatching { invalidarCredencialBiometrica() }
                 null
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
-                e.localizedMessage ?: "No se pudo cambiar la contraseña."
+            } catch (_: Exception) {
+                "No se pudo cambiar la contraseña. Verifica la contraseña actual e inténtalo de nuevo."
             }
             onResultado(error)
         }

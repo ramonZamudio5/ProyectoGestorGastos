@@ -1,7 +1,9 @@
 package zamudio.ramon.proyectogestorgastos.view.screens
 
 import zamudio.ramon.proyectogestorgastos.view.components.pedirHuella
-import zamudio.ramon.proyectogestorgastos.view.components.huellaDisponible
+import zamudio.ramon.proyectogestorgastos.view.components.pedirHuellaCifrada
+import zamudio.ramon.proyectogestorgastos.view.components.huellaFuerteDisponible
+import zamudio.ramon.proyectogestorgastos.view.components.nuevaCifraBiometrica
 import java.time.LocalDate
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
@@ -74,6 +76,7 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
 import zamudio.ramon.proyectogestorgastos.ui.theme.LocalTemaOscuro
 import zamudio.ramon.proyectogestorgastos.ui.theme.estiloCalendarioSegunTema
 import zamudio.ramon.proyectogestorgastos.view.components.FotoIcono
+import javax.crypto.Cipher
 
 @Composable
 fun PerfilScreen(
@@ -84,7 +87,7 @@ fun PerfilScreen(
     onGuardarDatos: (nombre: String, apellidoPaterno: String, apellidoMaterno: String, genero: String, fechaNacimiento: LocalDate?, onResultado: (String?) -> Unit) -> Unit = { _, _, _, _, _, resultado -> resultado(null) },
     onCambiarPassword: (actual: String, nueva: String, onResultado: (String?) -> Unit) -> Unit = { _, _, _ -> },
     biometriaActiva: Boolean = false,
-    onCambiarBiometria: (Boolean) -> Unit = {},
+    onCambiarBiometria: (Boolean, Cipher?, (String?) -> Unit) -> Unit = { _, _, resultado -> resultado(null) },
     onCambiarTemaOscuro: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -396,7 +399,7 @@ fun CampoDatoPersonal(titulo: String, valor: String, esProtegido: Boolean = fals
 @Composable
 fun TarjetaSeguridad(
     biometriaActiva: Boolean = false,
-    onCambiarBiometria: (Boolean) -> Unit = {},
+    onCambiarBiometria: (Boolean, Cipher?, (String?) -> Unit) -> Unit = { _, _, resultado -> resultado(null) },
     onCambiarPassword: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -424,13 +427,27 @@ fun TarjetaSeguridad(
             Spacer(Modifier.width(8.dp))
             Switch(checked = biometriaActiva, onCheckedChange = { activar ->
                     when {
-                        !activar -> onCambiarBiometria(false)
-                        !huellaDisponible(context) -> Toast.makeText(context,
+                        !activar -> onCambiarBiometria(false, null) {}
+                        !huellaFuerteDisponible(context) -> Toast.makeText(context,
                             "Registra una huella en los ajustes del teléfono para usar esta opción.", Toast.LENGTH_LONG).show()
-                        // Antes de activarla se confirma que la huella funciona
-                        else -> pedirHuella(context,
-                            onExito = { onCambiarBiometria(true) },
-                            onError = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() })
+                        else -> {
+                            val cipher = runCatching { nuevaCifraBiometrica() }.getOrNull()
+                            if (cipher == null) {
+                                Toast.makeText(context, "No se pudo preparar el acceso biométrico.", Toast.LENGTH_SHORT).show()
+                            } else {
+                                pedirHuellaCifrada(
+                                    context = context,
+                                    cipher = cipher,
+                                    paraGuardar = true,
+                                    onExito = { authenticatedCipher ->
+                                        onCambiarBiometria(true, authenticatedCipher) { error ->
+                                            if (error != null) Toast.makeText(context, error, Toast.LENGTH_LONG).show()
+                                        }
+                                    },
+                                    onError = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                                )
+                            }
+                        }
                     }
                 },
                 colors = SwitchDefaults.colors(

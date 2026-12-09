@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import zamudio.ramon.proyectogestorgastos.model.data.local.SessionDataStore
+import zamudio.ramon.proyectogestorgastos.model.data.local.BiometricCredentialCipher
 import zamudio.ramon.proyectogestorgastos.model.data.remote.ApiClient
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AppRepository
 import zamudio.ramon.proyectogestorgastos.model.data.repository.AuthRepository
@@ -60,7 +61,8 @@ class AppViewModelFactory(
                     AuthRepository(apiClient.authApi, apiClient.usuariosApi),
                     UsuariosRemoteRepository(context.applicationContext, apiClient.usuariosApi, apiClient.archivosApi),
                     syncRepository,
-                    syncWorkScheduler
+                    syncWorkScheduler,
+                    BiometricCredentialCipher()
                 ) as T
             }
             else -> throw IllegalArgumentException("Clase ViewModel desconocida: ${modelClass.name}")

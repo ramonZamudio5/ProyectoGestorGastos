@@ -17,7 +17,7 @@ interface TarjetaPagoDao {
     @Update
     suspend fun updateTarjeta(tarjeta: TarjetaPago)
 
-    @Query("UPDATE TarjetasPago SET eliminado = 1, sincronizado = 0, updatedAt = :updatedAt WHERE idTarjeta = :idTarjeta")
+    @Query("UPDATE TarjetasPago SET eliminado = 1, sincronizado = 0, updatedAt = MAX(updatedAt + 1, :updatedAt) WHERE idTarjeta = :idTarjeta")
     suspend fun deleteTarjeta(idTarjeta: Int, updatedAt: Long = System.currentTimeMillis())
 
     @Query("SELECT * FROM TarjetasPago WHERE usuarioUuid = :usuarioUuid AND eliminado = 0 ORDER BY banco ASC")
@@ -35,4 +35,7 @@ interface TarjetaPagoDao {
 
     @Query("UPDATE TarjetasPago SET sincronizado = 1 WHERE uuid = :uuid AND updatedAt = :updatedAt")
     suspend fun marcarSincronizada(uuid: String, updatedAt: Long)
+
+    @Query("UPDATE TarjetasPago SET sincronizado = 0, updatedAt = MAX(updatedAt + 1, :updatedAt) WHERE uuid = :uuid")
+    suspend fun reintentarTrasConflicto(uuid: String, updatedAt: Long)
 }

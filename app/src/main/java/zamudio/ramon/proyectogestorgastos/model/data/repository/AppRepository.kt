@@ -130,10 +130,14 @@ class AppRepository(
     }
 
     suspend fun updateTarjeta(tarjeta: TarjetaPago) {
+        val existente = tarjetaPagoDao.getTarjetaById(tarjeta.id)
         tarjetaPagoDao.updateTarjeta(
             tarjeta.copy(
                 sincronizado = false,
-                updatedAt = System.currentTimeMillis()
+                updatedAt = maxOf(
+                    System.currentTimeMillis(),
+                    (existente?.updatedAt ?: tarjeta.updatedAt) + 1L
+                )
             )
         )
     }

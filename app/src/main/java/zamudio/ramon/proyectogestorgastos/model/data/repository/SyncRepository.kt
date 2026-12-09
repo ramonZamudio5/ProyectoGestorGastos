@@ -165,7 +165,16 @@ class SyncRepository(
             }
         }
         peticion.tarjetas.forEach { tarjeta ->
-            tarjeta.actualizadoEn?.let { tarjetaPagoDao.marcarSincronizada(tarjeta.id, it) }
+            val remoto = respuesta.tarjetas.firstOrNull { it.id == tarjeta.id }
+            if (remoto != null && mismoContenido(tarjeta, remoto)) {
+                tarjeta.actualizadoEn?.let { tarjetaPagoDao.marcarSincronizada(tarjeta.id, it) }
+            } else {
+                hayConflicto = true
+                tarjetaPagoDao.reintentarTrasConflicto(
+                    tarjeta.id,
+                    siguienteActualizacion(remoto?.actualizadoEn)
+                )
+            }
         }
         peticion.limites.forEach { limite ->
             val remoto = respuesta.limites.firstOrNull { it.id == limite.id }
@@ -403,6 +412,13 @@ class SyncRepository(
     private fun mismoContenido(local: LimiteDto, remoto: LimiteDto): Boolean =
         local.categoria == remoto.categoria &&
             local.limite == remoto.limite &&
+            local.eliminado == remoto.eliminado
+
+    private fun mismoContenido(local: TarjetaDto, remoto: TarjetaDto): Boolean =
+        local.banco == remoto.banco &&
+            local.alias == remoto.alias &&
+            local.titular == remoto.titular &&
+            local.ultimosCuatroDigitos == remoto.ultimosCuatroDigitos &&
             local.eliminado == remoto.eliminado
 
     private fun mismoContenido(local: ConfiguracionDto, remoto: ConfiguracionDto): Boolean =
