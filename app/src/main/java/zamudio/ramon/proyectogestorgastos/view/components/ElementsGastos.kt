@@ -1,8 +1,12 @@
 package zamudio.ramon.proyectogestorgastos.view.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
@@ -12,21 +16,23 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -40,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,11 +60,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntOffset
 import zamudio.ramon.proyectogestorgastos.R
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.Gasto
 import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.CategoriaPresupuesto
+import zamudio.ramon.proyectogestorgastos.model.data.database.entity.enums.TipoPago
 import zamudio.ramon.proyectogestorgastos.model.domain.getGastosTotales
 import zamudio.ramon.proyectogestorgastos.viewmodel.CategoriaGastoUiState
 import zamudio.ramon.proyectogestorgastos.viewmodel.GraficosUiState
@@ -65,6 +75,7 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.BackgroundRed
 import zamudio.ramon.proyectogestorgastos.ui.theme.DarkGray
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupFieldBackground
 import zamudio.ramon.proyectogestorgastos.ui.theme.GroupSuccessBackground
+import zamudio.ramon.proyectogestorgastos.ui.theme.LightOrange
 import zamudio.ramon.proyectogestorgastos.ui.theme.PurpleButton
 import zamudio.ramon.proyectogestorgastos.ui.theme.Purple80
 import zamudio.ramon.proyectogestorgastos.ui.theme.Typography
@@ -72,6 +83,7 @@ import zamudio.ramon.proyectogestorgastos.ui.theme.OffWhite
 import zamudio.ramon.proyectogestorgastos.ui.theme.colorMontoIngreso
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private fun formatearMontoConSigno(gasto: Gasto): String =
     "${if (gasto.esIngreso) "+" else "-"}$${gasto.cantidad.formatoDinero()}"
@@ -214,60 +226,141 @@ fun BannerGasto(gasto: Gasto, onEditar: (() -> Unit)? = null, onEliminar: (() ->
     var verTicket by remember { mutableStateOf(false) }
     var menuAbierto by remember { mutableStateOf(false) }
     var confirmarEliminar by remember { mutableStateOf(false) }
-    val tieneAcciones = onEditar != null || onEliminar != null
+    var offsetX by remember(gasto.uuid) { mutableFloatStateOf(0f) }
+    val offsetAnimado by animateFloatAsState(offsetX, label = "swipe-delete")
+    val umbralDeslizamiento = with(LocalDensity.current) { 88.dp.toPx() }
+    val tieneAcciones = onEditar != null || onEliminar != null || gasto.comprobantePath != null
+    val forma = RoundedCornerShape(10.dp)
 
-    Row(
-        modifier = Modifier
+    Box(
+        Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp, horizontal = 2.dp)
-            .background(color = MaterialTheme.colorScheme.secondary, shape = RoundedCornerShape(10.dp))
-            .clickable(enabled = tieneAcciones) { menuAbierto = true }
-            .draggable(
-                orientation = Orientation.Horizontal,
-                enabled = true,
-                state = DraggableState {}
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+            .clip(forma)
+            .background(MaterialTheme.colorScheme.errorContainer)
     ) {
-        Box(modifier = Modifier.padding(10.dp), contentAlignment = Alignment.Center) {
+        if (onEliminar != null) {
+            Row(
+                Modifier.align(Alignment.CenterStart).padding(start = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onErrorContainer
+                )
+                Text("Eliminar", color = MaterialTheme.colorScheme.onErrorContainer, style = Typography.labelMedium)
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset { IntOffset(offsetAnimado.roundToInt(), 0) }
+                .background(color = MaterialTheme.colorScheme.secondary, shape = forma)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, forma)
+                .clickable(enabled = tieneAcciones) { menuAbierto = true }
+                .draggable(
+                    orientation = Orientation.Horizontal,
+                    enabled = onEliminar != null,
+                    state = rememberDraggableState { delta ->
+                        offsetX = (offsetX + delta).coerceIn(0f, umbralDeslizamiento * 1.25f)
+                    },
+                    onDragStopped = {
+                        if (offsetX >= umbralDeslizamiento) confirmarEliminar = true
+                        offsetX = 0f
+                    }
+                )
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             Box(
-                Modifier
-                    .background(color = Purple80, shape = CircleShape)
-                    .size(30.dp)
-            )
-            Image(
-                painter = painterResource(gasto.categoriaPresupuesto.icono),
-                contentDescription = "${gasto.nombre} imagen",
-                modifier = Modifier.size(20.dp)
-            )
-        }
-        Column(Modifier.padding(5.dp).weight(1f)) {
-            Text(gasto.nombre.lowercase()
-                .replaceFirstChar { it.titlecase() }, style = Typography.titleMedium, color = MaterialTheme.colorScheme.onSecondary)
-            Text(
-                "${if (gasto.esIngreso) "Ingreso" else gasto.categoriaPresupuesto.nombre} • ${gasto.fecha.dayOfMonth} ${gasto.fecha.month.getDisplayName(TextStyle.SHORT, Locale("es", "MX")).replaceFirstChar { it.titlecase() }}",
-                style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSecondary
-            )
-        }
-        if (gasto.comprobantePath != null) {
-            Icon(painterResource(R.drawable.ic_recipt), contentDescription = "Ver ticket",
-                modifier = Modifier.size(20.dp).clickable { verTicket = true })
-        }
-        Column(Modifier.padding(end = 10.dp), horizontalAlignment = Alignment.End) {
-            Text(
-                formatearMontoConSigno(gasto),
-                style = Typography.titleMedium,
-                color = if (gasto.esIngreso) colorMontoIngreso() else MaterialTheme.colorScheme.onSecondary
-            )
-            Text(gasto.tipoPago.toString().lowercase()
-                .replaceFirstChar { it.titlecase() }, style = Typography.labelSmall, color = MaterialTheme.colorScheme.onSecondary)
-            DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
-                onEditar?.let { editar ->
-                    DropdownMenuItem(text = { Text("Editar") }, onClick = { menuAbierto = false; editar() })
+                modifier = Modifier
+                    .size(42.dp)
+                    .background(
+                        color = if (gasto.esIngreso) GroupSuccessBackground else Purple80,
+                        shape = RoundedCornerShape(13.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(gasto.categoriaPresupuesto.icono),
+                    contentDescription = "${gasto.nombre} imagen",
+                    modifier = Modifier.size(23.dp)
+                )
+            }
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    gasto.nombre.lowercase().replaceFirstChar { it.titlecase() },
+                    style = Typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSecondary,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+                Text(
+                    "${if (gasto.esIngreso) "Ingreso" else gasto.categoriaPresupuesto.nombre} • ${gasto.fecha.dayOfMonth} ${gasto.fecha.month.getDisplayName(TextStyle.SHORT, Locale("es", "MX")).replaceFirstChar { it.titlecase() }}",
+                    style = Typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+            }
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text(
+                    formatearMontoConSigno(gasto),
+                    style = Typography.titleMedium,
+                    color = if (gasto.esIngreso) colorMontoIngreso() else MaterialTheme.colorScheme.onSecondary,
+                    maxLines = 1
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (gasto.comprobantePath != null) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_recipt),
+                            contentDescription = "Tiene comprobante",
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(
+                        imageVector = when (gasto.tipoPago) {
+                            TipoPago.EFECTIVO -> Icons.Default.Payments
+                            TipoPago.TARJETA -> Icons.Default.CreditCard
+                        },
+                        contentDescription = when (gasto.tipoPago) {
+                            TipoPago.EFECTIVO -> "Pago en efectivo"
+                            TipoPago.TARJETA -> "Pago con tarjeta"
+                        },
+                        modifier = Modifier
+                            .background(MaterialTheme.colorScheme.tertiary, CircleShape)
+                            .padding(5.dp)
+                            .size(16.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                 }
-                if (onEliminar != null) {
-                    DropdownMenuItem(text = { Text("Eliminar") }, onClick = { menuAbierto = false; confirmarEliminar = true })
+                DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
+                    if (gasto.comprobantePath != null) {
+                        DropdownMenuItem(
+                            text = { Text("Ver comprobante") },
+                            onClick = { menuAbierto = false; verTicket = true }
+                        )
+                    }
+                    onEditar?.let { editar ->
+                        DropdownMenuItem(text = { Text("Editar") }, onClick = { menuAbierto = false; editar() })
+                    }
+                    if (onEliminar != null) {
+                        DropdownMenuItem(text = { Text("Eliminar") }, onClick = { menuAbierto = false; confirmarEliminar = true })
+                    }
                 }
             }
         }
@@ -549,49 +642,216 @@ private fun FilaCategoriaGasto(item: CategoriaGastoUiState) {
 
 @Composable
 fun GraficaGastos(uiState: GraficosUiState) {
-    var posicion = -90f
+    val categorias = uiState.categorias
+        .filter { it.total > 0.0 && it.porcentajeDelTotal > 0.0 }
+        .sortedByDescending { it.total }
     val strokeWidthPx = with(LocalDensity.current) { 15.dp.toPx() }
+    val colorFondoGrafica = MaterialTheme.colorScheme.tertiary
+    val formaTarjeta = RoundedCornerShape(22.dp)
     Column(Modifier
-        .background(color = MaterialTheme.colorScheme.secondary, shape = RoundedCornerShape(10.dp))
+        .clip(formaTarjeta)
+        .background(color = MaterialTheme.colorScheme.secondary, shape = formaTarjeta)
+        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, formaTarjeta)
         .fillMaxWidth()
-        .padding(15.dp)) {
-        Text("Gastos Totales", style = Typography.labelLarge, color = MaterialTheme.colorScheme.onSecondary)
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("$${"%.2f".format(uiState.totalGastos)}", style = Typography.headlineLarge, color = MaterialTheme.colorScheme.onSecondary)
-            Text("Presupuesto asignado: $" + "%.2f".format(uiState.presupuestoAsignado) + " MXN", color = MaterialTheme.colorScheme.onSecondary, style = Typography.bodySmall)
-            Box(modifier = Modifier.fillMaxWidth().padding(10.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.size(50.dp * 2f)){
-                    drawArc(color = OffWhite, posicion, 360f, false,
-                        style = Stroke(strokeWidthPx, cap=StrokeCap.Round))
-                }
-                uiState.categorias.forEach { item ->
-                    val fraccion = (item.porcentajeDelTotal / 100.0).toFloat()
-                    Canvas(Modifier.size(50.dp * 2f)){
-                        drawArc(color= item.categoria.color, posicion, 360f * fraccion, false,
-                            style = Stroke(strokeWidthPx, cap=StrokeCap.Round))
-                        posicion += 360f * fraccion
+        .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    "Gastos totales",
+                    style = Typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSecondary,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "Resumen por categoría",
+                    style = Typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Box(
+                Modifier
+                    .background(MaterialTheme.colorScheme.tertiary, CircleShape)
+                    .padding(10.dp)
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_pie_chart),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(184.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize().padding(8.dp)) {
+                    drawArc(
+                        color = colorFondoGrafica,
+                        startAngle = -90f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        style = Stroke(strokeWidthPx, cap = StrokeCap.Round)
+                    )
+                    var posicion = -90f
+                    categorias.forEach { item ->
+                        val fraccion = (item.porcentajeDelTotal / 100.0)
+                            .toFloat()
+                            .coerceIn(0f, 1f)
+                        val barrido = 360f * fraccion
+                        if (barrido > 0f) {
+                            drawArc(
+                                color = item.categoria.color,
+                                startAngle = posicion,
+                                sweepAngle = barrido,
+                                useCenter = false,
+                                style = Stroke(strokeWidthPx, cap = StrokeCap.Round)
+                            )
+                            posicion += barrido
+                        }
                     }
                 }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        "TOTAL",
+                        style = Typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "$${uiState.totalGastos.formatoDinero()}",
+                        style = Typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSecondary,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                    Text(
+                        "MXN",
+                        style = Typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
-            val celdasPorFila = uiState.categorias.chunked(2)
-            Column(Modifier.background(color = MaterialTheme.colorScheme.tertiary, shape = RoundedCornerShape(10.dp))
-                .fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                celdasPorFila.forEach { fila ->
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        fila.forEach { item ->
-                            Row(verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.tertiary)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Presupuesto asignado",
+                style = Typography.labelMedium,
+                color = MaterialTheme.colorScheme.onTertiary
+            )
+            Text(
+                "$${uiState.presupuestoAsignado.formatoDinero()} MXN",
+                style = Typography.labelLarge,
+                color = MaterialTheme.colorScheme.onTertiary,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        if (categorias.isEmpty()) {
+            Text(
+                "Aún no hay gastos para mostrar en este periodo.",
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                style = Typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        } else {
+            Text(
+                "Desglose por categoría",
+                style = Typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSecondary,
+                fontWeight = FontWeight.Bold
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                categorias.forEach { item ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.tertiary)
+                            .padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(item.categoria.color.copy(alpha = 0.15f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painterResource(item.categoria.icono),
+                                contentDescription = null,
+                                tint = item.categoria.color,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                        Column(
+                            Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    item.categoria.nombre,
+                                    style = Typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onTertiary,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    "$${item.total.formatoDinero()}",
+                                    style = Typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onTertiary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Box(
-                                    Modifier.background(color = item.categoria.color, shape = CircleShape)
-                                        .size(15.dp)
+                                    Modifier
+                                        .weight(1f)
+                                        .height(5.dp)
+                                        .clip(RoundedCornerShape(3.dp))
+                                        .background(MaterialTheme.colorScheme.secondary)
+                                ) {
+                                    Box(
+                                        Modifier
+                                            .fillMaxWidth(
+                                                (item.porcentajeDelTotal / 100.0)
+                                                    .toFloat()
+                                                    .coerceIn(0f, 1f)
+                                            )
+                                            .fillMaxHeight()
+                                            .clip(RoundedCornerShape(3.dp))
+                                            .background(item.categoria.color)
+                                    )
+                                }
+                                Text(
+                                    "${"%.1f".format(item.porcentajeDelTotal)}%",
+                                    style = Typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                Text(item.categoria.nombre + ": " + "%.1f".format(item.porcentajeDelTotal) + "%",
-                                    style = Typography.labelMedium, color = MaterialTheme.colorScheme.onTertiary)
                             }
-                        }
-                        if (fila.size == 1) {
-                            Spacer(modifier = Modifier.weight(1f))
                         }
                     }
                 }
@@ -632,7 +892,7 @@ fun BannerPromedioDiario(promedioDiario: Double) {
 fun ColumnaGastosVSEstimado(categorias: List<CategoriaGastoUiState>) {
     Column(modifier = Modifier.background(color = MaterialTheme.colorScheme.secondary, shape = RoundedCornerShape(10.dp))
         .fillMaxWidth().padding(15.dp)) {
-        Text(text = "Gastado VS Presupuesto", style = Typography.titleSmall, color = MaterialTheme.colorScheme.onSecondary)
+        Text(text = "Gastado vs presupuesto mensual", style = Typography.titleSmall, color = MaterialTheme.colorScheme.onSecondary)
         Spacer(modifier = Modifier.height(10.dp))
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -643,7 +903,12 @@ fun ColumnaGastosVSEstimado(categorias: List<CategoriaGastoUiState>) {
             }
             // Se compara lo gastado en cada categoría contra el límite que tiene en Presupuesto
             categorias.forEach { categoria ->
-                val estimado = categoria.limite
+                val sinPresupuesto = categoria.limite <= 0.0
+                val colorMonto = when {
+                    categoria.excedeLimite -> MaterialTheme.colorScheme.error
+                    sinPresupuesto -> LightOrange
+                    else -> MaterialTheme.colorScheme.onSecondary
+                }
 
                 Column(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -654,20 +919,20 @@ fun ColumnaGastosVSEstimado(categorias: List<CategoriaGastoUiState>) {
                     ) {
                         Text(
                             text = categoria.categoria.nombre,
+                            modifier = Modifier.weight(1f),
                             style = Typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSecondary
                         )
-                        Row() {
-                            Text(
-                                text = "$${"%.2f".format(categoria.total)}",
-                                style = Typography.labelMedium,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = if (categoria.excedeLimite) Color.Red else MaterialTheme.colorScheme.onSecondary
-                            )
-                            Text(text = "/$${"%.2f".format(estimado)}",
-                                style = Typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSecondary)
-                        }
+                        Text(
+                            text = if (sinPresupuesto) {
+                                "$${categoria.total.formatoDinero()} · Sin presupuesto"
+                            } else {
+                                "$${categoria.total.formatoDinero()} / $${categoria.limite.formatoDinero()}"
+                            },
+                            style = Typography.labelMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = colorMonto
+                        )
                     }
 
                     Box(
@@ -675,14 +940,14 @@ fun ColumnaGastosVSEstimado(categorias: List<CategoriaGastoUiState>) {
                             .fillMaxWidth()
                             .height(10.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(GroupFieldBackground)
+                            .background(MaterialTheme.colorScheme.tertiary)
                     ) {
                         if (categoria.porcentajeDelLimite > 0f) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxHeight()
                                     .fillMaxWidth(fraction = categoria.porcentajeDelLimite)
-                                    .background(color = if (categoria.excedeLimite) Color.Red else categoria.categoria.color)
+                                    .background(color = if (categoria.excedeLimite) MaterialTheme.colorScheme.error else categoria.categoria.color)
                             )
                         }
                     }

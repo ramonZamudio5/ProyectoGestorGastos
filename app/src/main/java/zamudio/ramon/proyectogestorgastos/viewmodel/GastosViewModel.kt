@@ -57,6 +57,7 @@ data class GraficosUiState(
     val presupuestoAsignado: Double = 0.0,
     val promedioDiario: Double = 0.0,
     val categorias: List<CategoriaGastoUiState> = emptyList(),
+    val categoriasVsPresupuesto: List<CategoriaGastoUiState> = emptyList(),
     val categoriasDisponibles: List<CategoriaPresupuesto> = emptyList()
 )
 
@@ -149,17 +150,25 @@ class GastosViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HistorialUiState())
 
     val pantallaGraficos: StateFlow<GraficosUiState> = combine(gastos, _filtroGraficos, categoriasPresupuesto) { movimientos, filtro, categorias ->
-        val filtrados = filtrarGastos(movimientos, filtro)
+        val filtrados = filtrarGastos(movimientos, filtro).filterNot { it.esIngreso }
         val fechaActual = java.time.LocalDate.now()
-        val gastoMes = filtrados.filter { it.fecha.year == fechaActual.year && it.fecha.month == fechaActual.month }
+        val gastosMes = movimientos.filter {
+            !it.esIngreso &&
+                it.fecha.year == fechaActual.year &&
+                it.fecha.month == fechaActual.month
+        }
+        val gastoMesFiltrado = filtrados.filter {
+            it.fecha.year == fechaActual.year && it.fecha.month == fechaActual.month
+        }
         GraficosUiState(
             gastos = movimientos,
             gastosFiltrados = filtrados,
             filtro = filtro,
             totalGastos = filtrados.sumOf { it.cantidad },
             presupuestoAsignado = categorias.sumOf { it.limite },
-            promedioDiario = gastoMes.sumOf { it.cantidad } / fechaActual.lengthOfMonth(),
+            promedioDiario = gastoMesFiltrado.sumOf { it.cantidad } / fechaActual.lengthOfMonth(),
             categorias = crearEstadisticasCategoria(filtrados, categorias),
+            categoriasVsPresupuesto = crearEstadisticasCategoria(gastosMes, categorias),
             categoriasDisponibles = movimientos.map { it.categoriaPresupuesto }.distinct()
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), GraficosUiState())
