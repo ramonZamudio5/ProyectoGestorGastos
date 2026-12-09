@@ -84,12 +84,18 @@ class GruposViewModel(
         gruposCompletos,
         _usuarioUuidActual
     ) { grupos, usuarioUuid ->
-        val propios = grupos.filter { grupo ->
-            grupo.miembros.any { it.usuarioUuid == usuarioUuid || (usuarioUuid.isNotBlank() && it.esUsuarioActual) }
+        val propios = if (usuarioUuid.isBlank()) {
+            emptyList()
+        } else {
+            grupos.filter { grupo ->
+                grupo.miembros.any { miembro ->
+                    !miembro.eliminado && miembro.usuarioUuid == usuarioUuid
+                }
+            }
         }
         val miembroActualPorGrupo = propios.associate { grupo ->
             grupo.grupo.id to grupo.miembros.firstOrNull {
-                it.usuarioUuid == usuarioUuid || (usuarioUuid.isNotBlank() && it.esUsuarioActual)
+                !it.eliminado && it.usuarioUuid == usuarioUuid
             }?.id
         }
         val meDebenPorGrupo = propios.associate { grupo ->
